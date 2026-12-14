@@ -195,9 +195,11 @@ function group() {
   const s = st();
   const { ab } = getActive();
   if (!ab || !s.selection.length) return;
+  const ids = topLevel(ab, s.selection.filter((id) => id !== ab.artboard.id));
+  if (!ids.length) return;
   let g: string | null = null;
   editArtboard((a) => {
-    g = groupObjects(a, topLevel(ab, s.selection));
+    g = groupObjects(a, ids);
   });
   if (g) s.select([g]);
 }

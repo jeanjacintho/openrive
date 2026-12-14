@@ -188,6 +188,7 @@ export function Hierarchy() {
               const st = useEditor.getState();
               if (ab.id !== st.activeArtboardId) st.setActiveArtboard(ab.id);
               if (!st.selection.includes(o.id)) st.select([o.id]);
+              else st.set('smSelection', null);
               openContextMenu(e, objectMenu());
             }}
             onDoubleClick={() => !readOnly && setRenaming(o.id)}
