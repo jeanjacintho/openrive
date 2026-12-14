@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "postinstall": "node scripts/copy-wasm.js"
+    "postinstall": "node scripts/copy-wasm.js",
+    "test:corpus": "tsx scripts/corpus.test.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.30.0",
