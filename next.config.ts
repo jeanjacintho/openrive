@@ -8,6 +8,10 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // the PostgreSQL driver is loaded at run time only when DATABASE_URL is set
   serverExternalPackages: ['pg'],
+  experimental: {
+    // project saves carry the JSON document plus base64 .riv; the Next 16 default is 10 MB
+    proxyClientMaxBodySize: '64mb',
+  },
 };
 
 export default nextConfig;
