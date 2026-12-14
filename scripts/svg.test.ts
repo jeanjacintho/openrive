@@ -52,6 +52,31 @@ const close = (a: number, b: number, eps = 1e-3) => Math.abs(a - b) < eps;
   check('named color orange resolves', fillColor?.props.colorValue === 0xffffa500, String(fillColor?.props.colorValue));
 }
 
+// currentColor resolves named colors from attributes and inline styles; inherit uses parent style
+{
+  const doc = newDoc('colors2');
+  const ab = doc.artboards[0];
+  const svg =
+    '<svg viewBox="0 0 24 24">' +
+    '<g fill="red" style="color: orange">' +
+    '<path d="M0 0L10 0" stroke="currentColor" stroke-width="2"/>' +
+    '<path d="M0 5L10 5" fill="inherit" stroke="none"/>' +
+    '</g>' +
+    '<svg color="red"><path d="M0 10L10 10" stroke="currentColor"/></svg>' +
+    '</svg>';
+  const { shapes } = importSvg(svg, { artboard: ab });
+  const colorOfShape = (shapeId: string, kind: 'Fill' | 'Stroke') => {
+    const paint = ab.objects.find((o) => o.type === kind && o.props.parentId === shapeId);
+    return ab.objects.find((o) => o.type === 'SolidColor' && o.props.parentId === paint?.id)?.props.colorValue;
+  };
+  const p1 = shapes.find((s) => s.props.name === 'Path 1')!;
+  const p2 = shapes.find((s) => s.props.name === 'Path 2')!;
+  const p3 = shapes.find((s) => s.props.name === 'Path 3')!;
+  check('currentColor resolves style color named value', colorOfShape(p1.id, 'Stroke') === 0xffffa500, String(colorOfShape(p1.id, 'Stroke')));
+  check('fill="inherit" keeps parent fill', colorOfShape(p2.id, 'Fill') === 0xffff0000, String(colorOfShape(p2.id, 'Fill')));
+  check('currentColor resolves nested svg color attribute', colorOfShape(p3.id, 'Stroke') === 0xffff0000, String(colorOfShape(p3.id, 'Stroke')));
+}
+
 // stroke width scales with path transform, but not double-scaled for rects
 {
   const doc = newDoc('scale');

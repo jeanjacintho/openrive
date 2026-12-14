@@ -361,12 +361,16 @@ function collectShapes(svg: string): { shapes: SvgShape[]; viewBox: [number, num
     const top = stack[stack.length - 1];
     const own: Attrs = {};
     for (const k of ['fill', 'stroke', 'stroke-width', 'opacity', 'fill-opacity', 'fill-rule', 'color']) if (a[k] !== undefined) own[k] = a[k];
-    const style: Attrs = {
-      ...top.style,
-      ...(a.class ? a.class.split(/\s+/).reduce((acc, c) => ({ ...acc, ...(classes[c] ?? {}) }), {} as Attrs) : {}),
-      ...own,
-      ...(a.style ? parseStyle(a.style) : {}),
-    };
+    const classStyle = a.class
+      ? a.class.split(/\s+/).reduce((acc, c) => ({ ...acc, ...(classes[c] ?? {}) }), {} as Attrs)
+      : {};
+    const style: Attrs = { ...top.style };
+    for (const layer of [classStyle, own, a.style ? parseStyle(a.style) : {}]) {
+      for (const [k, v] of Object.entries(layer)) {
+        // `inherit` means "use the parent value", so don't overwrite it
+        if (v.trim().toLowerCase() !== 'inherit') style[k] = v;
+      }
+    }
     const matrix = mul(top.matrix, parseTransform(a.transform));
     if (tag === 'g' || tag === 'svg') {
       if (!selfClose) stack.push({ matrix, style });
@@ -431,14 +435,14 @@ const NAMED_COLORS: Record<string, string> = {
   "slategrey": "#708090", "snow": "#fffafa", "springgreen": "#00ff7f", "steelblue": "#4682b4",
   "tan": "#d2b48c", "teal": "#008080", "thistle": "#d8bfd8", "tomato": "#ff6347", "turquoise": "#40e0d0",
   "violet": "#ee82ee", "wheat": "#f5deb3", "white": "#ffffff", "whitesmoke": "#f5f5f5", "yellow": "#ffff00",
-  "yellowgreen": "#9acd32",
+  "yellowgreen": "#9acd32", "transparent": "#00000000",
 };
 
 function colorOf(v: string | undefined, opacity: number, currentColor: string): number | null {
   if (!v || v === 'none' || v.startsWith('url(')) return null;
   const key = v.trim().toLowerCase();
-  const value =
-    key === 'currentcolor' ? currentColor : key === 'transparent' ? '#00000000' : (NAMED_COLORS[key] ?? v);
+  const resolved = key === 'currentcolor' ? currentColor.trim().toLowerCase() : key;
+  const value = NAMED_COLORS[resolved] ?? resolved;
   let c: number;
   try {
     c = parseColor(value);
