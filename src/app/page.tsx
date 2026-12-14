@@ -77,8 +77,8 @@ export default function Dashboard() {
     if (!user) return;
     setBusy(true);
     setError(null);
+    let last: ProjectMeta | null = null;
     try {
-      let last: ProjectMeta | null = null;
       for (const f of Array.from(files)) {
         if (!f.name.toLowerCase().endsWith('.riv')) {
           throw new Error(
@@ -89,12 +89,17 @@ export default function Dashboard() {
         }
         last = await importRivFile(f, user.id);
       }
-      await load();
       if (last && files.length === 1) router.push(`/editor/${last.id}`);
     } catch (e) {
       setError(`Import failed: ${(e as Error).message}`);
     } finally {
-      setBusy(false);
+      try {
+        await load();
+      } catch (e) {
+        setError((e as Error).message);
+      } finally {
+        setBusy(false);
+      }
     }
   };
 
@@ -262,7 +267,7 @@ export default function Dashboard() {
                       </a>
                       <button
                         className="menu-item"
-                        disabled={!(user?.role === 'admin' || p.ownerId === user?.id)}
+                        disabled={isViewer || !(user?.role === 'admin' || p.ownerId === user?.id)}
                         onClick={() => (setMenu(null), setSharing(p))}
                       >
                         <Share2 size={14} /> Share with users
@@ -270,7 +275,7 @@ export default function Dashboard() {
                       <div className="menu-sep" />
                       <button
                         className="menu-item"
-                        disabled={!(user?.role === 'admin' || p.ownerId === user?.id)}
+                        disabled={isViewer || !(user?.role === 'admin' || p.ownerId === user?.id)}
                         onClick={() => (setMenu(null), remove(p))}
                       >
                         <Trash2 size={14} /> Delete

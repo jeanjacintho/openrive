@@ -50,7 +50,7 @@ function TemplateCard({ t, font, onUse, disabled }: { t: Template; font: Font | 
             </span>
           ))}
         </div>
-        <button className="btn btn-primary h-7 mt-1" disabled={disabled} onClick={onUse}>
+        <button className="btn btn-primary h-7 mt-1" disabled={disabled || (!!t.usesText && !font)} onClick={onUse}>
           Use template
         </button>
       </div>
@@ -61,13 +61,14 @@ function TemplateCard({ t, font, onUse, disabled }: { t: Template; font: Font | 
 const exampleCache = new Map<string, Promise<Uint8Array>>();
 export function loadExample(ex: Example): Promise<Uint8Array> {
   if (!exampleCache.has(ex.file)) {
-    exampleCache.set(
-      ex.file,
-      fetch(ex.file).then(async (r) => {
-        if (!r.ok) throw new Error(`Could not load ${ex.name}`);
-        return new Uint8Array(await r.arrayBuffer());
-      }),
-    );
+    const p = fetch(ex.file).then(async (r) => {
+      if (!r.ok) throw new Error(`Could not load ${ex.name}`);
+      return new Uint8Array(await r.arrayBuffer());
+    });
+    exampleCache.set(ex.file, p);
+    p.catch(() => {
+      if (exampleCache.get(ex.file) === p) exampleCache.delete(ex.file);
+    });
   }
   return exampleCache.get(ex.file)!;
 }
@@ -151,9 +152,10 @@ export function NewFileDialog({ onClose, onCreate }: { onClose: () => void; onCr
   const [name, setName] = useState('Untitled');
   const [templateId, setTemplateId] = useState('blank');
   const [preset, setPreset] = useState(ARTBOARD_PRESETS[0].label);
-  const [custom, setCustom] = useState({ w: 500, h: 500 });
+  const [custom, setCustom] = useState({ w: '500', h: '500' });
   const template = TEMPLATES.find((t) => t.id === templateId);
-  const size = preset === 'Custom' ? custom : ARTBOARD_PRESETS.find((p) => p.label === preset)!;
+  const clampSize = (v: string) => Math.max(1, Number(v) || 1);
+  const size = preset === 'Custom' ? { w: clampSize(custom.w), h: clampSize(custom.h) } : ARTBOARD_PRESETS.find((p) => p.label === preset)!;
   return (
     <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center" onMouseDown={onClose}>
       <div className="bg-bg2 rounded-xl w-[520px] border border-line2" onMouseDown={(e) => e.stopPropagation()}>
@@ -200,8 +202,20 @@ export function NewFileDialog({ onClose, onCreate }: { onClose: () => void; onCr
                 </select>
                 {preset === 'Custom' && (
                   <>
-                    <input className="field h-8 w-20" type="number" value={custom.w} onChange={(e) => setCustom({ ...custom, w: Math.max(1, +e.target.value) })} />
-                    <input className="field h-8 w-20" type="number" value={custom.h} onChange={(e) => setCustom({ ...custom, h: Math.max(1, +e.target.value) })} />
+                    <input
+                      className="field h-8 w-20"
+                      type="number"
+                      value={custom.w}
+                      onChange={(e) => setCustom({ ...custom, w: e.target.value })}
+                      onBlur={() => setCustom({ ...custom, w: String(clampSize(custom.w)) })}
+                    />
+                    <input
+                      className="field h-8 w-20"
+                      type="number"
+                      value={custom.h}
+                      onChange={(e) => setCustom({ ...custom, h: e.target.value })}
+                      onBlur={() => setCustom({ ...custom, h: String(clampSize(custom.h)) })}
+                    />
                   </>
                 )}
               </div>

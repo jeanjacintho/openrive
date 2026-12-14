@@ -7,13 +7,14 @@ const cache = new Map<string, Promise<Uint8Array>>();
 export function loadBundledFont(name = 'Inter'): Promise<{ name: string; bytes: Uint8Array }> {
   const font = BUNDLED_FONTS.find((f) => f.name === name) ?? BUNDLED_FONTS[0];
   if (!cache.has(font.url)) {
-    cache.set(
-      font.url,
-      fetch(font.url).then(async (r) => {
-        if (!r.ok) throw new Error(`Could not load font ${font.name}`);
-        return new Uint8Array(await r.arrayBuffer());
-      }),
-    );
+    const p = fetch(font.url).then(async (r) => {
+      if (!r.ok) throw new Error(`Could not load font ${font.name}`);
+      return new Uint8Array(await r.arrayBuffer());
+    });
+    cache.set(font.url, p);
+    p.catch(() => {
+      if (cache.get(font.url) === p) cache.delete(font.url);
+    });
   }
   return cache.get(font.url)!.then((bytes) => ({ name: font.name, bytes }));
 }
