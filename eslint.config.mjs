@@ -12,8 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    // plain Node (CommonJS) build scripts
+    // plain Node (CommonJS) build scripts and launcher
     "scripts/*.js",
+    "bin/*.cjs",
   ]),
 ]);
 
