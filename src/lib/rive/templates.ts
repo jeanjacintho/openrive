@@ -17,6 +17,7 @@ import {
 import { RiveDoc } from './document';
 import { newDoc, solidStroke, obj } from './factory';
 import { addTheme, applyTheme, setSwatchColor } from './theme';
+import { base } from './templates-base';
 import { openriveLogo, upstandLogo } from './templates-brand';
 
 export interface Font {
@@ -32,19 +33,6 @@ export interface Template {
   learn: string[];
   usesText?: boolean;
   build(font?: Font): RiveDoc;
-}
-
-function base(name: string, width = 500, height = 500, bg = '#1d1d24'): RiveDoc {
-  const doc = newDoc(name);
-  const ab = doc.artboards[0];
-  ab.artboard.props.width = width;
-  ab.artboard.props.height = height;
-  // start without the default timeline / state machine; templates add their own
-  ab.animations = [];
-  ab.stateMachines = [];
-  defineColor(doc, 'Background', bg);
-  applyThemeColor(doc, ab.artboard.id, 'Background');
-  return doc;
 }
 
 const blank: Template = {
@@ -185,8 +173,7 @@ const spinner: Template = {
   build() {
     const doc = base('Loading Spinner', 300, 300);
     defineColor(doc, 'Accent', '#27c498');
-    const ring = addShape(doc, { kind: 'ellipse', name: 'Track', x: 150, y: 150, width: 120, height: 120, fill: null, stroke: '#ffffff1f', strokeWidth: 12 });
-    void ring;
+    addShape(doc, { kind: 'ellipse', name: 'Track', x: 150, y: 150, width: 120, height: 120, fill: null, stroke: '#ffffff1f', strokeWidth: 12 });
     const arc = addShape(doc, { kind: 'ellipse', name: 'Arc', x: 150, y: 150, width: 120, height: 120, fill: null });
     const ab = getArtboard(doc);
     const [stroke, solid] = solidStroke(arc.id, 0xff27c498, 12);
@@ -235,19 +222,19 @@ const toggle: Template = {
     addShape(doc, { kind: 'ellipse', name: 'Knob', parent: 'Track', x: -38, y: 0, width: 64, height: 64 });
     applyThemeColor(doc, 'Knob', 'Knob');
     addAnimation(doc, { name: 'Off', duration: 0.3, loop: 'oneShot' });
-    addKeyframes(doc, { animation: 'Off', object: 'Knob', property: 'x', keys: [{ frame: 0, value: 38, ease: 'easeOutBack' }, { frame: 18, value: -38 }] });
-    addKeyframes(doc, { animation: 'Off', object: 'Track', property: 'fill', keys: [{ frame: 0, themeColor: 'On' }, { frame: 18, themeColor: 'Off' }] });
+    addKeyframes(doc, { animation: 'Off', object: 'Knob', property: 'x', keys: [{ frame: 0, value: -38 }] });
+    addKeyframes(doc, { animation: 'Off', object: 'Track', property: 'fill', keys: [{ frame: 0, themeColor: 'Off' }] });
     addAnimation(doc, { name: 'On', duration: 0.3, loop: 'oneShot' });
-    addKeyframes(doc, { animation: 'On', object: 'Knob', property: 'x', keys: [{ frame: 0, value: -38, ease: 'easeOutBack' }, { frame: 18, value: 38 }] });
-    addKeyframes(doc, { animation: 'On', object: 'Track', property: 'fill', keys: [{ frame: 0, themeColor: 'Off' }, { frame: 18, themeColor: 'On' }] });
+    addKeyframes(doc, { animation: 'On', object: 'Knob', property: 'x', keys: [{ frame: 0, value: 38 }] });
+    addKeyframes(doc, { animation: 'On', object: 'Track', property: 'fill', keys: [{ frame: 0, themeColor: 'On' }] });
     applyThemeColor(doc, 'Track', 'Off');
     addStateMachine(doc, { name: 'Toggle' });
     addInput(doc, { type: 'boolean', name: 'isOn' });
     addState(doc, { animation: 'Off', x: 200, y: 20 });
     addState(doc, { animation: 'On', x: 380, y: 20 });
     addTransition(doc, { from: 'entry', to: 'Off' });
-    addTransition(doc, { from: 'Off', to: 'On', conditions: [{ input: 'isOn', value: true }] });
-    addTransition(doc, { from: 'On', to: 'Off', conditions: [{ input: 'isOn', value: false }] });
+    addTransition(doc, { from: 'Off', to: 'On', conditions: [{ input: 'isOn', value: true }], durationMs: 300 });
+    addTransition(doc, { from: 'On', to: 'Off', conditions: [{ input: 'isOn', value: false }], durationMs: 300 });
     addListener(doc, { target: 'Track', event: 'click', name: 'Toggle', actions: [{ input: 'isOn', value: 'toggle' }] });
     return doc;
   },
@@ -286,7 +273,7 @@ const favorite: Template = {
     addState(doc, { animation: 'Pop', x: 380, y: 20 });
     addTransition(doc, { from: 'entry', to: 'Idle' });
     addTransition(doc, { from: 'Idle', to: 'Pop', conditions: [{ input: 'pop' }] });
-    addTransition(doc, { from: 'Pop', to: 'Idle', exitTimeMs: 600, durationMs: 150 });
+    addTransition(doc, { from: 'Pop', to: 'Idle', exitTimeMs: 600 });
     addListener(doc, { target: 'Star', event: 'click', name: 'Click', actions: [{ input: 'pop' }] });
     return doc;
   },

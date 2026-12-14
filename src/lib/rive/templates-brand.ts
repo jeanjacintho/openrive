@@ -16,25 +16,14 @@ import {
   getArtboard,
   getObject,
 } from './api';
-import { newLayer, obj, newDoc } from './factory';
+import { newLayer, obj } from './factory';
 import { RiveDoc } from './document';
 import { insertObjects, moveBefore, reparent } from './ops';
 import { OPENRIVE_LOGO_SVG } from './logo-svg';
 import { importSvg } from './svg';
 import { addTheme, applyTheme, setSwatchColor } from './theme';
+import { base } from './templates-base';
 import type { Template } from './templates';
-
-function base(name: string, width: number, height: number, bg: string): RiveDoc {
-  const doc = newDoc(name);
-  const ab = doc.artboards[0];
-  ab.artboard.props.width = width;
-  ab.artboard.props.height = height;
-  ab.animations = [];
-  ab.stateMachines = [];
-  defineColor(doc, 'Background', bg);
-  applyThemeColor(doc, ab.artboard.id, 'Background');
-  return doc;
-}
 
 /** Adds a layer to a state machine and returns its name. */
 function addLayer(doc: RiveDoc, sm: string, name: string) {
@@ -303,7 +292,6 @@ export const upstandLogo: Template = {
     addAnimation(doc, { name: 'Rest', duration: 0.3, loop: 'oneShot' });
     addAnimation(doc, { name: 'Lift', duration: 0.35, loop: 'oneShot' });
     for (const p of ['scaleX', 'scaleY']) {
-      addKeyframes(doc, { animation: 'Rest', object: 'Shine Group', property: p, keys: [{ frame: 0, value: 1 }] });
       addKeyframes(doc, { animation: 'Rest', object: 'Mark', property: p, keys: [{ frame: 0, value: 2 }] });
       addKeyframes(doc, { animation: 'Lift', object: 'Mark', property: p, keys: [{ frame: 0, value: 2, ease: 'easeOutBack' }, { frame: 20, value: 2.12 }] });
     }
