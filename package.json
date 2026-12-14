@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "postinstall": "node scripts/copy-wasm.js",
+    "test": "tsx scripts/roundtrip.test.ts",
     "test:corpus": "tsx scripts/corpus.test.ts"
   },
   "dependencies": {
