@@ -91,8 +91,9 @@ async function main() {
   if (typeof opts.data === 'string') {
     process.env.OPENRIVE_DATA_DIR = path.resolve(opts.data);
     if (!hasDbFlag) {
-      delete process.env.DATABASE_URL;
-      delete process.env.OPENRIVE_DATABASE_URL;
+      // Next loads .env files for undefined variables, so keep them defined but empty
+      process.env.DATABASE_URL = '';
+      process.env.OPENRIVE_DATABASE_URL = '';
     }
   }
   if (hasDbFlag) process.env.DATABASE_URL = opts.db as string;
