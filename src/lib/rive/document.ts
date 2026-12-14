@@ -98,6 +98,8 @@ const REF_SPACES: Record<string, RefSpace> = {
   'Joystick.handleSourceId': 'component',
   'ListenerInputChange.nestedInputId': 'component',
   'KeyFrameId.value': 'component',
+  'ScrollBarConstraint.scrollConstraintId': 'component',
+  'TextTargetModifier.targetId': 'component',
   'AnimationState.animationId': 'animation',
   'BlendAnimation.animationId': 'animation',
   'Joystick.xId': 'animation',
@@ -111,7 +113,9 @@ const REF_SPACES: Record<string, RefSpace> = {
   'Image.assetId': 'asset',
   'TextStyle.fontAssetId': 'asset',
   'AudioEvent.assetId': 'asset',
+  'PaintImage.imageAssetId': 'asset',
   'NestedArtboard.artboardId': 'artboard',
+  'ScriptInputArtboard.artboardId': 'artboard',
 };
 
 export function refSpaceOf(typeName: string, prop: string): RefSpace | undefined {
@@ -382,14 +386,14 @@ export function exportRiv(doc: RiveDoc): Uint8Array {
   const out: RawObject[] = [];
   const artboardIndex = new Map(doc.artboards.map((a, i) => [a.id, i]));
   const assetIndex = new Map(doc.top.filter((o) => isA(o.type, 'FileAsset')).map((o, i) => [o.id, i]));
+  // keyframes must be in ascending frame order for the runtime's binary search
+  const childrenInFileOrder = (o: CoreObj): CoreObj[] =>
+    o.type === 'KeyedProperty'
+      ? [...(o.children ?? [])].sort((a, b) => ((a.props.frame as number) ?? 0) - ((b.props.frame as number) ?? 0))
+      : (o.children ?? []);
   const emitTree = (o: CoreObj, resolve: (space: RefSpace, id: string) => number | undefined) => {
     out.push(toRaw(o, resolve));
-    let children = o.children ?? [];
-    // keyframes must be in ascending frame order for the runtime's binary search
-    if (o.type === 'KeyedProperty') {
-      children = [...children].sort((a, b) => ((a.props.frame as number) ?? 0) - ((b.props.frame as number) ?? 0));
-    }
-    children.forEach((c) => emitTree(c, resolve));
+    childrenInFileOrder(o).forEach((c) => emitTree(c, resolve));
   };
   const fileResolve = (space: RefSpace, id: string) =>
     space === 'asset' ? assetIndex.get(id) : space === 'artboard' ? artboardIndex.get(id) : undefined;
@@ -406,6 +410,15 @@ export function exportRiv(doc: RiveDoc): Uint8Array {
     const componentIndex = new Map<string, number>([[ab.artboard.id, 0]]);
     let i = 1;
     for (const o of ordered) if (isIndexable(o.type)) componentIndex.set(o.id, i++);
+    // indexable objects kept inside animations and state machines (interpolators, data
+    // binding, ...) take component slots too, in the order they are written below
+    const indexNested = (o: CoreObj) => {
+      for (const child of childrenInFileOrder(o)) {
+        if (isIndexable(child.type)) componentIndex.set(child.id, i++);
+        indexNested(child);
+      }
+    };
+    for (const tree of [...ab.animations, ...ab.stateMachines]) indexNested(tree);
     const animIndex = new Map(ab.animations.map((a, k) => [a.id, k]));
     const smIndex = new Map(ab.stateMachines.map((a, k) => [a.id, k]));
     const base = (space: RefSpace, id: string): number | undefined => {

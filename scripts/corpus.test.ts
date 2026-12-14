@@ -1,14 +1,12 @@
-// Round-trips every .riv in a folder through import -> export -> import.
+// Round-trips every .riv in a folder through import -> export: unmodified files must come back byte-identical.
 // Usage: tsx scripts/corpus.test.ts [folder]   (defaults to public/examples)
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join } from 'path';
 import { exportRiv, importRiv } from '../src/lib/rive/document';
-import { readRiv } from '../src/lib/rive/riv-format';
 
 const dir = (process.argv[2] ?? 'public/examples').replace(/\/+$/, '');
-let ok = 0, identical = 0, sameCounts = 0, total = 0, danglingFiles = 0;
+let identical = 0, total = 0;
 const failures: string[] = [];
-const nonIdentical: string[] = [];
 const walk = (d: string): string[] =>
   readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : f.endsWith('.riv') ? [join(d, f)] : []));
 for (const path of walk(dir)) {
@@ -18,31 +16,20 @@ for (const path of walk(dir)) {
   try {
     const doc = importRiv(bytes);
     const out = exportRiv(doc);
-    const back = importRiv(out);
-    ok++;
     if (Buffer.from(out).equals(Buffer.from(bytes))) identical++;
-    else nonIdentical.push(f);
-    const a = readRiv(bytes).objects.map((o) => o.typeKey).sort().join(',');
-    const b = readRiv(out).objects.map((o) => o.typeKey).sort().join(',');
-    if (a === b) sameCounts++;
-    else failures.push(`${f}: object set differs (${readRiv(bytes).objects.length} -> ${readRiv(out).objects.length})`);
-    void back;
+    else failures.push(`${f}: not byte-identical (${bytes.length} -> ${out.length} bytes)`);
     // every parent / keyed object reference should resolve to an object id
     let dangling = 0;
     for (const ab of doc.artboards) {
       for (const o of ab.objects) if (typeof o.props.parentId === 'number') dangling++;
       for (const a of ab.animations) for (const ko of a.children ?? []) if (typeof ko.props.objectId === 'number') dangling++;
     }
-    if (dangling) {
-      danglingFiles++;
-      failures.push(`${f}: ${dangling} unresolved references`);
-    }
+    if (dangling) failures.push(`${f}: ${dangling} unresolved references`);
   } catch (e) {
     failures.push(`${f}: ${(e as Error).message}`);
   }
 }
-console.log({ total, ok, identical, sameCounts, danglingFiles });
-console.log(failures.slice(0, 40).join('\n'));
-console.log(nonIdentical.slice(0, 15).join('\n'));
-// crashes, changed object sets and unresolved references mean a file would break
+console.log({ total, identical });
+if (failures.length) console.log(failures.slice(0, 40).join('\n'));
+// any difference means an unmodified file would change on save
 if (failures.length || total === 0) process.exitCode = 1;

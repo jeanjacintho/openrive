@@ -58,7 +58,7 @@ function parseDefault(raw, type) {
   if (type === 'bool') return raw === 'true';
   if (type === 'double') { const v = parseFloat(raw.replace(/f$/, '')); return isNaN(v) ? 0 : v; }
   if (type === 'color') { const v = Number(raw); return isNaN(v) ? 0 : (v >>> 0); }
-  if (raw === 'Core::emptyId' || raw.includes('missingId') || raw === '-1') return type === 'int' ? -1 : -1;
+  if (raw === 'Core::emptyId' || raw.includes('missingId') || raw === '-1') return -1;
   const v = Number(raw.replace(/[uU]$/, ''));
   return isNaN(v) ? 0 : v;
 }
