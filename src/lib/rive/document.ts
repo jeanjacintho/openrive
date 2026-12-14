@@ -90,8 +90,12 @@ const REF_SPACES: Record<string, RefSpace> = {
   'StateMachineListener.targetId': 'component',
   'ListenerAlignTarget.targetId': 'component',
   'StateMachineListenerSingle.eventId': 'component',
+  'ListenerInputTypeEvent.eventId': 'component',
   'ListenerFireEvent.eventId': 'component',
   'StateMachineFireEvent.eventId': 'component',
+  'TargetEffect.targetId': 'component',
+  'FocusActionTarget.targetId': 'component',
+  'TransitionPropertyComponentComparator.objectId': 'component',
   'LayoutComponent.styleId': 'component',
   'LayoutComponentStyle.interpolatorId': 'component',
   'TextModifierRange.runId': 'component',
@@ -116,6 +120,8 @@ const REF_SPACES: Record<string, RefSpace> = {
   'PaintImage.imageAssetId': 'asset',
   'NestedArtboard.artboardId': 'artboard',
   'ScriptInputArtboard.artboardId': 'artboard',
+  'ArtboardComponentListOverride.artboardId': 'artboard',
+  'ArtboardListMapRule.artboardId': 'artboard',
 };
 
 export function refSpaceOf(typeName: string, prop: string): RefSpace | undefined {
