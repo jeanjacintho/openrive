@@ -380,9 +380,11 @@ export function colorToHex(c: number) {
 export function colorAlpha(c: number) {
   return ((c >>> 24) & 255) / 255;
 }
-export function hexToColor(hex: string, alpha = 1) {
-  const h = hex.replace('#', '');
-  const v = parseInt(h.length === 3 ? h.split('').map((c) => c + c).join('') : h.slice(0, 6), 16) || 0;
+export function hexToColor(hex: string, alpha = 1): number | null {
+  const h = hex.trim().replace(/^#/, '');
+  if (!/^([0-9a-f]{3}|[0-9a-f]{6})$/i.test(h)) return null;
+  const full = h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
+  const v = parseInt(full, 16);
   return ((Math.round(alpha * 255) << 24) | v) >>> 0;
 }
 export function colorCss(c: number) {
