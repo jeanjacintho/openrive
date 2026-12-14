@@ -58,7 +58,17 @@ export function fileDriver(dataDir: () => string): StorageDriver {
       await ensureDirs();
       const entries = await fs.readdir(projectsDir(), { withFileTypes: true });
       const metas = await Promise.all(
-        entries.filter((e) => e.isDirectory()).map((e) => readJson<ProjectMeta | null>(path.join(projectsDir(), e.name, 'meta.json'), null)),
+        entries
+          .filter((e) => e.isDirectory())
+          .map(async (e) => {
+            const file = path.join(projectsDir(), e.name, 'meta.json');
+            try {
+              return await readJson<ProjectMeta | null>(file, null);
+            } catch (err) {
+              console.error(`Skipping unreadable project metadata ${file}:`, err);
+              return null;
+            }
+          }),
       );
       return metas.filter((m): m is ProjectMeta => !!m);
     },
