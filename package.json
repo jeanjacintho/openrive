@@ -9,7 +9,10 @@
     "lint": "eslint",
     "postinstall": "node scripts/copy-wasm.js",
     "test": "tsx scripts/roundtrip.test.ts",
-    "test:corpus": "tsx scripts/corpus.test.ts"
+    "test:corpus": "tsx scripts/corpus.test.ts",
+    "cli": "node bin/openrive.cjs",
+    "mcp": "node bin/openrive.cjs mcp",
+    "test:mcp": "node --import tsx scripts/mcp-smoke.test.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.30.0",
