@@ -84,7 +84,12 @@ function writeClip(c: ClipboardData) {
   try {
     localStorage.setItem(CLIP_KEY, JSON.stringify(c, (_k, v) => (v instanceof Uint8Array ? { $bytes: Array.from(v) } : v)));
   } catch {
-    /* too large or unavailable: keep the in-memory copy */
+    /* too large or unavailable: keep the in-memory copy and drop any older stored one */
+    try {
+      localStorage.removeItem(CLIP_KEY);
+    } catch {
+      /* storage unavailable */
+    }
   }
 }
 function readClip(): ClipboardData | null {
@@ -116,11 +121,10 @@ function paste(inPlace: boolean) {
   const s = st();
   const { ab } = getActive();
   if (!clip || !ab) return;
-  // paste into a selected group, next to a selected object, or onto the artboard
+  // paste next to a selected object, or onto the artboard
   const sel = s.selection.length === 1 ? findObj(ab, s.selection[0]) : undefined;
   let parentId = ab.artboard.id;
-  if (sel && sel.type === 'Node') parentId = sel.id;
-  else if (sel && sel.type !== 'Artboard') parentId = parentIdOf(ab, sel) ?? ab.artboard.id;
+  if (sel && sel.type !== 'Artboard') parentId = parentIdOf(ab, sel) ?? ab.artboard.id;
   let created: string[] = [];
   s.commit((d) => {
     created = pasteObjects(d, findArtboard(d, ab.id)!, clip, parentId, inPlace ? 0 : 10);
@@ -189,9 +193,11 @@ function duplicate() {
 
 function group() {
   const s = st();
+  const { ab } = getActive();
+  if (!ab || !s.selection.length) return;
   let g: string | null = null;
   editArtboard((a) => {
-    g = groupObjects(a, s.selection);
+    g = groupObjects(a, topLevel(ab, s.selection));
   });
   if (g) s.select([g]);
 }
@@ -246,7 +252,7 @@ function nudge(dx: number, dy: number) {
   if (!ab || !s.selection.length) return;
   const ov = s.mode === 'animate' ? sampleAnimation(ab, anim, s.frame) : undefined;
   s.beginGesture();
-  for (const id of s.selection) {
+  for (const id of topLevel(ab, s.selection)) {
     const o = findObj(ab, id);
     if (!o) continue;
     if (o.type === 'Artboard') {
@@ -264,16 +270,17 @@ function nudge(dx: number, dy: number) {
 
 export function alignSelection(how: 'left' | 'hcenter' | 'right' | 'top' | 'vcenter' | 'bottom') {
   const s = st();
-  const { ab } = getActive();
+  const { ab, anim } = getActive();
   if (!ab) return;
-  const scene = buildScene(ab);
+  const ov = s.mode === 'animate' ? sampleAnimation(ab, anim, s.frame) : undefined;
+  const scene = buildScene(ab, ov);
   const ids = topLevel(ab, s.selection).filter((id) => id !== ab.artboard.id);
   const boxes = ids.map((id) => ({ id, b: objectBounds(scene, id) })).filter((x) => !isEmpty(x.b));
   if (!boxes.length) return;
   // a single object aligns to the artboard
   const ref =
     boxes.length === 1
-      ? { minX: 0, minY: 0, maxX: prop(ab.artboard, 'width'), maxY: prop(ab.artboard, 'height') }
+      ? { minX: 0, minY: 0, maxX: prop(ab.artboard, 'width', ov), maxY: prop(ab.artboard, 'height', ov) }
       : {
           minX: Math.min(...boxes.map((x) => x.b.minX)),
           maxX: Math.max(...boxes.map((x) => x.b.maxX)),
@@ -293,7 +300,7 @@ export function alignSelection(how: 'left' | 'hcenter' | 'right' | 'top' | 'vcen
     const n = scene.nodes.get(id)!;
     if (!isA(n.obj.type, 'Node')) continue;
     const pinv = invert(n.parent ? scene.nodes.get(n.parent)!.world : [1, 0, 0, 1, 0, 0]);
-    s.setProps(id, { x: prop(n.obj, 'x') + pinv[0] * dx + pinv[2] * dy, y: prop(n.obj, 'y') + pinv[1] * dx + pinv[3] * dy });
+    s.setProps(id, { x: prop(n.obj, 'x', ov) + pinv[0] * dx + pinv[2] * dy, y: prop(n.obj, 'y', ov) + pinv[1] * dx + pinv[3] * dy });
   }
   s.endGesture();
 }

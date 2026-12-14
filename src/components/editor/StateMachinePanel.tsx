@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { Hash, MousePointerClick, Play, Plus, Square, ToggleLeft, Trash2, Zap } from 'lucide-react';
 import { ArtboardDoc, CoreObj } from '@/lib/rive/document';
 import { newLayer, obj } from '@/lib/rive/factory';
-import { findArtboard, findObj } from '@/lib/rive/ops';
+import { findArtboard, findObj, walkTree } from '@/lib/rive/ops';
 import { prop } from '@/lib/rive/scene';
 import { isA } from '@/lib/rive/schema';
 import { useActiveArtboard, useEditor } from '@/lib/store/editor';
@@ -513,11 +513,9 @@ export function StateMachineGraph() {
                           disabled: readOnly,
                           run: () =>
                             editSM(ab.id, sm.id, (m) => {
-                              const w = (o: CoreObj) => {
+                              walkTree(m, (o) => {
                                 if (o.id === tr.id) o.props.flags = prop(o, 'flags') ^ 1;
-                                o.children?.forEach(w);
-                              };
-                              w(m);
+                              });
                             }),
                         },
                         sep,
@@ -587,11 +585,9 @@ export function StateMachineGraph() {
                                 disabled: readOnly,
                                 run: () =>
                                   editSM(ab.id, sm.id, (m) => {
-                                    const w = (o: CoreObj) => {
+                                    walkTree(m, (o) => {
                                       if (o.id === st.id) o.props.animationId = a.id;
-                                      o.children?.forEach(w);
-                                    };
-                                    w(m);
+                                    });
                                   }),
                               }),
                             ),
@@ -656,36 +652,30 @@ export function StateMachineInspector() {
 
   // locate selected object anywhere in the SM tree
   let target: CoreObj | undefined;
-  let parent: CoreObj | undefined;
-  const walk = (o: CoreObj, p?: CoreObj) => {
+  let parent: CoreObj | null = null;
+  walkTree(sm, (o, p) => {
     if (o.id === smSelection.id) {
       target = o;
       parent = p;
     }
-    o.children?.forEach((c) => walk(c, o));
-  };
-  walk(sm);
+  });
   if (!target) return <div className="section text-t2">Nothing selected</div>;
   const t = target;
   const set = (values: Record<string, unknown>, transient = false) =>
     s.commit((d) => {
       const a = findArtboard(d, ab.id)!;
       const m = a.stateMachines.find((x) => x.id === sm.id)!;
-      const w = (o: CoreObj) => {
+      walkTree(m, (o) => {
         if (o.id === t.id) Object.assign(o.props, values);
-        o.children?.forEach(w);
-      };
-      w(m);
+      });
     }, transient);
   const mutate = (fn: (o: CoreObj) => void) =>
     s.commit((d) => {
       const a = findArtboard(d, ab.id)!;
       const m = a.stateMachines.find((x) => x.id === sm.id)!;
-      const w = (o: CoreObj) => {
+      walkTree(m, (o) => {
         if (o.id === t.id) fn(o);
-        o.children?.forEach(w);
-      };
-      w(m);
+      });
     });
   const removeSelf = () => deleteSmSelection();
   const canDelete = !readOnly && !['EntryState', 'AnyState', 'ExitState'].includes(t.type);
@@ -943,16 +933,14 @@ export function deleteSmSelection() {
   const sm = ab?.stateMachines.find((m) => m.id === s.stateMachineId);
   if (!ab || !sm) return;
   let target: CoreObj | undefined;
-  const find = (o: CoreObj) => {
+  walkTree(sm, (o) => {
     if (o.id === sel.id) target = o;
-    o.children?.forEach(find);
-  };
-  find(sm);
+  });
   if (!target || ['EntryState', 'AnyState', 'ExitState'].includes(target.type)) return;
   const id = target.id;
   s.commit((d) => {
     const m = findArtboard(d, ab.id)!.stateMachines.find((x) => x.id === sm.id)!;
-    const w = (o: CoreObj) => {
+    walkTree(m, (o) => {
       if (!o.children) return;
       o.children = o.children.filter(
         (c) =>
@@ -962,9 +950,7 @@ export function deleteSmSelection() {
           !(isA(c.type, 'TransitionInputCondition') && c.props.inputId === id) &&
           !(isA(c.type, 'ListenerInputChange') && c.props.inputId === id),
       );
-      o.children.forEach(w);
-    };
-    w(m);
+    });
   });
   s.set('smSelection', null);
 }

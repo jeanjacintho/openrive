@@ -1,6 +1,6 @@
 'use client';
 import { fillColorObject } from '@/lib/rive/api';
-import { findArtboard, findObj } from '@/lib/rive/ops';
+import { findObj } from '@/lib/rive/ops';
 import { prop } from '@/lib/rive/scene';
 import { isA } from '@/lib/rive/schema';
 import { addSwatch, bindingOf, swatchColor } from '@/lib/rive/theme';
@@ -124,5 +124,3 @@ export function canvasMenu(): MenuItem[] {
     act('file.shortcuts'),
   ];
 }
-
-export { findArtboard };
