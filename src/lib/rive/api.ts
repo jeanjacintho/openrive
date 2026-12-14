@@ -3,7 +3,7 @@
 // so humans and AI agents build files through the same code as the editor.
 import { ArtboardDoc, CoreObj, RiveDoc } from './document';
 import { newAnimation, newArtboard, newLayer, newParametricShape, newPenShape, obj, PenPoint, ShapeKind, solidFill, solidStroke } from './factory';
-import { childrenOf, EASE_PRESETS, findObj, insertObjects, isAnimatable, parentIdOf, setInterpolation, upsertKeyframe } from './ops';
+import { childrenOf, deleteObjects, EASE_PRESETS, findObj, insertObjects, isAnimatable, setInterpolation, upsertKeyframe } from './ops';
 import { artboardPos, prop } from './scene';
 import { isA, propDef, propDefByKey } from './schema';
 import { ensureFontAsset, newTextObjects, textRuns } from './text';
@@ -28,8 +28,23 @@ export function parseColor(v: unknown): number {
   }
   const r = s.match(/^rgba?\(([^)]+)\)$/i);
   if (r) {
-    const [cr, cg, cb, ca = '1'] = r[1].split(',').map((x) => x.trim());
-    return ((Math.round(Number(ca) * 255) << 24) | (Number(cr) << 16) | (Number(cg) << 8) | Number(cb)) >>> 0;
+    const parts = r[1].split(/[\s,/]+/).filter(Boolean);
+    if (parts.length < 3 || parts.length > 4) throw new ApiError(`Invalid color "${s}".`);
+    const channel = (x: string) => {
+      const n = x.endsWith('%') ? (parseFloat(x) / 100) * 255 : Number(x);
+      if (!Number.isFinite(n)) throw new ApiError(`Invalid color "${s}".`);
+      return Math.max(0, Math.min(255, Math.round(n)));
+    };
+    const alpha = (x: string) => {
+      const n = x.endsWith('%') ? parseFloat(x) / 100 : Number(x);
+      if (!Number.isFinite(n)) throw new ApiError(`Invalid color "${s}".`);
+      return Math.max(0, Math.min(1, n));
+    };
+    const cr = channel(parts[0]);
+    const cg = channel(parts[1]);
+    const cb = channel(parts[2]);
+    const ca = parts[3] !== undefined ? alpha(parts[3]) : 1;
+    return ((Math.round(ca * 255) << 24) | (cr << 16) | (cg << 8) | cb) >>> 0;
   }
   const hsl = s.match(/^hsla?\(([^)]+)\)$/i);
   if (hsl) {
@@ -151,13 +166,15 @@ export function addPath(
 ): CoreObj {
   const ab = getArtboard(doc, p.artboard);
   const parentId = p.parent ? getObject(doc, p.parent, ab.id).o.id : ab.artboard.id;
-  const objs = newPenShape(parentId, p.x ?? 0, p.y ?? 0, p.points, p.closed ?? true).filter(
-    (o) => !['Fill', 'Stroke', 'SolidColor'].includes(o.type),
-  );
+  const base = newPenShape(parentId, p.x ?? 0, p.y ?? 0, p.points, p.closed ?? true);
+  const defaultPaint = p.fill === undefined && p.stroke === undefined;
+  const objs = defaultPaint ? base : base.filter((o) => !['Fill', 'Stroke', 'SolidColor'].includes(o.type));
   const shape = objs[0];
   if (p.name) shape.props.name = p.name;
-  if (p.fill !== undefined || p.closed !== false) objs.push(...solidFill(shape.id, parseColor(p.fill ?? '#c4c4c4')));
-  if (p.stroke !== undefined) objs.push(...solidStroke(shape.id, parseColor(p.stroke), p.strokeWidth ?? 2));
+  if (!defaultPaint) {
+    if (p.fill !== undefined || p.closed !== false) objs.push(...solidFill(shape.id, parseColor(p.fill ?? '#c4c4c4')));
+    if (p.stroke !== undefined) objs.push(...solidStroke(shape.id, parseColor(p.stroke), p.strokeWidth ?? 2));
+  }
   insertObjects(ab, objs);
   return shape;
 }
@@ -256,20 +273,7 @@ export function setProperties(doc: RiveDoc, ref: string, props: Record<string, u
 export function deleteObjectsByRef(doc: RiveDoc, refs: string[]) {
   for (const ref of refs) {
     const { ab, o } = getObject(doc, ref);
-    const doomed = new Set<string>([o.id]);
-    let grew = true;
-    while (grew) {
-      grew = false;
-      for (const c of ab.objects) {
-        const p = parentIdOf(ab, c);
-        if (p && doomed.has(p) && !doomed.has(c.id)) {
-          doomed.add(c.id);
-          grew = true;
-        }
-      }
-    }
-    ab.objects = ab.objects.filter((c) => !doomed.has(c.id));
-    for (const a of ab.animations) a.children = (a.children ?? []).filter((ko) => !doomed.has(ko.props.objectId as string));
+    deleteObjects(ab, [o.id]);
   }
 }
 
