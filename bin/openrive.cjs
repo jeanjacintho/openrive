@@ -16,4 +16,4 @@ const child = spawn(process.execPath, ['--import', tsx, path.join(root, 'tools',
   stdio: 'inherit',
   env: { ...process.env, OPENRIVE_DATA_DIR: process.env.OPENRIVE_DATA_DIR || path.join(root, 'data') },
 });
-child.on('exit', (code) => process.exit(code ?? 0));
+child.on('exit', (code) => process.exit(code ?? 1));

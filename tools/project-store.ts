@@ -59,16 +59,45 @@ export async function loadDoc(ref: string): Promise<{ meta: ProjectMeta; doc: Ri
   return { meta, doc: parseDoc<RiveDoc>(p.doc) };
 }
 
-export async function saveDoc(id: string, doc: RiveDoc) {
-  return storage.updateProject(id, { doc: stringifyDoc(doc), riv: exportRiv(doc), ...stats(doc) });
+export async function saveDoc(id: string, doc: RiveDoc, baseUpdatedAt?: number) {
+  return storage.updateProject(id, { doc: stringifyDoc(doc), riv: exportRiv(doc), ...stats(doc) }, baseUpdatedAt);
+}
+
+// Serializes read-modify-write edits per project inside this process.
+const editQueues = new Map<string, Promise<void>>();
+async function withEditQueue<T>(id: string, fn: () => Promise<T>): Promise<T> {
+  const prev = editQueues.get(id) ?? Promise.resolve();
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  const tail = prev.then(() => gate);
+  editQueues.set(id, tail);
+  await prev;
+  try {
+    return await fn();
+  } finally {
+    release();
+    if (editQueues.get(id) === tail) editQueues.delete(id);
+  }
 }
 
 /** Loads a project, applies a change and saves it (the open editor picks the change up automatically). */
 export async function edit<T>(ref: string, fn: (doc: RiveDoc) => T): Promise<{ meta: ProjectMeta; result: T }> {
-  const { meta, doc } = await loadDoc(ref);
-  const result = fn(doc);
-  const next = await saveDoc(meta.id, doc);
-  return { meta: next ?? meta, result };
+  const resolved = await resolveProject(ref);
+  return withEditQueue(resolved.id, async () => {
+    const p = await storage.getProject(resolved.id);
+    if (!p?.doc) throw new StoreError(`Project "${ref}" has no document`);
+    const doc = parseDoc<RiveDoc>(p.doc);
+    const result = fn(doc);
+    let next: ProjectMeta | null;
+    try {
+      next = await saveDoc(resolved.id, doc, p.meta.updatedAt);
+    } catch (e) {
+      if (e instanceof storage.ConflictError) throw new StoreError(`Project "${ref}" changed while editing; try again`);
+      throw e;
+    }
+    if (!next) throw new StoreError(`Project "${ref}" was deleted`);
+    return { meta: next, result };
+  });
 }
 
 export async function createProject(name: string, template = 'blank', ownerId?: string) {

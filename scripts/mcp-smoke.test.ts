@@ -19,6 +19,11 @@ import { importRiv } from '../src/lib/rive/document';
   const p = created.id;
   await call('define_theme_color', { project: p, name: 'Brand', color: '#7c5cff' });
   await call('add_shape', { project: p, kind: 'ellipse', name: 'Dot', x: 250, y: 250, width: 120, height: 120 });
+  // concurrent edits must be queued, not overwrite each other
+  await Promise.all([
+    call('add_shape', { project: p, kind: 'rectangle', name: 'Concurrent A', x: 100, y: 100, width: 20, height: 20 }),
+    call('add_shape', { project: p, kind: 'rectangle', name: 'Concurrent B', x: 140, y: 100, width: 20, height: 20 }),
+  ]);
   await call('use_theme_color', { project: p, object: 'Dot', color: 'Brand' });
   await call('add_text', { project: p, text: 'Made by MCP', x: 250, y: 400, origin: 'center', fontSize: 28, color: '#ffffff' });
   await call('add_timeline', { project: p, name: 'Pulse', duration: 1, loop: 'pingPong' });
@@ -33,6 +38,10 @@ import { importRiv } from '../src/lib/rive/document';
   await call('set_theme_color_value', { project: p, theme: 'Warm', name: 'Brand', color: '#ff7a2b' });
   await call('switch_theme', { project: p, theme: 'Warm' });
   const outline = JSON.parse(await call('get_project', { project: p }));
+  const names = outline.artboards[0].children.map((c: { name?: string }) => c.name);
+  if (!names.includes('Concurrent A') || !names.includes('Concurrent B')) {
+    throw new Error(`concurrent edits were lost: ${JSON.stringify(names)}`);
+  }
   console.log('outline:', JSON.stringify(outline.artboards[0].children), JSON.stringify(outline.themeColors));
   const out = 'scripts/mcp-smoke.riv';
   console.log(await call('export_riv', { project: p, path: out }));

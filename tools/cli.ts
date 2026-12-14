@@ -43,15 +43,20 @@ Global options
 
 Projects can be referenced by id or name.`;
 
+const BOOLEAN_FLAGS = new Set(['json', 'dev', 'help']);
+
 function parse(argv: string[]) {
   const pos: string[] = [];
   const opts: Record<string, string | boolean> = {};
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a.startsWith('--')) {
-      const [k, v] = a.slice(2).split('=');
+      const raw = a.slice(2);
+      const eq = raw.indexOf('=');
+      const k = eq >= 0 ? raw.slice(0, eq) : raw;
+      const v = eq >= 0 ? raw.slice(eq + 1) : undefined;
       if (v !== undefined) opts[k] = v;
-      else if (argv[i + 1] && !argv[i + 1].startsWith('--')) opts[k] = argv[++i];
+      else if (!BOOLEAN_FLAGS.has(k) && argv[i + 1] && !argv[i + 1].startsWith('--')) opts[k] = argv[++i];
       else opts[k] = true;
     } else pos.push(a);
   }
@@ -82,8 +87,15 @@ function printOutline(o: ReturnType<typeof outline>) {
 
 async function main() {
   const { pos, opts } = parse(process.argv.slice(2));
-  if (typeof opts.data === 'string') process.env.OPENRIVE_DATA_DIR = path.resolve(opts.data);
-  if (typeof opts.db === 'string') process.env.DATABASE_URL = opts.db;
+  const hasDbFlag = typeof opts.db === 'string';
+  if (typeof opts.data === 'string') {
+    process.env.OPENRIVE_DATA_DIR = path.resolve(opts.data);
+    if (!hasDbFlag) {
+      delete process.env.DATABASE_URL;
+      delete process.env.OPENRIVE_DATABASE_URL;
+    }
+  }
+  if (hasDbFlag) process.env.DATABASE_URL = opts.db as string;
   const [cmd, ...args] = pos;
   if (!cmd || opts.help || cmd === 'help') {
     console.log(HELP);
@@ -103,7 +115,7 @@ async function main() {
       console.log(`Starting OpenRive on http://${host === '0.0.0.0' ? 'localhost' : host}:${port} (data: ${process.env.OPENRIVE_DATA_DIR})`);
       if (host === '0.0.0.0') console.log('Listening on all network interfaces. Set OPENRIVE_ACCESS_TOKEN to require a password.');
       const child = spawn(process.execPath, [nextBin, dev ? 'dev' : 'start', '-p', port, '-H', host], { cwd: PROJECT_ROOT, stdio: 'inherit', env: process.env });
-      child.on('exit', (code) => process.exit(code ?? 0));
+      child.on('exit', (code) => process.exit(code ?? 1));
       return;
     }
     case 'mcp':
