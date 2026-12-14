@@ -260,9 +260,9 @@ export const useEditor = create<EditorState>((set, get) => ({
         if (s.has(id)) s.delete(id);
         else s.add(id);
       }
-      set({ selection: [...s] });
+      set({ selection: [...s], smSelection: null });
     } else {
-      set({ selection: ids });
+      set({ selection: ids, smSelection: null });
     }
     if (get().editPathId && !get().selection.includes(get().editPathId!)) set({ editPathId: null });
   },
