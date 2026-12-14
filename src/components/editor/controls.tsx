@@ -40,15 +40,12 @@ export function NumberField({
   const shown = round(value * scale, precision);
   const [text, setText] = useState(String(shown));
   const [focused, setFocused] = useState(false);
-  const cancelled = useRef(false);
+  const dirty = useRef(false);
   const clamp = (v: number) => Math.min(max ?? Infinity, Math.max(min ?? -Infinity, v));
   const commit = () => {
-    if (cancelled.current) {
-      cancelled.current = false;
-      return;
-    }
+    if (!dirty.current) return;
+    dirty.current = false;
     const expr = text.trim();
-    if (expr === String(shown)) return;
     let v = Number(expr);
     if (Number.isNaN(v)) {
       // allow simple arithmetic like "100/2" or "+10"
@@ -99,7 +96,7 @@ export function NumberField({
         value={focused ? text : `${shown}${suffix ?? ''}`}
         disabled={disabled}
         onFocus={(e) => {
-          cancelled.current = false;
+          dirty.current = false;
           setFocused(true);
           setText(String(shown));
           requestAnimationFrame(() => e.target.select());
@@ -108,17 +105,21 @@ export function NumberField({
           setFocused(false);
           commit();
         }}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => {
+          dirty.current = true;
+          setText(e.target.value);
+        }}
         onKeyDown={(e) => {
           if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
           if (e.key === 'Escape') {
-            cancelled.current = true;
+            dirty.current = false;
             setText(String(shown));
             setFocused(false);
             (e.target as HTMLInputElement).blur();
           }
           if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
             e.preventDefault();
+            dirty.current = false;
             const d = (e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 10 : 1) * step;
             const v = clamp(round(value * scale + d, precision) / scale);
             onChange(v, false);
