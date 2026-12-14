@@ -270,12 +270,25 @@ function TimelineView({ ab }: { ab: ArtboardDoc }) {
     return out;
   }, [anim, ab, collapsed]);
 
-  if (!anim) {
+  const f = anim ? animationFrames(anim) : null;
+  const LEFT = 0;
+  const ppf = anim && f ? (pxPerFrame ?? Math.max(1, (areaW - 40) / Math.max(1, f.duration))) : 1;
+
+  useEffect(() => {
+    const el = areaRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      e.preventDefault();
+      setPxPerFrame(Math.min(80, Math.max(0.5, ppf * Math.exp(-e.deltaY * 0.005))));
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [ppf]);
+
+  if (!anim || !f) {
     return <div className="flex-1 flex items-center justify-center text-t2">Create or select a timeline to start animating.</div>;
   }
-  const f = animationFrames(anim);
-  const LEFT = 0;
-  const ppf = pxPerFrame ?? Math.max(1, (areaW - 40) / Math.max(1, f.duration));
   const xOf = (fr: number) => LEFT + 16 + fr * ppf;
   const frameAt = (x: number) => Math.round((x - LEFT - 16) / ppf);
   const setAnimProps = (values: Record<string, unknown>) =>
@@ -317,40 +330,48 @@ function TimelineView({ ab }: { ab: ArtboardDoc }) {
     const startX = e.clientX;
     const startFrames = new Map<string, number>();
     for (const { kf: k } of allKeyframes(anim)) if (sel.includes(k.id)) startFrames.set(k.id, prop(k, 'frame'));
+    const minStart = startFrames.size ? Math.min(...startFrames.values()) : 0;
+    let lastDf = 0;
     s.beginGesture();
     const move = (ev: PointerEvent) => {
-      const df = Math.round((ev.clientX - startX) / ppf);
+      const raw = Math.round((ev.clientX - startX) / ppf);
+      const df = Math.max(-minStart, raw);
+      lastDf = df;
       s.commit((d) => {
         const a = findArtboard(d, ab.id)!.animations.find((x) => x.id === anim.id)!;
         for (const { kf: k } of allKeyframes(a)) {
           const f0 = startFrames.get(k.id);
-          if (f0 !== undefined) k.props.frame = Math.max(0, f0 + df);
+          if (f0 !== undefined) k.props.frame = f0 + df;
         }
       });
-      if (startFrames.has(kf.id)) s.setFrame(Math.max(0, (startFrames.get(kf.id) ?? 0) + df));
+      if (startFrames.has(kf.id)) s.setFrame((startFrames.get(kf.id) ?? 0) + df);
     };
     const up = () => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
-      // merge keys that landed on the same frame (last moved wins)
-      s.commit((d) => {
-        const a = findArtboard(d, ab.id)!.animations.find((x) => x.id === anim.id)!;
-        for (const ko of a.children ?? []) {
-          for (const kp of ko.children ?? []) {
-            const byFrame = new Map<number, CoreObj>();
-            for (const k of kp.children ?? []) {
-              const fr = prop(k, 'frame');
-              const existing = byFrame.get(fr);
-              if (!existing || startFrames.has(k.id)) byFrame.set(fr, k);
+      window.removeEventListener('pointercancel', up);
+      if (lastDf !== 0) {
+        // merge keys that landed on the same frame (last moved wins)
+        s.commit((d) => {
+          const a = findArtboard(d, ab.id)!.animations.find((x) => x.id === anim.id)!;
+          for (const ko of a.children ?? []) {
+            for (const kp of ko.children ?? []) {
+              const byFrame = new Map<number, CoreObj>();
+              for (const k of kp.children ?? []) {
+                const fr = prop(k, 'frame');
+                const existing = byFrame.get(fr);
+                if (!existing || startFrames.has(k.id)) byFrame.set(fr, k);
+              }
+              kp.children = [...byFrame.values()].sort((x, y) => prop(x, 'frame') - prop(y, 'frame'));
             }
-            kp.children = [...byFrame.values()].sort((x, y) => prop(x, 'frame') - prop(y, 'frame'));
           }
-        }
-      });
+        });
+      }
       s.endGesture();
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
   };
 
   const ROW = 24;
@@ -495,52 +516,44 @@ function TimelineView({ ab }: { ab: ArtboardDoc }) {
             +
           </button>
         </div>
-        <div className="flex-1 flex min-h-0">
-          {/* track labels */}
-          <div className="w-[190px] shrink-0 border-r border-line overflow-hidden">
-            <div className="h-7 border-b border-line flex items-center px-2 text-t2 text-[11px]">
-              {tracks.length ? 'Keyed properties' : 'Change a property to add a key'}
-            </div>
-            {tracks.map((t) => (
-              <div
-                key={t.key}
-                className={`h-6 flex items-center gap-1 pr-2 truncate cursor-default ${
-                  selection.includes(t.objId) && t.isGroup ? 'text-accent' : t.isGroup ? 'text-t0' : 'text-t1'
-                }`}
-                style={{ paddingLeft: 6 + t.depth * 16 }}
-                onClick={() => t.isGroup && s.select([t.objId])}
-              >
-                {t.isGroup && (
-                  <button
-                    className="text-t2"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      const n = new Set(collapsed);
-                      if (n.has(t.key)) n.delete(t.key);
-                      else n.add(t.key);
-                      setCollapsed(n);
-                    }}
-                  >
-                    {collapsed.has(t.key) ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
-                  </button>
-                )}
-                <span className="truncate">{t.label}</span>
+        <div className="flex-1 min-h-0 overflow-y-auto">
+          <div className="flex min-h-full">
+            {/* track labels */}
+            <div className="w-[190px] shrink-0 border-r border-line">
+              <div className="h-7 border-b border-line flex items-center px-2 text-t2 text-[11px]">
+                {tracks.length ? 'Keyed properties' : 'Change a property to add a key'}
               </div>
-            ))}
-          </div>
-          {/* keyframe area */}
-          <div
-            ref={areaRef}
-            className="flex-1 overflow-auto relative"
-            onWheel={(e) => {
-              if (e.ctrlKey || e.metaKey) {
-                e.preventDefault();
-                setPxPerFrame(Math.min(80, Math.max(0.5, ppf * Math.exp(-e.deltaY * 0.005))));
-              }
-            }}
-          >
-            <div style={{ width: totalW, minHeight: '100%' }} className="relative">
-              <div className="h-7 border-b border-line sticky top-0 bg-bg1 z-10 cursor-ew-resize" onPointerDown={scrub}>
+              {tracks.map((t) => (
+                <div
+                  key={t.key}
+                  className={`h-6 flex items-center gap-1 pr-2 truncate cursor-default ${
+                    selection.includes(t.objId) && t.isGroup ? 'text-accent' : t.isGroup ? 'text-t0' : 'text-t1'
+                  }`}
+                  style={{ paddingLeft: 6 + t.depth * 16 }}
+                  onClick={() => t.isGroup && s.select([t.objId])}
+                >
+                  {t.isGroup && (
+                    <button
+                      className="text-t2"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const n = new Set(collapsed);
+                        if (n.has(t.key)) n.delete(t.key);
+                        else n.add(t.key);
+                        setCollapsed(n);
+                      }}
+                    >
+                      {collapsed.has(t.key) ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
+                    </button>
+                  )}
+                  <span className="truncate">{t.label}</span>
+                </div>
+              ))}
+            </div>
+            {/* keyframe area */}
+            <div ref={areaRef} className="flex-1 overflow-x-auto overflow-y-hidden relative">
+              <div style={{ width: totalW, minHeight: '100%' }} className="relative">
+                <div className="h-7 border-b border-line bg-bg1 cursor-ew-resize" onPointerDown={scrub}>
                 {ticks}
                 {workStart !== null && workEnd !== null && (
                   <div
@@ -603,6 +616,7 @@ function TimelineView({ ab }: { ab: ArtboardDoc }) {
               <div className="absolute top-0 bottom-0 pointer-events-none z-20" style={{ left: xOf(frame) }}>
                 <div className="absolute top-0 -translate-x-1/2 w-2.5 h-3 bg-accent rounded-b-sm" />
                 <div className="absolute top-0 bottom-0 w-px bg-accent" />
+              </div>
               </div>
             </div>
           </div>

@@ -16,17 +16,18 @@ import { ArtboardDoc, CoreObj } from '@/lib/rive/document';
 import { obj } from '@/lib/rive/factory';
 import {
   childrenOf,
+  deleteObjects,
   findArtboard,
   findObj,
   isAnimatable,
   isKeyed,
-  keyedPropertyFor,
   keyframeAt,
   removeKeyframes,
   upsertKeyframe,
 } from '@/lib/rive/ops';
-import { artboardPos, buildScene, isEmpty, objectBounds, prop, sampleAnimation, Overrides, invert, apply, setArtboardPos } from '@/lib/rive/scene';
-import { isA, propDef } from '@/lib/rive/schema';
+import { artboardPos, buildScene, isEmpty, objectBounds, prop, sampleAnimation, Overrides, invert, setArtboardPos } from '@/lib/rive/scene';
+import { isA } from '@/lib/rive/schema';
+import { alignSelection } from './actions';
 import { useEditor } from '@/lib/store/editor';
 import { ColorSwatch, KeyButton, NumberField, Row, Select, TextField } from './controls';
 import { bindingOf } from '@/lib/rive/theme';
@@ -198,7 +199,7 @@ export function Inspector() {
       <div className="flex-1 overflow-auto">
         <div className="section">
           <div className="panel-title mb-2">{objs.length} objects</div>
-          <AlignTools ab={ab} ids={objs.map((o) => o.id)} />
+          <AlignTools />
         </div>
       </div>
     );
@@ -520,6 +521,11 @@ function PaintRow({ ab, paint, b }: { ab: ArtboardDoc; paint: CoreObj; b: Bindin
     commit((d) => {
       const a = findArtboard(d, ab.id)!;
       const old = mutator ? a.objects.find((o) => o.id === mutator.id) : undefined;
+      // switching between linear and radial keeps the existing stops, keys and theme bindings
+      if (old && old.type !== 'SolidColor' && k !== 'solid') {
+        old.type = k === 'radial' ? 'RadialGradient' : 'LinearGradient';
+        return;
+      }
       let color = 0xffc4c4c4;
       if (old?.type === 'SolidColor') color = prop(old, 'colorValue');
       else if (old) {
@@ -527,10 +533,7 @@ function PaintRow({ ab, paint, b }: { ab: ArtboardDoc; paint: CoreObj; b: Bindin
         if (stop) color = prop(stop, 'colorValue');
       }
       // remove old mutator (and its stops)
-      if (old) {
-        a.objects = a.objects.filter((o) => o.id !== old.id && o.props.parentId !== old.id);
-        for (const an of a.animations) an.children = (an.children ?? []).filter((ko) => ko.props.objectId !== old.id);
-      }
+      if (old) deleteObjects(a, [old.id]);
       if (k === 'solid') {
         a.objects.push(obj('SolidColor', { parentId: paint.id, colorValue: color }));
       } else {
@@ -558,15 +561,7 @@ function PaintRow({ ab, paint, b }: { ab: ArtboardDoc; paint: CoreObj; b: Bindin
       }
     });
 
-  const remove = () =>
-    commit((d) => {
-      const a = findArtboard(d, ab.id)!;
-      const doomed = new Set<string>([paint.id]);
-      for (const o of a.objects) if (o.props.parentId && doomed.has(o.props.parentId as string)) doomed.add(o.id);
-      for (const o of a.objects) if (o.props.parentId && doomed.has(o.props.parentId as string)) doomed.add(o.id);
-      a.objects = a.objects.filter((o) => !doomed.has(o.id));
-      for (const an of a.animations) an.children = (an.children ?? []).filter((ko) => !doomed.has(ko.props.objectId as string));
-    });
+  const remove = () => commit((d) => deleteObjects(findArtboard(d, ab.id)!, [paint.id]));
 
   return (
     <div className="flex flex-col gap-1.5 bg-bg2/60 rounded-md p-1.5">
@@ -684,12 +679,7 @@ function TrimPathRow({ ab, paint, b }: { ab: ArtboardDoc; paint: CoreObj; b: Bin
         <Key b={b} o={trim} names={['offset']} />
         <button
           className="icon-btn w-5 h-5"
-          onClick={() =>
-            commit((d) => {
-              const a = findArtboard(d, ab.id)!;
-              a.objects = a.objects.filter((o) => o.id !== trim.id);
-            })
-          }
+          onClick={() => commit((d) => deleteObjects(findArtboard(d, ab.id)!, [trim.id]))}
         >
           <Minus size={12} />
         </button>
@@ -751,12 +741,7 @@ function GradientEditor({ ab, g, b }: { ab: ArtboardDoc; g: CoreObj; b: Binding 
           <button
             className="icon-btn w-5 h-5"
             disabled={stops.length <= 2 || b.readOnly}
-            onClick={() =>
-              commit((d) => {
-                const a = findArtboard(d, ab.id)!;
-                a.objects = a.objects.filter((o) => o.id !== s.id);
-              })
-            }
+            onClick={() => commit((d) => deleteObjects(findArtboard(d, ab.id)!, [s.id]))}
           >
             <Minus size={12} />
           </button>
@@ -780,38 +765,9 @@ function GradientEditor({ ab, g, b }: { ab: ArtboardDoc; g: CoreObj; b: Binding 
 // ---------------------------------------------------------------------------
 // Align
 
-function AlignTools({ ab, ids }: { ab: ArtboardDoc; ids: string[] }) {
-  const align = (how: 'left' | 'hcenter' | 'right' | 'top' | 'vcenter' | 'bottom') => {
-    const s = useEditor.getState();
-    const scene = buildScene(ab);
-    const boxes = ids.map((id) => ({ id, b: objectBounds(scene, id) })).filter((x) => !isEmpty(x.b));
-    if (!boxes.length) return;
-    const minX = Math.min(...boxes.map((x) => x.b.minX));
-    const maxX = Math.max(...boxes.map((x) => x.b.maxX));
-    const minY = Math.min(...boxes.map((x) => x.b.minY));
-    const maxY = Math.max(...boxes.map((x) => x.b.maxY));
-    s.beginGesture();
-    for (const { id, b } of boxes) {
-      let dx = 0;
-      let dy = 0;
-      if (how === 'left') dx = minX - b.minX;
-      if (how === 'right') dx = maxX - b.maxX;
-      if (how === 'hcenter') dx = (minX + maxX) / 2 - (b.minX + b.maxX) / 2;
-      if (how === 'top') dy = minY - b.minY;
-      if (how === 'bottom') dy = maxY - b.maxY;
-      if (how === 'vcenter') dy = (minY + maxY) / 2 - (b.minY + b.maxY) / 2;
-      const n = scene.nodes.get(id)!;
-      const o = n.obj;
-      if (!isA(o.type, 'Node')) continue;
-      const pinv = invert(n.parent ? scene.nodes.get(n.parent)!.world : [1, 0, 0, 1, 0, 0]);
-      const [ldx, ldy] = [pinv[0] * dx + pinv[2] * dy, pinv[1] * dx + pinv[3] * dy];
-      s.setProps(id, { x: prop(o, 'x') + ldx, y: prop(o, 'y') + ldy });
-    }
-    s.endGesture();
-    void apply;
-  };
-  const btn = (how: Parameters<typeof align>[0], icon: React.ReactNode, title: string) => (
-    <button className="icon-btn" onClick={() => align(how)} title={title}>
+function AlignTools() {
+  const btn = (how: Parameters<typeof alignSelection>[0], icon: React.ReactNode, title: string) => (
+    <button className="icon-btn" onClick={() => alignSelection(how)} title={title}>
       {icon}
     </button>
   );
@@ -826,10 +782,6 @@ function AlignTools({ ab, ids }: { ab: ArtboardDoc; ids: string[] }) {
     </div>
   );
 }
-
-export { keyedPropertyFor, propDef };
-
-
 
 function TextSection({ o, b, ab }: { o: CoreObj; b: Binding; ab: ArtboardDoc }) {
   const doc = useEditor((st) => st.doc)!;
