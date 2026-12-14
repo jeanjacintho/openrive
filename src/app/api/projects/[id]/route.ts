@@ -1,4 +1,4 @@
-import { deleteProject, getProject, safeId, storage, updateProject } from '@/lib/server/storage';
+import { ConflictError, deleteProject, getProject, updateProject } from '@/lib/server/storage';
 import { fromBase64 } from '@/lib/serialize';
 
 export const dynamic = 'force-dynamic';
@@ -16,25 +16,42 @@ export async function GET(request: Request, ctx: RouteContext<'/api/projects/[id
 
 export async function PUT(request: Request, ctx: RouteContext<'/api/projects/[id]'>) {
   const { id } = await ctx.params;
-  const body = await request.json().catch(() => ({}));
-  const current = await storage().readMeta(safeId(id));
-  if (!current) return Response.json({ error: 'Not found' }, { status: 404 });
-  if (typeof body.baseUpdatedAt === 'number' && Number.isFinite(body.baseUpdatedAt) && current.updatedAt !== body.baseUpdatedAt) {
-    return Response.json({ error: 'Conflict', meta: current }, { status: 409 });
+  let body: Record<string, unknown>;
+  try {
+    const parsed = await request.json();
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('not an object');
+    body = parsed;
+  } catch {
+    return Response.json({ error: 'Invalid JSON' }, { status: 400 });
   }
-  const meta = await updateProject(id, {
-    ...(typeof body.name === 'string' ? { name: body.name.trim() || 'Untitled' } : {}),
-    ...(typeof body.doc === 'string' ? { doc: body.doc } : {}),
-    ...(typeof body.riv === 'string' ? { riv: fromBase64(body.riv) } : {}),
-    ...(typeof body.thumbnail === 'string' ? { thumbnail: body.thumbnail } : {}),
-    ...(typeof body.ownerId === 'string' ? { ownerId: body.ownerId } : {}),
-    ...(Array.isArray(body.sharedWith) ? { sharedWith: body.sharedWith.map(String) } : {}),
-    ...(typeof body.artboards === 'number'
-      ? { artboards: body.artboards, animations: body.animations, stateMachines: body.stateMachines }
-      : {}),
-  });
-  if (!meta) return Response.json({ error: 'Not found' }, { status: 404 });
-  return Response.json(meta);
+  const baseUpdatedAt =
+    typeof body.baseUpdatedAt === 'number' && Number.isFinite(body.baseUpdatedAt) ? body.baseUpdatedAt : undefined;
+  try {
+    const meta = await updateProject(
+      id,
+      {
+        ...(typeof body.name === 'string' ? { name: body.name.trim() || 'Untitled' } : {}),
+        ...(typeof body.doc === 'string' ? { doc: body.doc } : {}),
+        ...(typeof body.riv === 'string' ? { riv: fromBase64(body.riv) } : {}),
+        ...(typeof body.thumbnail === 'string' ? { thumbnail: body.thumbnail } : {}),
+        ...(typeof body.ownerId === 'string' ? { ownerId: body.ownerId } : {}),
+        ...(Array.isArray(body.sharedWith) ? { sharedWith: body.sharedWith.map(String) } : {}),
+        ...(typeof body.artboards === 'number'
+          ? {
+              artboards: body.artboards,
+              ...(typeof body.animations === 'number' ? { animations: body.animations } : {}),
+              ...(typeof body.stateMachines === 'number' ? { stateMachines: body.stateMachines } : {}),
+            }
+          : {}),
+      },
+      baseUpdatedAt,
+    );
+    if (!meta) return Response.json({ error: 'Not found' }, { status: 404 });
+    return Response.json(meta);
+  } catch (e) {
+    if (e instanceof ConflictError) return Response.json({ error: 'Conflict', meta: e.meta }, { status: 409 });
+    throw e;
+  }
 }
 
 export async function DELETE(_request: Request, ctx: RouteContext<'/api/projects/[id]'>) {

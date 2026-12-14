@@ -15,8 +15,26 @@ export function fileDriver(dataDir: () => string): StorageDriver {
   async function readJson<T>(file: string, fallback: T): Promise<T> {
     try {
       return JSON.parse(await fs.readFile(file, 'utf8')) as T;
-    } catch {
-      return fallback;
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'ENOENT') return fallback;
+      throw e;
+    }
+  }
+
+  // Serializes writes per project so a conditional update checks and writes atomically.
+  const locks = new Map<string, Promise<void>>();
+  async function withProjectLock<T>(id: string, fn: () => Promise<T>): Promise<T> {
+    const prev = locks.get(id) ?? Promise.resolve();
+    let release!: () => void;
+    const next = new Promise<void>((resolve) => (release = resolve));
+    const chained = prev.then(() => next);
+    locks.set(id, chained);
+    await prev;
+    try {
+      return await fn();
+    } finally {
+      release();
+      if (locks.get(id) === chained) locks.delete(id);
     }
   }
 
@@ -48,24 +66,33 @@ export function fileDriver(dataDir: () => string): StorageDriver {
     async readDoc(id) {
       try {
         return await fs.readFile(path.join(projectDir(id), 'doc.json'), 'utf8');
-      } catch {
-        return null;
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null;
+        throw e;
       }
     },
     async readRiv(id) {
       try {
         return new Uint8Array(await fs.readFile(path.join(projectDir(id), 'file.riv')));
-      } catch {
-        return null;
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null;
+        throw e;
       }
     },
-    async writeProject(meta, { doc, riv }) {
-      const dir = projectDir(meta.id);
-      await fs.mkdir(dir, { recursive: true });
-      if (doc !== undefined) await writeAtomic(path.join(dir, 'doc.json'), doc);
-      if (riv !== undefined) await writeAtomic(path.join(dir, 'file.riv'), riv);
-      // meta last: a folder without meta.json is not listed
-      await writeAtomic(path.join(dir, 'meta.json'), JSON.stringify(meta, null, 2));
+    async writeProject(meta, { doc, riv }, opts) {
+      return withProjectLock(meta.id, async () => {
+        const dir = projectDir(meta.id);
+        if (opts?.expectedUpdatedAt !== undefined) {
+          const current = await readJson<ProjectMeta | null>(path.join(dir, 'meta.json'), null);
+          if (!current || current.updatedAt !== opts.expectedUpdatedAt) return false;
+        }
+        await fs.mkdir(dir, { recursive: true });
+        if (doc !== undefined) await writeAtomic(path.join(dir, 'doc.json'), doc);
+        if (riv !== undefined) await writeAtomic(path.join(dir, 'file.riv'), riv);
+        // meta last: a folder without meta.json is not listed
+        await writeAtomic(path.join(dir, 'meta.json'), JSON.stringify(meta, null, 2));
+        return true;
+      });
     },
     async deleteProject(id) {
       await fs.rm(projectDir(id), { recursive: true, force: true });

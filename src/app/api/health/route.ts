@@ -8,6 +8,7 @@ export async function GET() {
     await storage().readUsers();
     return Response.json({ ok: true, storage: storage().name });
   } catch (e) {
-    return Response.json({ ok: false, storage: storage().name, error: (e as Error).message }, { status: 503 });
+    console.error('Health check failed:', e);
+    return Response.json({ ok: false, storage: storage().name }, { status: 503 });
   }
 }

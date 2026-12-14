@@ -39,10 +39,9 @@ export function createDriver(target: string): StorageDriver {
   return /^postgres(ql)?:\/\//.test(target) ? postgresDriver(target) : fileDriver(() => path.resolve(target));
 }
 
-// Validates ids coming from URLs before they touch storage.
-export function safeId(id: string): string {
-  if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) throw new Error('Invalid id');
-  return id;
+// Validates ids coming from URLs before they touch storage; invalid ids behave as not found.
+export function safeId(id: string): string | null {
+  return /^[A-Za-z0-9_-]{1,64}$/.test(id) ? id : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -90,13 +89,16 @@ export async function listProjects(): Promise<ProjectMeta[]> {
 }
 
 export async function getProject(id: string) {
-  const meta = await storage().readMeta(safeId(id));
+  const sid = safeId(id);
+  if (!sid) return null;
+  const meta = await storage().readMeta(sid);
   if (!meta) return null;
-  return { meta, doc: await storage().readDoc(id) };
+  return { meta, doc: await storage().readDoc(sid) };
 }
 
 export async function getProjectRiv(id: string): Promise<Uint8Array | null> {
-  return storage().readRiv(safeId(id));
+  const sid = safeId(id);
+  return sid ? storage().readRiv(sid) : null;
 }
 
 export async function createProject(input: { name: string; ownerId: string; doc: string; riv?: Uint8Array }) {
@@ -106,23 +108,39 @@ export async function createProject(input: { name: string; ownerId: string; doc:
   return meta;
 }
 
+export class ConflictError extends Error {
+  constructor(readonly meta: ProjectMeta) {
+    super('Conflict');
+  }
+}
+
 export async function updateProject(
   id: string,
   patch: Partial<Pick<ProjectMeta, 'name' | 'thumbnail' | 'artboards' | 'animations' | 'stateMachines' | 'ownerId' | 'sharedWith'>> & {
     doc?: string;
     riv?: Uint8Array;
   },
+  baseUpdatedAt?: number,
 ) {
-  const meta = await storage().readMeta(safeId(id));
+  const sid = safeId(id);
+  if (!sid) return null;
+  const meta = await storage().readMeta(sid);
   if (!meta) return null;
+  if (baseUpdatedAt !== undefined && meta.updatedAt !== baseUpdatedAt) throw new ConflictError(meta);
   const { doc, riv, ...metaPatch } = patch;
-  const next: ProjectMeta = { ...meta, ...metaPatch, updatedAt: Date.now() };
-  await storage().writeProject(next, { doc, riv });
+  const next: ProjectMeta = { ...meta, ...metaPatch, updatedAt: Math.max(Date.now(), meta.updatedAt + 1) };
+  const written = await storage().writeProject(next, { doc, riv }, { expectedUpdatedAt: baseUpdatedAt });
+  if (!written) {
+    const current = await storage().readMeta(sid);
+    if (!current) return null;
+    throw new ConflictError(current);
+  }
   return next;
 }
 
 export async function deleteProject(id: string) {
-  await storage().deleteProject(safeId(id));
+  const sid = safeId(id);
+  if (sid) await storage().deleteProject(sid);
 }
 
 export async function duplicateProject(id: string, ownerId: string) {

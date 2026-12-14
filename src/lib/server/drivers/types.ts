@@ -11,8 +11,8 @@ export interface StorageDriver {
   readMeta(id: string): Promise<ProjectMeta | null>;
   readDoc(id: string): Promise<string | null>;
   readRiv(id: string): Promise<Uint8Array | null>;
-  /** creates or updates a project; doc/riv are only written when given */
-  writeProject(meta: ProjectMeta, data: { doc?: string; riv?: Uint8Array }): Promise<void>;
+  /** creates or updates a project; doc/riv are only written when given. Returns false when expectedUpdatedAt does not match. */
+  writeProject(meta: ProjectMeta, data: { doc?: string; riv?: Uint8Array }, opts?: { expectedUpdatedAt?: number }): Promise<boolean>;
   deleteProject(id: string): Promise<void>;
   /** true only the first time it's called for an empty data store (seeds the welcome project) */
   claimFirstRun(): Promise<boolean>;

@@ -82,7 +82,17 @@ export function postgresDriver(connectionString: string): StorageDriver {
       const b = r.rows[0]?.riv;
       return b ? new Uint8Array(b.buffer, b.byteOffset, b.byteLength) : null;
     },
-    async writeProject(meta, { doc, riv }) {
+    async writeProject(meta, { doc, riv }, opts) {
+      if (opts?.expectedUpdatedAt !== undefined) {
+        const r = await (await db()).query(
+          `UPDATE openrive_projects SET meta = $2, updated_at = $5,
+             doc = CASE WHEN $6::boolean THEN $3 ELSE doc END,
+             riv = CASE WHEN $7::boolean THEN $4 ELSE riv END
+           WHERE id = $1 AND updated_at = $8::bigint`,
+          [meta.id, JSON.stringify(meta), doc ?? null, riv ? Buffer.from(riv) : null, meta.updatedAt, doc !== undefined, riv !== undefined, opts.expectedUpdatedAt],
+        );
+        return (r.rowCount ?? 0) > 0;
+      }
       await (await db()).query(
         `INSERT INTO openrive_projects (id, meta, doc, riv, updated_at) VALUES ($1, $2, $3, $4, $5)
          ON CONFLICT (id) DO UPDATE SET meta = $2, updated_at = $5,
@@ -90,6 +100,7 @@ export function postgresDriver(connectionString: string): StorageDriver {
            riv = CASE WHEN $7::boolean THEN $4 ELSE openrive_projects.riv END`,
         [meta.id, JSON.stringify(meta), doc ?? null, riv ? Buffer.from(riv) : null, meta.updatedAt, doc !== undefined, riv !== undefined],
       );
+      return true;
     },
     async deleteProject(id) {
       await (await db()).query('DELETE FROM openrive_projects WHERE id = $1', [id]);
