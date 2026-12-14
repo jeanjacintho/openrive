@@ -40,6 +40,7 @@ export class StageEngine {
   private anim: LinearAnimationInstance | null = null;
   private sm: StateMachineInstance | null = null;
   private instanceKey = '';
+  private lastArtboardIndex = -1;
   private rafId = 0;
   private lastTime = 0;
   private loading = false;
@@ -157,6 +158,7 @@ export class StageEngine {
     for (const a of this.artboards) a.delete();
     this.artboards = [];
     this.inputs = [];
+    this.lastArtboardIndex = -1;
   }
 
   private refreshActive(state: EngineFrameState) {
@@ -171,6 +173,13 @@ export class StageEngine {
     this.events = [];
     // fresh artboard instance = setup pose
     const i = state.activeArtboardIndex;
+    // reset the previously active artboard too, so it doesn't stay in its last animated pose
+    if (this.lastArtboardIndex >= 0 && this.lastArtboardIndex !== i && this.lastArtboardIndex < this.artboards.length) {
+      const prev = this.lastArtboardIndex;
+      this.artboards[prev].delete();
+      this.artboards[prev] = this.file.artboardByIndex(prev);
+      this.bindViewModel(this.artboards[prev]);
+    }
     if (i >= 0 && i < this.artboards.length) {
       this.artboards[i].delete();
       this.artboards[i] = this.file.artboardByIndex(i);
@@ -184,6 +193,7 @@ export class StageEngine {
         this.anim = new this.rive!.LinearAnimationInstance(ab.animationByIndex(state.animationIndex), ab);
       }
     }
+    this.lastArtboardIndex = i;
     this.emit();
   }
 

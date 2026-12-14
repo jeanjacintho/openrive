@@ -2,7 +2,8 @@
 import { create } from 'zustand';
 import { produce, enableMapSet, setAutoFreeze } from 'immer';
 import { ArtboardDoc, CoreObj, RiveDoc } from '../rive/document';
-import { EASE_PRESETS, findArtboard, findObj, isAnimatable, keyframeAt, setInterpolation, upsertKeyframe } from '../rive/ops';
+import { EASE_PRESETS, findArtboard, findObj, isAnimatable, isKeyed, setInterpolation, upsertKeyframe } from '../rive/ops';
+import { isA } from '../rive/schema';
 import { bindColor } from '../rive/theme';
 import { getPrefs } from '../client/prefs';
 import { prop } from '../rive/scene';
@@ -156,6 +157,7 @@ export const useEditor = create<EditorState>((set, get) => ({
       selectedKeyframes: [],
       smSelection: null,
       editPathId: null,
+      gestureStart: null,
     });
   },
 
@@ -192,22 +194,31 @@ export const useEditor = create<EditorState>((set, get) => ({
     const { past, doc, future } = get();
     if (!past.length || !doc) return;
     const prev = past[past.length - 1];
-    set({ doc: prev, past: past.slice(0, -1), future: [doc, ...future], version: get().version + 1 });
-    get().select(get().selection.filter((id) => !!findInDoc(prev, id)));
+    set({
+      doc: prev,
+      past: past.slice(0, -1),
+      future: [doc, ...future],
+      version: get().version + 1,
+      ...reconcile(prev, get()),
+    });
   },
   redo() {
     const { past, doc, future } = get();
     if (!future.length || !doc) return;
     const next = future[0];
-    set({ doc: next, past: [...past, doc], future: future.slice(1), version: get().version + 1 });
+    set({
+      doc: next,
+      past: [...past, doc],
+      future: future.slice(1),
+      version: get().version + 1,
+      ...reconcile(next, get()),
+    });
   },
   markSaved(version) {
     set({ savedVersion: version });
   },
   replaceDoc(doc, name) {
     const st = get();
-    const exists = (id: string) => !!findInDoc(doc, id);
-    const ab = doc.artboards.find((a) => a.id === st.activeArtboardId) ?? doc.artboards[0];
     const v = st.version + 1;
     set({
       doc,
@@ -217,14 +228,7 @@ export const useEditor = create<EditorState>((set, get) => ({
       version: v,
       savedVersion: v,
       gestureStart: null,
-      activeArtboardId: ab?.id ?? null,
-      selection: st.selection.filter(exists),
-      animationId: ab?.animations.some((a) => a.id === st.animationId) ? st.animationId : ab?.animations[0]?.id ?? null,
-      stateMachineId: ab?.stateMachines.some((m) => m.id === st.stateMachineId) ? st.stateMachineId : null,
-      selectedKeyframes: [],
-      smSelection: null,
-      editPathId: null,
-      editTextId: null,
+      ...reconcile(doc, st),
     });
   },
   setProjectName(name) {
@@ -301,17 +305,9 @@ export const useEditor = create<EditorState>((set, get) => ({
       const o = findObj(ab, objId);
       if (!o) return;
       const anim = mode === 'animate' && animationId ? ab.animations.find((a) => a.id === animationId) : undefined;
-      const prefs = getPrefs();
       for (const [k, v] of Object.entries(values)) {
-        if (anim && isAnimatable(o.type, k)) {
-          const isNew = !keyframeAt(anim, o.id, o.type, k, frame);
-          const hadKeys = !!anim.children?.some((ko) => ko.props.objectId === o.id && ko.children?.length);
-          const kf = upsertKeyframe(anim, o, k, v, frame);
-          // brand new tracks use the preferred interpolation; later keys inherit from their neighbour
-          if (kf && isNew && !hadKeys && prefs.keyInterpolation !== 'linear') {
-            setInterpolation(ab, [kf], prefs.keyInterpolation, EASE_PRESETS[prefs.keyEase] ?? EASE_PRESETS['Ease In Out']);
-          }
-        } else o.props[k] = v;
+        if (anim && isAnimatable(o.type, k)) keyProperty(ab, anim, o, k, v, frame);
+        else o.props[k] = v;
       }
     }, transient);
   },
@@ -324,7 +320,7 @@ export const useEditor = create<EditorState>((set, get) => ({
       if (!ab || !o) return;
       const anim = mode === 'animate' && animationId ? ab.animations.find((a) => a.id === animationId) : undefined;
       if (anim && isAnimatable(o.type, propName)) {
-        const kf = upsertKeyframe(anim, o, propName, value >>> 0, frame);
+        const kf = keyProperty(ab, anim, o, propName, value >>> 0, frame);
         if (kf) bindColor(kf, 'value', swatchId);
       } else {
         o.props[propName] = value >>> 0;
@@ -334,12 +330,67 @@ export const useEditor = create<EditorState>((set, get) => ({
   },
 }));
 
-function findInDoc(doc: RiveDoc, id: string): CoreObj | undefined {
-  for (const ab of doc.artboards) {
-    const o = findObj(ab, id);
-    if (o) return o;
+/** Creates/updates a key; a brand-new property track uses the preferred interpolation. */
+function keyProperty(ab: ArtboardDoc, anim: CoreObj, o: CoreObj, propName: string, value: unknown, frame: number) {
+  const prefs = getPrefs();
+  const isNewTrack = !isKeyed(anim, o.id, o.type, propName);
+  const kf = upsertKeyframe(anim, o, propName, value, frame);
+  if (kf && isNewTrack && prefs.keyInterpolation !== 'linear') {
+    setInterpolation(ab, [kf], prefs.keyInterpolation, EASE_PRESETS[prefs.keyEase] ?? EASE_PRESETS['Ease In Out']);
+  }
+  return kf;
+}
+
+function findInTree(root: CoreObj, id: string): CoreObj | undefined {
+  if (root.id === id) return root;
+  for (const c of root.children ?? []) {
+    const found = findInTree(c, id);
+    if (found) return found;
   }
   return undefined;
+}
+
+function collectIds(root: CoreObj, out: Set<string>) {
+  out.add(root.id);
+  for (const c of root.children ?? []) collectIds(c, out);
+}
+
+/** Keeps active ids and selections valid after the document is replaced or swapped by undo/redo. */
+function reconcile(doc: RiveDoc, st: EditorState) {
+  const ab = doc.artboards.find((a) => a.id === st.activeArtboardId) ?? doc.artboards[0];
+  const animationId =
+    ab?.animations.find((a) => a.id === st.animationId)?.id ?? ab?.animations[0]?.id ?? null;
+  const sm = ab?.stateMachines.find((s) => s.id === st.stateMachineId);
+  const layers = sm?.children?.filter((c) => c.type === 'StateMachineLayer') ?? [];
+  const layerId = sm ? (layers.find((l) => l.id === st.layerId)?.id ?? layers[0]?.id ?? null) : null;
+  const objIds = new Set<string>(ab ? [ab.artboard.id, ...ab.objects.map((o) => o.id)] : []);
+  const kfIds = new Set<string>();
+  if (ab) for (const a of ab.animations) collectIds(a, kfIds);
+  let smSelection: SmSelection = null;
+  if (sm && st.smSelection) {
+    const o = findInTree(sm, st.smSelection.id);
+    const kind = st.smSelection.kind;
+    if (
+      o &&
+      ((kind === 'state' && isA(o.type, 'LayerState')) ||
+        (kind === 'transition' && isA(o.type, 'StateTransition')) ||
+        (kind === 'input' && isA(o.type, 'StateMachineInput')) ||
+        (kind === 'listener' && isA(o.type, 'StateMachineListener')))
+    ) {
+      smSelection = st.smSelection;
+    }
+  }
+  return {
+    activeArtboardId: ab?.id ?? null,
+    animationId,
+    stateMachineId: sm?.id ?? null,
+    layerId,
+    selection: st.selection.filter((id) => objIds.has(id)),
+    selectedKeyframes: st.selectedKeyframes.filter((id) => kfIds.has(id)),
+    smSelection,
+    editPathId: st.editPathId && objIds.has(st.editPathId) ? st.editPathId : null,
+    editTextId: st.editTextId && objIds.has(st.editTextId) ? st.editTextId : null,
+  };
 }
 
 // Convenience selectors ------------------------------------------------------

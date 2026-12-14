@@ -40,9 +40,15 @@ export function NumberField({
   const shown = round(value * scale, precision);
   const [text, setText] = useState(String(shown));
   const [focused, setFocused] = useState(false);
+  const cancelled = useRef(false);
   const clamp = (v: number) => Math.min(max ?? Infinity, Math.max(min ?? -Infinity, v));
   const commit = () => {
+    if (cancelled.current) {
+      cancelled.current = false;
+      return;
+    }
     const expr = text.trim();
+    if (expr === String(shown)) return;
     let v = Number(expr);
     if (Number.isNaN(v)) {
       // allow simple arithmetic like "100/2" or "+10"
@@ -69,16 +75,19 @@ export function NumberField({
     const up = () => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
       useEditor.getState().endGesture();
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
   };
   return (
     <div className={`relative flex items-center min-w-0 ${className}`}>
       {label && (
         <span
           className="scrub absolute left-1.5 text-t2 text-[11px] z-[1] w-3.5 text-center"
+          style={{ touchAction: 'none' }}
           onPointerDown={scrub}
           title="Drag to scrub (Shift ×10, Alt ×0.1)"
         >
@@ -90,6 +99,7 @@ export function NumberField({
         value={focused ? text : `${shown}${suffix ?? ''}`}
         disabled={disabled}
         onFocus={(e) => {
+          cancelled.current = false;
           setFocused(true);
           setText(String(shown));
           requestAnimationFrame(() => e.target.select());
@@ -102,6 +112,7 @@ export function NumberField({
         onKeyDown={(e) => {
           if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
           if (e.key === 'Escape') {
+            cancelled.current = true;
             setText(String(shown));
             setFocused(false);
             (e.target as HTMLInputElement).blur();
@@ -127,7 +138,8 @@ export function TextField({
   className = '',
 }: {
   value: string;
-  onChange: (v: string) => void;
+  /** return false to reject the text and restore the current value */
+  onChange: (v: string) => void | boolean;
   placeholder?: string;
   className?: string;
 }) {
@@ -143,7 +155,9 @@ export function TextField({
       value={text}
       placeholder={placeholder}
       onChange={(e) => setText(e.target.value)}
-      onBlur={() => text !== value && onChange(text)}
+      onBlur={() => {
+        if (text !== value && onChange(text) === false) setText(value);
+      }}
       onKeyDown={(e) => {
         if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
         if (e.key === 'Escape') setText(value);
@@ -235,10 +249,12 @@ export function ColorPicker({
     const up = () => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
       useEditor.getState().endGesture();
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
   };
   const [h, s, v] = hsv;
   const [hr, hg, hb] = hsvToRgb(h, 1, 1);
@@ -247,6 +263,7 @@ export function ColorPicker({
       <div
         className="relative h-36 rounded cursor-crosshair"
         style={{
+          touchAction: 'none',
           background: `linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, rgb(${hr},${hg},${hb}))`,
         }}
         onPointerDown={(e) => dragArea(e, (fx, fy) => emit(h, fx, 1 - fy, a, true))}
@@ -258,12 +275,12 @@ export function ColorPicker({
       </div>
       <div
         className="relative h-3 rounded cursor-pointer"
-        style={{ background: 'linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)' }}
+        style={{ touchAction: 'none', background: 'linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)' }}
         onPointerDown={(e) => dragArea(e, (fx) => emit(fx * 359.9, s, v, a, true))}
       >
         <div className="absolute top-0 w-1.5 h-3 bg-white rounded -translate-x-1/2 pointer-events-none" style={{ left: `${(h / 360) * 100}%` }} />
       </div>
-      <div className="relative h-3 rounded cursor-pointer checker" onPointerDown={(e) => dragArea(e, (fx) => emit(h, s, v, fx, true))}>
+      <div className="relative h-3 rounded cursor-pointer checker" style={{ touchAction: 'none' }} onPointerDown={(e) => dragArea(e, (fx) => emit(h, s, v, fx, true))}>
         <div className="absolute inset-0 rounded" style={{ background: `linear-gradient(to right, transparent, rgb(${r},${g},${b}))` }} />
         <div className="absolute top-0 w-1.5 h-3 bg-white rounded -translate-x-1/2 pointer-events-none" style={{ left: `${a * 100}%` }} />
       </div>
@@ -272,6 +289,7 @@ export function ColorPicker({
           value={colorToHex(value).slice(1).toUpperCase()}
           onChange={(t) => {
             const c = hexToColor(t, a);
+            if (c === null) return false;
             lastValue.current = c;
             setHsv(rgbToHsv((c >>> 16) & 255, (c >>> 8) & 255, c & 255));
             onChange(c, false);
