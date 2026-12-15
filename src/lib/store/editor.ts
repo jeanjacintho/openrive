@@ -232,7 +232,7 @@ export const useEditor = create<EditorState>((set, get) => ({
     });
   },
   setProjectName(name) {
-    set({ projectName: name });
+    set({ projectName: name, version: get().version + 1 });
   },
 
   set(key, value) {

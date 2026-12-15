@@ -1002,7 +1002,8 @@ export function Stage() {
   });
 
   const onDoubleClick = (e: React.MouseEvent) => {
-    if (!doc || readOnly || previewing) return;
+    if (!doc || readOnly || previewing || tool !== 'select') return;
+    if ((e.target as Element).closest('button')) return;
     const s = useEditor.getState();
     const [cx, cy] = clientPoint(e);
     const [sx, sy] = toStage(cx, cy);

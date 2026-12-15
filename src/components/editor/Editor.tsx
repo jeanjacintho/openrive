@@ -99,6 +99,7 @@ export function Editor() {
         try {
           const riv = exportRiv(s.doc);
           const meta = await putProject(s.projectId, {
+            name: s.projectName,
             doc: stringifyDoc(s.doc),
             riv: toBase64(riv),
             thumbnail: captureThumbnail(),
@@ -200,34 +201,12 @@ export function Editor() {
   }, []);
 
   useEffect(() => {
-    const h = (e: Event) => {
-      const name = (e as CustomEvent).detail as string;
-      void enqueue(async () => {
-        const s = useEditor.getState();
-        if (!s.projectId) return;
-        const baseUpdatedAt = knownUpdatedAt;
-        writing = true;
-        try {
-          const meta = await putProject(s.projectId, { name, baseUpdatedAt });
-          if (useEditor.getState().projectId !== s.projectId) return;
-          knownUpdatedAt = meta.updatedAt;
-          setExternalChange(null);
-        } catch (err) {
-          if (useEditor.getState().projectId !== s.projectId) return;
-          handleWriteError(err);
-        } finally {
-          writing = false;
-        }
-      });
-    };
     const sh = () => setDialog('shortcuts');
-    window.addEventListener('editor:rename', h);
     window.addEventListener('editor:shortcuts', sh);
     return () => {
-      window.removeEventListener('editor:rename', h);
       window.removeEventListener('editor:shortcuts', sh);
     };
-  }, [enqueue, handleWriteError]);
+  }, []);
 
   // keyboard shortcuts (all defined in actions.ts)
   useEffect(() => {

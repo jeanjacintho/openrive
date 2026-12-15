@@ -206,10 +206,7 @@ function NameField() {
         onBlur={(e) => {
           setEditing(false);
           const v = e.target.value.trim();
-          if (v && v !== name) {
-            useEditor.getState().setProjectName(v);
-            window.dispatchEvent(new CustomEvent('editor:rename', { detail: v }));
-          }
+          if (v && v !== name) useEditor.getState().setProjectName(v);
         }}
         onKeyDown={(e) => {
           e.stopPropagation();
