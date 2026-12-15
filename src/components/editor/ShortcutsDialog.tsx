@@ -44,11 +44,20 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
     const combo = comboFromEvent(e);
     if (!combo) return;
     const action = ACTIONS.find((a) => a.id === id)!;
-    const clash = ACTIONS.find(
+    const clashes = ACTIONS.filter(
       (a) => a.id !== id && (prefs.shortcuts[a.id] ?? a.keys).includes(combo) && (!a.when || !action.when || a.when === action.when),
     );
-    setWarning(clash ? `${formatCombo(combo)} was also used by “${clash.label}”. It now runs “${action.label}” first.` : null);
-    update({ shortcuts: { ...prefs.shortcuts, [id]: [combo] } });
+    const shortcuts = { ...prefs.shortcuts, [id]: [combo] };
+    for (const a of clashes) {
+      const rest = (prefs.shortcuts[a.id] ?? a.keys).filter((k) => k !== combo);
+      shortcuts[a.id] = rest;
+    }
+    setWarning(
+      clashes.length
+        ? `${formatCombo(combo)} was reassigned from ${clashes.map((a) => `“${a.label}”`).join(', ')} to “${action.label}”.`
+        : null,
+    );
+    update({ shortcuts });
     setRecording(null);
   };
 

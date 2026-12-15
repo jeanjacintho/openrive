@@ -53,7 +53,11 @@ export default function PreviewPage({ params }: PageProps<'/preview/[id]'>) {
         <span className="font-semibold">{name}</span>
         <span className="text-t2">Preview</span>
         <div className="flex-1" />
-        <select className="field w-44 h-7" value={artboard} onChange={(e) => (setArtboard(+e.target.value), setSm(0), setInputs([]), setProps([]))}>
+        <select
+          className="field w-44 h-7"
+          value={artboard}
+          onChange={(e) => (setArtboard(+e.target.value), setSm(0), setAnim(0), setInputs([]), setProps([]))}
+        >
           {doc?.artboards.map((a, i) => (
             <option key={a.id} value={i}>
               {String(a.artboard.props.name || `Artboard ${i + 1}`)}

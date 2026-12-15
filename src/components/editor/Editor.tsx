@@ -33,6 +33,25 @@ export function setKnownUpdatedAt(t: number) {
   knownUpdatedAt = t;
 }
 
+type PutError = Error & { status?: number; meta?: ProjectMeta };
+
+async function putProject(id: string, body: Record<string, unknown>): Promise<ProjectMeta> {
+  const res = await fetch(`/api/projects/${id}`, {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    cache: 'no-store',
+    body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw Object.assign(new Error((data as { error?: string }).error || `Request failed (${res.status})`), {
+      status: res.status,
+      meta: (data as { meta?: ProjectMeta }).meta,
+    }) as PutError;
+  }
+  return data as ProjectMeta;
+}
+
 export function Editor() {
   const mode = useEditor((s) => s.mode);
   const version = useEditor((s) => s.version);
@@ -52,54 +71,55 @@ export function Editor() {
 
   useEffect(() => usePrefs.getState().init(), []);
 
-  const save = useCallback(async (opts?: { keepalive?: boolean }) => {
-    const s = useEditor.getState();
-    if (!s.doc || !s.projectId || s.readOnly) return;
-    const v = s.version;
-    setSaving(true);
-    writing = true;
-    try {
-      const riv = exportRiv(s.doc);
-      const res = await fetch(`/api/projects/${s.projectId}`, {
-        method: 'PUT',
-        headers: { 'content-type': 'application/json' },
-        cache: 'no-store',
-        keepalive: opts?.keepalive,
-        body: JSON.stringify({
-          doc: stringifyDoc(s.doc),
-          riv: toBase64(riv),
-          thumbnail: captureThumbnail(),
-          ...docStats(s.doc),
-          baseUpdatedAt: knownUpdatedAt,
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        const err = Object.assign(new Error((data as { error?: string }).error || `Request failed (${res.status})`), {
-          status: res.status,
-          meta: (data as { meta?: ProjectMeta }).meta,
-        });
-        throw err;
-      }
-      const meta = data as ProjectMeta;
-      if (useEditor.getState().projectId !== s.projectId) return;
-      knownUpdatedAt = meta.updatedAt;
-      useEditor.getState().markSaved(v);
+  const writeChain = useRef<Promise<unknown>>(Promise.resolve());
+  const enqueue = useCallback(function enqueueWrite<T>(task: () => Promise<T>): Promise<T> {
+    const result = writeChain.current.then(task, task);
+    writeChain.current = result.catch(() => undefined);
+    return result;
+  }, []);
+  const handleWriteError = useCallback((e: unknown) => {
+    const err = e as PutError;
+    if (err.status === 409) {
+      setExternalChange(err.meta ?? null);
       setSaveError(null);
-      setExternalChange(null);
-    } catch (e) {
-      const err = e as Error & { status?: number; meta?: ProjectMeta };
-      if (err.status === 409) {
-        setExternalChange(err.meta ?? null);
-        setSaveError(null);
-      } else {
-        setSaveError(err.message);
-      }
-    } finally {
-      writing = false;
-      setSaving(false);
+    } else {
+      setSaveError(err.message);
     }
   }, []);
+
+  const save = useCallback(
+    () =>
+      enqueue(async () => {
+        const s = useEditor.getState();
+        if (!s.doc || !s.projectId || s.readOnly) return;
+        const v = s.version;
+        const baseUpdatedAt = knownUpdatedAt;
+        setSaving(true);
+        writing = true;
+        try {
+          const riv = exportRiv(s.doc);
+          const meta = await putProject(s.projectId, {
+            doc: stringifyDoc(s.doc),
+            riv: toBase64(riv),
+            thumbnail: captureThumbnail(),
+            ...docStats(s.doc),
+            baseUpdatedAt,
+          });
+          if (useEditor.getState().projectId !== s.projectId) return;
+          knownUpdatedAt = meta.updatedAt;
+          useEditor.getState().markSaved(v);
+          setSaveError(null);
+          setExternalChange(null);
+        } catch (e) {
+          if (useEditor.getState().projectId !== s.projectId) return;
+          handleWriteError(e);
+        } finally {
+          writing = false;
+          setSaving(false);
+        }
+      }),
+    [enqueue, handleWriteError],
+  );
 
   const exportFile = useCallback(() => {
     const s = useEditor.getState();
@@ -143,17 +163,11 @@ export function Editor() {
     };
   }, [version, savedVersion, readOnly, save, externalChange, gestureStart]);
 
-  // save pending edits when leaving the editor (route change/unmount or page hide)
+  // save pending edits when leaving the editor (route change/unmount)
   useEffect(() => {
-    const flush = (keepalive = false) => {
-      const s = useEditor.getState();
-      if (s.doc && s.projectId && !s.readOnly && s.version !== s.savedVersion) void save({ keepalive });
-    };
-    const onPageHide = () => flush(true);
-    window.addEventListener('pagehide', onPageHide);
     return () => {
-      window.removeEventListener('pagehide', onPageHide);
-      flush();
+      const s = useEditor.getState();
+      if (s.doc && s.projectId && !s.readOnly && s.version !== s.savedVersion) void save();
     };
   }, [save]);
 
@@ -187,13 +201,24 @@ export function Editor() {
 
   useEffect(() => {
     const h = (e: Event) => {
-      const id = useEditor.getState().projectId;
-      if (!id) return;
-      writing = true;
-      api
-        .json<ProjectMeta>(`/api/projects/${id}`, { method: 'PUT', body: JSON.stringify({ name: (e as CustomEvent).detail }) })
-        .then((m) => (knownUpdatedAt = m.updatedAt))
-        .finally(() => (writing = false));
+      const name = (e as CustomEvent).detail as string;
+      void enqueue(async () => {
+        const s = useEditor.getState();
+        if (!s.projectId) return;
+        const baseUpdatedAt = knownUpdatedAt;
+        writing = true;
+        try {
+          const meta = await putProject(s.projectId, { name, baseUpdatedAt });
+          if (useEditor.getState().projectId !== s.projectId) return;
+          knownUpdatedAt = meta.updatedAt;
+          setExternalChange(null);
+        } catch (err) {
+          if (useEditor.getState().projectId !== s.projectId) return;
+          handleWriteError(err);
+        } finally {
+          writing = false;
+        }
+      });
     };
     const sh = () => setDialog('shortcuts');
     window.addEventListener('editor:rename', h);
@@ -202,7 +227,7 @@ export function Editor() {
       window.removeEventListener('editor:rename', h);
       window.removeEventListener('editor:shortcuts', sh);
     };
-  }, []);
+  }, [enqueue, handleWriteError]);
 
   // keyboard shortcuts (all defined in actions.ts)
   useEffect(() => {

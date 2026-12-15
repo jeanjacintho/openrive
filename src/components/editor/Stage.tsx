@@ -580,22 +580,7 @@ export function Stage() {
     const p = abPos(ab);
     let hit = hitTestShape(scene, sx - p.x, sy - p.y, 4 / view.zoom);
     if (hit) {
-      hit = resolveSelectable(ab, hit, s.selection, e.detail >= 2);
-      if (e.detail >= 2 && findObj(ab, hit)?.type === 'Text') {
-        s.select([hit]);
-        s.set('editTextId', hit);
-        return;
-      }
-      if (e.detail >= 2) {
-        const o = findObj(ab, hit);
-        const paths = o?.type === 'Shape' ? pathsOfShape(scene, hit) : [];
-        const pts = paths.find((pp) => pp.type === 'PointsPath');
-        if (pts) {
-          s.select([hit]);
-          s.set('editPathId', pts.id);
-          return;
-        }
-      }
+      hit = resolveSelectable(ab, hit, s.selection, false);
       let sel = s.selection;
       if (e.shiftKey) {
         s.select([hit], true);
@@ -1016,8 +1001,35 @@ export function Stage() {
     };
   });
 
-  const onDoubleClick = () => {
-    /* handled via e.detail in pointerdown */
+  const onDoubleClick = (e: React.MouseEvent) => {
+    if (!doc || readOnly || previewing) return;
+    const s = useEditor.getState();
+    const [cx, cy] = clientPoint(e);
+    const [sx, sy] = toStage(cx, cy);
+    const ab = artboardAt(sx, sy) ?? activeAb;
+    if (!ab) return;
+    if (ab.id !== activeArtboardId) s.setActiveArtboard(ab.id);
+    const scene = scenes.get(ab.id);
+    if (!scene) return;
+    const p = abPos(ab);
+    const hit = hitTestShape(scene, sx - p.x, sy - p.y, 4 / view.zoom);
+    if (!hit) return;
+    const target = resolveSelectable(ab, hit, s.selection, true);
+    const o = findObj(ab, target);
+    if (o?.type === 'Text') {
+      s.select([target]);
+      s.set('editTextId', target);
+      return;
+    }
+    if (o?.type === 'Shape') {
+      const pts = pathsOfShape(scene, target).find((pp) => pp.type === 'PointsPath');
+      if (pts) {
+        s.select([target]);
+        s.set('editPathId', pts.id);
+        return;
+      }
+    }
+    s.select([target]);
   };
 
   // ---- rendering overlay ---------------------------------------------------
