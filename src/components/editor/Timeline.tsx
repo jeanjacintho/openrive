@@ -212,6 +212,8 @@ function AnimationList({ ab }: { ab: ArtboardDoc }) {
 
 // ---------------------------------------------------------------------------
 
+const LABEL_W = 190;
+
 interface Track {
   key: string;
   label: string;
@@ -239,7 +241,7 @@ function TimelineView({ ab }: { ab: ArtboardDoc }) {
   useEffect(() => {
     const el = areaRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setAreaW(el.clientWidth));
+    const ro = new ResizeObserver(() => setAreaW(Math.max(100, el.clientWidth - LABEL_W)));
     ro.observe(el);
     return () => ro.disconnect();
   }, [anim]);
@@ -284,7 +286,7 @@ function TimelineView({ ab }: { ab: ArtboardDoc }) {
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, [ppf]);
+  }, [ppf, anim]);
 
   if (!anim || !f) {
     return <div className="flex-1 flex items-center justify-center text-t2">Create or select a timeline to start animating.</div>;
@@ -301,7 +303,7 @@ function TimelineView({ ab }: { ab: ArtboardDoc }) {
     const el = areaRef.current!;
     const rect = el.getBoundingClientRect();
     const at = (ev: { clientX: number }) =>
-      s.setFrame(Math.min(f.duration, Math.max(0, frameAt(ev.clientX - rect.left + el.scrollLeft))));
+      s.setFrame(Math.min(f.duration, Math.max(0, frameAt(ev.clientX - rect.left + el.scrollLeft - LABEL_W))));
     at(e);
     s.set('playing', false);
     const move = (ev: PointerEvent) => at(ev);
@@ -381,18 +383,23 @@ function TimelineView({ ab }: { ab: ArtboardDoc }) {
 
   const onAreaPointerDown = (e: React.PointerEvent) => {
     const el = areaRef.current!;
-    const rect = el.getBoundingClientRect();
-    const x = e.clientX - rect.left + el.scrollLeft;
-    const y = e.clientY - rect.top + el.scrollTop;
+    const point = (ev: { clientX: number; clientY: number }) => {
+      const rect = el.getBoundingClientRect();
+      return { x: ev.clientX - rect.left + el.scrollLeft - LABEL_W, y: ev.clientY - rect.top + el.scrollTop };
+    };
+    const { x, y } = point(e);
     if (!e.shiftKey) s.set('selectedKeyframes', []);
     setMarquee({ x0: x, y0: y, x1: x, y1: y });
     const move = (ev: PointerEvent) =>
-      setMarquee((m) => (m ? { ...m, x1: ev.clientX - rect.left + el.scrollLeft, y1: ev.clientY - rect.top + el.scrollTop } : m));
+      setMarquee((m) => {
+        if (!m) return m;
+        const p = point(ev);
+        return { ...m, x1: p.x, y1: p.y };
+      });
     const up = (ev: PointerEvent) => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
-      const x1 = ev.clientX - rect.left + el.scrollLeft;
-      const y1 = ev.clientY - rect.top + el.scrollTop;
+      const { x: x1, y: y1 } = point(ev);
       const minX = Math.min(x, x1), maxX = Math.max(x, x1), minY = Math.min(y, y1) - 28, maxY = Math.max(y, y1) - 28;
       const ids: string[] = [];
       tracks.forEach((t, i) => {
@@ -516,11 +523,11 @@ function TimelineView({ ab }: { ab: ArtboardDoc }) {
             +
           </button>
         </div>
-        <div className="flex-1 min-h-0 overflow-y-auto">
-          <div className="flex min-h-full">
+        <div ref={areaRef} className="flex-1 min-h-0 overflow-auto relative">
+          <div className="flex min-h-full" style={{ width: LABEL_W + totalW }}>
             {/* track labels */}
-            <div className="w-[190px] shrink-0 border-r border-line">
-              <div className="h-7 border-b border-line flex items-center px-2 text-t2 text-[11px]">
+            <div className="w-[190px] shrink-0 border-r border-line sticky left-0 z-20 bg-bg1">
+              <div className="h-7 border-b border-line bg-bg1 sticky top-0 z-30 flex items-center px-2 text-t2 text-[11px]">
                 {tracks.length ? 'Keyed properties' : 'Change a property to add a key'}
               </div>
               {tracks.map((t) => (
@@ -551,9 +558,8 @@ function TimelineView({ ab }: { ab: ArtboardDoc }) {
               ))}
             </div>
             {/* keyframe area */}
-            <div ref={areaRef} className="flex-1 overflow-x-auto overflow-y-hidden relative">
-              <div style={{ width: totalW, minHeight: '100%' }} className="relative">
-                <div className="h-7 border-b border-line bg-bg1 cursor-ew-resize" onPointerDown={scrub}>
+            <div style={{ width: totalW }} className="relative shrink-0">
+                <div className="h-7 border-b border-line bg-bg1 sticky top-0 z-10 cursor-ew-resize" onPointerDown={scrub}>
                 {ticks}
                 {workStart !== null && workEnd !== null && (
                   <div
@@ -616,7 +622,6 @@ function TimelineView({ ab }: { ab: ArtboardDoc }) {
               <div className="absolute top-0 bottom-0 pointer-events-none z-20" style={{ left: xOf(frame) }}>
                 <div className="absolute top-0 -translate-x-1/2 w-2.5 h-3 bg-accent rounded-b-sm" />
                 <div className="absolute top-0 bottom-0 w-px bg-accent" />
-              </div>
               </div>
             </div>
           </div>
