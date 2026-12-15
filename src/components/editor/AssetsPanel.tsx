@@ -12,6 +12,24 @@ import { toast } from '@/lib/client/toast';
 
 const ACCEPT = '.png,.jpg,.jpeg,.webp,.svg,.ttf,.otf';
 
+/** File extension from the asset's leading bytes (names are stored without extension). */
+function assetExtension(asset: CoreObj, bytes: Uint8Array): string {
+  if (bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return '.png';
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return '.jpg';
+  if (
+    bytes.length >= 12 &&
+    bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
+    bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50
+  ) return '.webp';
+  if (bytes.length >= 4 && bytes[0] === 0x4f && bytes[1] === 0x54 && bytes[2] === 0x54 && bytes[3] === 0x4f) return '.otf';
+  if (
+    bytes.length >= 4 &&
+    ((bytes[0] === 0x00 && bytes[1] === 0x01 && bytes[2] === 0x00 && bytes[3] === 0x00) ||
+      (bytes[0] === 0x74 && bytes[1] === 0x72 && bytes[2] === 0x75 && bytes[3] === 0x65))
+  ) return '.ttf';
+  return assetKind(asset) === 'font' ? '.ttf' : '';
+}
+
 /** Center of the active artboard in its own (origin-relative) coordinates. */
 function artboardCenter() {
   const st = useEditor.getState();
@@ -150,9 +168,11 @@ export function AssetsPanel() {
               label: 'Download',
               run: () => {
                 const a = document.createElement('a');
-                const ext = kind === 'font' ? '.ttf' : '';
-                a.href = URL.createObjectURL(new Blob([assetBytes(asset)!.slice()]));
-                a.download = `${asset.props.name || 'asset'}${ext}`;
+                const bytes = assetBytes(asset)!;
+                const ext = assetExtension(asset, bytes);
+                const base = String(asset.props.name || 'asset');
+                a.href = URL.createObjectURL(new Blob([bytes.slice()]));
+                a.download = ext && !base.toLowerCase().endsWith(ext) ? `${base}${ext}` : base;
                 a.click();
               },
             },

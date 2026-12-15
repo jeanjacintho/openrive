@@ -51,9 +51,17 @@ log(\`keyed \${n} shapes\`);`,
     code: `// Turns every distinct fill color on the artboard into a theme color and binds it.
 const tree = api.outline(doc).artboards.find((a) => a.id === artboard);
 const seen = new Map();
+const taken = new Set((doc.editor?.swatches ?? []).map((s) => s.name));
+let nextColor = 1;
+const freshName = () => {
+  let name;
+  do { name = \`Color \${nextColor++}\`; } while (taken.has(name));
+  taken.add(name);
+  return name;
+};
 const walk = (list) => list.forEach((o) => {
   if (o.fill && o.type !== 'Text') {
-    if (!seen.has(o.fill)) { seen.set(o.fill, \`Color \${seen.size + 1}\`); api.defineColor(doc, seen.get(o.fill), o.fill); }
+    if (!seen.has(o.fill)) { const name = freshName(); seen.set(o.fill, name); api.defineColor(doc, name, o.fill); }
     api.applyThemeColor(doc, o.id, seen.get(o.fill));
   }
   if (o.children) walk(o.children);
@@ -84,8 +92,12 @@ function ScriptsTab() {
   const scripts = doc?.editor?.scripts ?? [];
   const [currentId, setCurrentId] = useState<string | null>(null);
   const current = scripts.find((x) => x.id === currentId) ?? scripts[0];
+  const [draft, setDraft] = useState<{ id: string; name: string; code: string } | null>(null);
   const [output, setOutput] = useState<{ text: string; error?: boolean }[]>([]);
   const s = useEditor.getState();
+  const activeDraft = draft && current && draft.id === current.id ? draft : null;
+  const name = activeDraft ? activeDraft.name : (current?.name ?? '');
+  const code = activeDraft ? activeDraft.code : (current?.code ?? '');
 
   const addScript = (name: string, code: string) => {
     const id = newId();
@@ -93,25 +105,40 @@ function ScriptsTab() {
       const meta = ensureEditorMeta(d);
       (meta.scripts ??= []).push({ id, name, code });
     });
+    setDraft(null);
     setCurrentId(id);
   };
 
-  const update = (patch: { name?: string; code?: string }) =>
-    current &&
+  const editDraft = (patch: Partial<Pick<{ name: string; code: string }, 'name' | 'code'>>) => {
+    if (!current) return;
+    setDraft({ id: current.id, name, code, ...patch });
+  };
+
+  const commitDraft = () => {
+    if (!current || !activeDraft) return;
+    if (activeDraft.name === current.name && activeDraft.code === current.code) return;
+    const { id, name: nextName, code: nextCode } = activeDraft;
     s.commit((d) => {
-      const sc = d.editor?.scripts?.find((x) => x.id === current.id);
-      if (sc) Object.assign(sc, patch);
-    }, true);
+      const sc = d.editor?.scripts?.find((x) => x.id === id);
+      if (sc) {
+        sc.name = nextName;
+        sc.code = nextCode;
+      }
+    });
+    setDraft(null);
+  };
 
   const run = () => {
+    commitDraft();
     const st = useEditor.getState();
     if (!st.doc || !current) return;
+    const script = st.doc.editor?.scripts?.find((x) => x.id === current.id) ?? current;
     const ab = findArtboard(st.doc, st.activeArtboardId) ?? st.doc.artboards[0];
     const lines: { text: string; error?: boolean }[] = [];
     const log = (...a: unknown[]) => lines.push({ text: a.map((v) => (typeof v === 'string' ? v : JSON.stringify(v, null, 2))).join(' ') });
     const t0 = performance.now();
     try {
-      const next = runScript(current.code, st.doc, ab?.id ?? '', log);
+      const next = runScript(script.code, st.doc, ab?.id ?? '', log);
       st.commit((d) => {
         d.top = next.top;
         d.artboards = next.artboards;
@@ -178,7 +205,13 @@ function ScriptsTab() {
       {current ? (
         <div className="flex-1 flex flex-col min-w-0">
           <div className="h-8 flex items-center gap-2 px-2 border-b border-line">
-            <input className="field h-6 w-48" value={current.name} disabled={readOnly} onChange={(e) => update({ name: e.target.value })} />
+            <input
+              className="field h-6 w-48"
+              value={name}
+              disabled={readOnly}
+              onChange={(e) => editDraft({ name: e.target.value })}
+              onBlur={commitDraft}
+            />
             <span className="text-t3 text-[11px] truncate flex-1">
               Globals: <code>doc</code>, <code>api</code> (OpenRive API: addShape, addText, addAnimation, addKeyframes, addStateMachine, setProperties, outline…),{' '}
               <code>artboard</code> (active artboard id), <code>log()</code>
@@ -191,9 +224,10 @@ function ScriptsTab() {
             <textarea
               className="flex-1 bg-bg0 text-t0 font-mono text-[12px] leading-[1.5] p-2 outline-none resize-none"
               spellCheck={false}
-              value={current.code}
+              value={code}
               disabled={readOnly}
-              onChange={(e) => update({ code: e.target.value })}
+              onChange={(e) => editDraft({ code: e.target.value })}
+              onBlur={commitDraft}
               onKeyDown={(e) => {
                 e.stopPropagation();
                 if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
@@ -204,7 +238,7 @@ function ScriptsTab() {
                   e.preventDefault();
                   const t = e.currentTarget;
                   const { selectionStart: a, selectionEnd: b } = t;
-                  update({ code: t.value.slice(0, a) + '  ' + t.value.slice(b) });
+                  editDraft({ code: t.value.slice(0, a) + '  ' + t.value.slice(b) });
                   requestAnimationFrame(() => t.setSelectionRange(a + 2, a + 2));
                 }
               }}
@@ -252,60 +286,88 @@ function useEmbedInfo() {
 
 type Info = ReturnType<typeof useEmbedInfo>;
 
+const jsString = (s: string) => JSON.stringify(s);
+const singleQuoted = (s: string) => `'${s.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+const doubleQuoted = (s: string) => `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+const xmlAttr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+
+/** Unique, valid identifiers for state-machine input names (with a fallback for empty/symbol-only names). */
+function uniqueIdentifiers(names: string[], fallback = 'input'): string[] {
+  const used = new Set<string>();
+  return names.map((name) => {
+    let base: string;
+    base = name.replace(/[^A-Za-z0-9_$]/g, '') || fallback;
+    if (!/^[A-Za-z_$]/.test(base)) base = `${fallback}_${base}`;
+    let id = base;
+    let n = 2;
+    while (used.has(id)) id = `${base}${n++}`;
+    used.add(id);
+    return id;
+  });
+}
+
 const SNIPPETS: Record<string, { label: string; lang: string; code: (i: Info) => string }> = {
   web: {
     label: 'Web (JS)',
     lang: 'js',
-    code: (i) => `// npm i @rive-app/canvas
+    code: (i) => {
+      const inputCode =
+        i.stateMachine && i.inputs.length
+          ? [
+              `    const inputs = rive.stateMachineInputs(${jsString(i.stateMachine)});`,
+              ...i.inputs.map((x) =>
+                x.type === 'trigger'
+                  ? `    inputs.find((n) => n.name === ${jsString(x.name)}).fire();`
+                  : `    inputs.find((n) => n.name === ${jsString(x.name)}).value = ${x.type === 'bool' ? 'true' : '1'};`,
+              ),
+            ].join('\n')
+          : '';
+      return `// npm i @rive-app/canvas
 import { Rive, Layout, Fit } from '@rive-app/canvas';
 
 const rive = new Rive({
   src: '/${i.file}',
   canvas: document.getElementById('canvas'),
-  artboard: '${i.artboard}',
-  ${i.stateMachine ? `stateMachines: '${i.stateMachine}',` : `animations: '${i.animation ?? ''}',`}
+  artboard: ${jsString(i.artboard)},
+  ${i.stateMachine ? `stateMachines: ${jsString(i.stateMachine)},` : `animations: ${jsString(i.animation ?? '')},`}
   autoplay: true,
   autoBind: true, // binds the default view model instance, if any
   layout: new Layout({ fit: Fit.Contain }),
-  onLoad: () => rive.resizeDrawingSurfaceToCanvas(),
-});
-${
-  i.stateMachine && i.inputs.length
-    ? `
-const inputs = rive.stateMachineInputs('${i.stateMachine}');
-${i.inputs
-  .map((x) =>
-    x.type === 'trigger'
-      ? `inputs.find((n) => n.name === '${x.name}').fire();`
-      : `inputs.find((n) => n.name === '${x.name}').value = ${x.type === 'bool' ? 'true' : '1'};`,
-  )
-  .join('\n')}`
-    : ''
-}`,
+  onLoad: () => {
+    rive.resizeDrawingSurfaceToCanvas();
+${inputCode ? `${inputCode}\n` : ''}  },
+});`;
+    },
   },
   react: {
     label: 'React',
     lang: 'tsx',
-    code: (i) => `// npm i @rive-app/react-canvas
+    code: (i) => {
+      const [component] = uniqueIdentifiers([i.artboard], 'Animation');
+      const ids = uniqueIdentifiers(i.inputs.map((x) => x.name));
+      return `// npm i @rive-app/react-canvas
 import { useRive${i.inputs.length ? ', useStateMachineInput' : ''} } from '@rive-app/react-canvas';
 
-export function ${i.artboard.replace(/[^A-Za-z0-9]/g, '') || 'Animation'}() {
+export function ${component}() {
   const { rive, RiveComponent } = useRive({
     src: '/${i.file}',
-    artboard: '${i.artboard}',
-    ${i.stateMachine ? `stateMachines: '${i.stateMachine}',` : `animations: '${i.animation ?? ''}',`}
+    artboard: ${jsString(i.artboard)},
+    ${i.stateMachine ? `stateMachines: ${jsString(i.stateMachine)},` : `animations: ${jsString(i.animation ?? '')},`}
     autoplay: true,
   });
 ${i.inputs
-  .map((x) => `  const ${x.name.replace(/[^A-Za-z0-9]/g, '') || 'input'} = useStateMachineInput(rive, '${i.stateMachine}', '${x.name}');`)
+  .map((x, k) => `  const ${ids[k]} = useStateMachineInput(rive, ${jsString(i.stateMachine ?? '')}, ${jsString(x.name)});`)
   .join('\n')}
   return <RiveComponent style={{ width: 400, height: 400 }} />;
-}`,
+}`;
+    },
   },
   flutter: {
     label: 'Flutter',
     lang: 'dart',
-    code: (i) => `// pubspec.yaml: rive: ^0.13.0   (put ${i.file} in assets/)
+    code: (i) => {
+      const ids = uniqueIdentifiers(i.inputs.map((x) => x.name));
+      return `// pubspec.yaml: rive: ^0.13.0   (put ${i.file} in assets/)
 import 'package:rive/rive.dart';
 
 class MyAnimation extends StatefulWidget {
@@ -315,27 +377,28 @@ class MyAnimation extends StatefulWidget {
 }
 
 class _MyAnimationState extends State<MyAnimation> {
-${i.inputs.map((x) => `  ${x.type === 'bool' ? 'SMIBool' : x.type === 'trigger' ? 'SMITrigger' : 'SMINumber'}? ${x.name.replace(/[^A-Za-z0-9]/g, '')};`).join('\n')}
+${i.inputs.map((x, k) => `  ${x.type === 'bool' ? 'SMIBool' : x.type === 'trigger' ? 'SMITrigger' : 'SMINumber'}? ${ids[k]};`).join('\n')}
 
   void _onInit(Artboard artboard) {
 ${
   i.stateMachine
-    ? `    final controller = StateMachineController.fromArtboard(artboard, '${i.stateMachine}')!;
+    ? `    final controller = StateMachineController.fromArtboard(artboard, ${singleQuoted(i.stateMachine)})!;
     artboard.addController(controller);
 ${i.inputs
-  .map((x) => `    ${x.name.replace(/[^A-Za-z0-9]/g, '')} = controller.${x.type === 'bool' ? 'getBoolInput' : x.type === 'trigger' ? 'getTriggerInput' : 'getNumberInput'}('${x.name}');`)
+  .map((x, k) => `    ${ids[k]} = controller.${x.type === 'bool' ? 'getBoolInput' : x.type === 'trigger' ? 'getTriggerInput' : 'getNumberInput'}(${singleQuoted(x.name)});`)
   .join('\n')}`
-    : `    artboard.addController(SimpleAnimation('${i.animation ?? ''}'));`
+    : `    artboard.addController(SimpleAnimation(${singleQuoted(i.animation ?? '')}));`
 }
   }
 
   @override
   Widget build(BuildContext context) => RiveAnimation.asset(
         'assets/${i.file}',
-        artboard: '${i.artboard}',
+        artboard: ${singleQuoted(i.artboard)},
         onInit: _onInit,
       );
-}`,
+}`;
+    },
   },
   ios: {
     label: 'iOS (SwiftUI)',
@@ -346,14 +409,14 @@ import SwiftUI
 
 struct AnimationView: View {
   @StateObject private var vm = RiveViewModel(
-    fileName: "${i.file.replace(/\.riv$/, '')}",
-    ${i.stateMachine ? `stateMachineName: "${i.stateMachine}",` : `animationName: "${i.animation ?? ''}",`}
-    artboardName: "${i.artboard}"
+    fileName: ${doubleQuoted(i.file.replace(/\.riv$/, ''))},
+    ${i.stateMachine ? `stateMachineName: ${doubleQuoted(i.stateMachine)},` : `animationName: ${doubleQuoted(i.animation ?? '')},`}
+    artboardName: ${doubleQuoted(i.artboard)}
   )
 
   var body: some View {
     vm.view()
-${i.inputs.length ? `      .onTapGesture {\n${i.inputs.map((x) => (x.type === 'trigger' ? `        vm.triggerInput("${x.name}")` : `        vm.setInput("${x.name}", value: ${x.type === 'bool' ? 'true' : '1.0'})`)).join('\n')}\n      }` : ''}
+${i.inputs.length ? `      .onTapGesture {\n${i.inputs.map((x) => (x.type === 'trigger' ? `        vm.triggerInput(${doubleQuoted(x.name)})` : `        vm.setInput(${doubleQuoted(x.name)}, value: ${x.type === 'bool' ? 'true' : '1.0'})`)).join('\n')}\n      }` : ''}
   }
 }`,
   },
@@ -366,8 +429,8 @@ ${i.inputs.length ? `      .onTapGesture {\n${i.inputs.map((x) => (x.type === 't
     android:layout_width="match_parent"
     android:layout_height="300dp"
     app:riveResource="@raw/${i.file.replace(/\.riv$/, '')}"
-    app:riveArtboard="${i.artboard}"
-    ${i.stateMachine ? `app:riveStateMachine="${i.stateMachine}"` : `app:riveAnimation="${i.animation ?? ''}"`}
+    app:riveArtboard="${xmlAttr(i.artboard)}"
+    ${i.stateMachine ? `app:riveStateMachine="${xmlAttr(i.stateMachine)}"` : `app:riveAnimation="${xmlAttr(i.animation ?? '')}"`}
     app:riveAutoPlay="true" />
 ${
   i.inputs.length
@@ -375,7 +438,7 @@ ${
 <!-- Kotlin -->
 <!--
 val rive = findViewById<RiveAnimationView>(R.id.rive)
-${i.inputs.map((x) => (x.type === 'trigger' ? `rive.fireState("${i.stateMachine}", "${x.name}")` : `rive.setNumberState / setBooleanState("${i.stateMachine}", "${x.name}", ...)`)).join('\n')}
+${i.inputs.map((x) => (x.type === 'trigger' ? `rive.fireState(${doubleQuoted(i.stateMachine ?? '')}, ${doubleQuoted(x.name)})` : `rive.setNumberState / setBooleanState(${doubleQuoted(i.stateMachine ?? '')}, ${doubleQuoted(x.name)}, ...)`)).join('\n')}
 -->`
     : ''
 }`,
