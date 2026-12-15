@@ -558,7 +558,7 @@ function TimelineView({ ab }: { ab: ArtboardDoc }) {
               ))}
             </div>
             {/* keyframe area */}
-            <div style={{ width: totalW }} className="relative shrink-0">
+            <div style={{ width: totalW }} className="relative z-0 shrink-0">
                 <div className="h-7 border-b border-line bg-bg1 sticky top-0 z-10 cursor-ew-resize" onPointerDown={scrub}>
                 {ticks}
                 {workStart !== null && workEnd !== null && (
