@@ -116,7 +116,10 @@ function ScriptsTab() {
 
   const commitDraft = () => {
     if (!current || !activeDraft) return;
-    if (activeDraft.name === current.name && activeDraft.code === current.code) return;
+    if (activeDraft.name === current.name && activeDraft.code === current.code) {
+      setDraft(null);
+      return;
+    }
     const { id, name: nextName, code: nextCode } = activeDraft;
     s.commit((d) => {
       const sc = d.editor?.scripts?.find((x) => x.id === id);
@@ -287,7 +290,7 @@ function useEmbedInfo() {
 type Info = ReturnType<typeof useEmbedInfo>;
 
 const jsString = (s: string) => JSON.stringify(s);
-const singleQuoted = (s: string) => `'${s.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+const singleQuoted = (s: string) => `'${s.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\$/g, '\\$')}'`;
 const doubleQuoted = (s: string) => `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 const xmlAttr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
@@ -344,7 +347,7 @@ ${inputCode ? `${inputCode}\n` : ''}  },
     lang: 'tsx',
     code: (i) => {
       const [component] = uniqueIdentifiers([i.artboard], 'Animation');
-      const ids = uniqueIdentifiers(i.inputs.map((x) => x.name));
+      const ids = uniqueIdentifiers(i.inputs.map((x) => `input_${x.name}`), 'input');
       return `// npm i @rive-app/react-canvas
 import { useRive${i.inputs.length ? ', useStateMachineInput' : ''} } from '@rive-app/react-canvas';
 
@@ -366,7 +369,7 @@ ${i.inputs
     label: 'Flutter',
     lang: 'dart',
     code: (i) => {
-      const ids = uniqueIdentifiers(i.inputs.map((x) => x.name));
+      const ids = uniqueIdentifiers(i.inputs.map((x) => `input_${x.name}`), 'input');
       return `// pubspec.yaml: rive: ^0.13.0   (put ${i.file} in assets/)
 import 'package:rive/rive.dart';
 
