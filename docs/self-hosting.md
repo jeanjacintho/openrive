@@ -119,7 +119,7 @@ Environment=NODE_ENV=production
 Environment=PORT=3000
 Environment=OPENRIVE_DATA_DIR=/var/lib/openrive
 Environment=OPENRIVE_ACCESS_TOKEN=change-me
-ExecStart=/usr/bin/npm start
+ExecStart=/usr/bin/npm run cli -- serve --host 0.0.0.0
 Restart=always
 User=openrive
 
