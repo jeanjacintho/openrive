@@ -41,6 +41,7 @@
     "db:down": "docker compose -f docker-compose.dev.yml down",
     "cli": "bun apps/cli/src/index.ts",
     "mcp": "bun apps/cli/src/mcp-server.ts",
+    "wiki": "bun scripts/build-wiki.mjs",
     "test:mcp": "bun scripts/mcp-smoke.test.ts"
   },
   "devDependencies": {
