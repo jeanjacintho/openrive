@@ -1,5 +1,6 @@
 # OpenRive in a single container, storing projects as files in a volume.
 #   docker compose -f docker-compose.files.yml up -d
+# Full guide: docs/self-hosting.md
 services:
   openrive:
     build: .

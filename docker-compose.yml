@@ -5,6 +5,7 @@
 #   open http://localhost:3000
 #
 # Single container with file storage instead:  docker compose -f docker-compose.files.yml up -d
+# Full guide: docs/self-hosting.md
 services:
   openrive:
     build: .
