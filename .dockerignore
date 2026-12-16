@@ -1,0 +1,11 @@
+node_modules
+.next
+data
+.git
+.claude
+scripts/*.riv
+*.log
+
+# never bake local env files into the image
+.env*
+!.env.example

@@ -6,7 +6,7 @@ import path from 'path';
 import { nanoid } from 'nanoid';
 import { outline } from '../src/lib/rive/api';
 import { exportRiv, importRiv } from '../src/lib/rive/document';
-import { createProject, EXAMPLES, importFile, loadDoc, PROJECT_ROOT, resolveProject, storage, TEMPLATES } from './project-store';
+import { createProject, editorUrl, EXAMPLES, importFile, loadDoc, PROJECT_ROOT, resolveProject, storage, TEMPLATES } from './project-store';
 
 const HELP = `openrive — local Rive (.riv) editor tools
 
@@ -142,7 +142,7 @@ async function main() {
     case 'new': {
       if (!args[0]) throw new Error('Usage: new <name> [--template <id>]');
       const meta = await createProject(args.join(' '), typeof opts.template === 'string' ? opts.template : 'blank');
-      console.log(`Created "${meta.name}" (${meta.id})\nOpen: http://localhost:${process.env.PORT ?? 3000}/editor/${meta.id}`);
+      console.log(`Created "${meta.name}" (${meta.id})\nOpen: ${editorUrl(meta.id)}`);
       return;
     }
     case 'import': {

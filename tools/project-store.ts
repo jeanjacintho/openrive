@@ -33,6 +33,12 @@ export function stats(doc: RiveDoc) {
   };
 }
 
+/** Editor URL printed by the CLI / MCP tools, using the published port when set. */
+export function editorUrl(id: string): string {
+  const port = process.env.OPENRIVE_PUBLIC_PORT ?? process.env.PORT ?? 3000;
+  return `http://localhost:${port}/editor/${id}`;
+}
+
 /** The user new files belong to: OPENRIVE_USER (id or name), else the first admin. */
 export async function defaultOwner(): Promise<string> {
   const users = await storage.listUsers();
