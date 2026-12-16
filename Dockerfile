@@ -15,7 +15,7 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1 NEXT_OUTPUT=standalone
-RUN node scripts/copy-wasm.js && npm run build
+RUN node scripts/copy-wasm.js && npm run build && npm prune --omit=dev
 
 FROM node:22-alpine AS run
 WORKDIR /app
@@ -38,4 +38,6 @@ USER node
 VOLUME /data
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s CMD wget -qO- "http://127.0.0.1:${PORT}/api/health" >/dev/null 2>&1 || exit 1
-CMD ["node", "server.js"]
+# CLI commands run from the persisted data volume, so relative exports land there
+WORKDIR /data
+CMD ["node", "/app/server.js"]

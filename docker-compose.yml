@@ -5,7 +5,6 @@
 #   open http://localhost:3000
 #
 # Single container with file storage instead:  docker compose -f docker-compose.files.yml up -d
-# Full guide: docs/self-hosting.md
 services:
   openrive:
     build: .
@@ -14,7 +13,12 @@ services:
     ports:
       - "${OPENRIVE_PORT:-3000}:3000"
     environment:
-      DATABASE_URL: postgres://${POSTGRES_USER:-openrive}:${POSTGRES_PASSWORD:-openrive}@db:5432/${POSTGRES_DB:-openrive}
+      DATABASE_URL: postgres://${POSTGRES_USER:-openrive}@db:5432/${POSTGRES_DB:-openrive}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-openrive}
+      OPENRIVE_DB_SSL: ${OPENRIVE_DB_SSL:-}
+      OPENRIVE_DB_POOL: ${OPENRIVE_DB_POOL:-}
+      OPENRIVE_USER: ${OPENRIVE_USER:-}
+      OPENRIVE_PUBLIC_PORT: ${OPENRIVE_PORT:-3000}
       # Strongly recommended when the server is reachable by others:
       # every visitor must enter this password (any user name).
       OPENRIVE_ACCESS_TOKEN: ${OPENRIVE_ACCESS_TOKEN:-}

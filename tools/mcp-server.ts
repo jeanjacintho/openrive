@@ -15,7 +15,7 @@ import * as api from '../src/lib/rive/api';
 import { exportRiv, importRiv } from '../src/lib/rive/document';
 import { readFileSync } from 'fs';
 import { addTheme, applyTheme, setSwatchColor } from '../src/lib/rive/theme';
-import { createProject, edit, EXAMPLES, importFile, loadDoc, loadFont, resolveProject, storage, TEMPLATES } from './project-store';
+import { createProject, edit, editorUrl, EXAMPLES, importFile, loadDoc, loadFont, resolveProject, storage, TEMPLATES } from './project-store';
 
 const server = new McpServer(
   { name: 'openrive', version: '1.0.0' },
@@ -29,7 +29,7 @@ const server = new McpServer(
       'Animate by adding a timeline, then add_keyframes (frame numbers at the timeline fps, or time in seconds).',
       'Interactivity: add_state_machine, add_input, add_state (one per timeline), add_transition (with conditions), add_listener (pointer events change inputs).',
       'Theme colors: define_theme_color once, use_theme_color on shapes/text; add_theme + switch_theme recolors everything.',
-      'The user can open http://localhost:3000/editor/<id> to see results; edits appear live in an open editor.',
+      `The user can open ${editorUrl('<id>')} to see results; edits appear live in an open editor.`,
     ].join('\n'),
   },
 );
@@ -50,7 +50,7 @@ function tool<S extends z.ZodRawShape>(name: string, description: string, shape:
 const project = z.string().describe('Project id or name');
 const artboard = z.string().optional().describe('Artboard id or name (default: first artboard)');
 const color = z.string().describe('CSS color, e.g. #ff5c7a or #00000080');
-const url = (id: string) => `http://localhost:${process.env.PORT ?? 3000}/editor/${id}`;
+const url = editorUrl;
 
 // ---------------------------------------------------------------------------
 // Projects
