@@ -90,11 +90,8 @@ export async function importLegacyPostgres() {
   );
   let userCount = 0;
   let projectCount = 0;
-  let hadProjects = false;
-  if (tables?.projects) {
-    const [count] = rowsOf<{ count: number }>(await conn.execute(sql`SELECT count(*)::int AS count FROM openrive_projects`));
-    hadProjects = Number(count?.count ?? 0) > 0;
-  }
+  // the old table may be empty after a migration deleted every project; still don't resurrect data/
+  const hadProjects = Boolean(tables?.projects);
   if (tables?.users) {
     const rows = rowsOf<{ id: string }>(
       await conn.execute(sql`
