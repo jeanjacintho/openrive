@@ -41,7 +41,9 @@
     "db:down": "docker compose -f docker-compose.dev.yml down",
     "cli": "bun apps/cli/src/index.ts",
     "mcp": "bun apps/cli/src/mcp-server.ts",
-    "test:mcp": "bun scripts/mcp-smoke.test.ts"
+    "desktop": "bun run --cwd apps/desktop dev",
+    "test:mcp": "bun scripts/mcp-smoke.test.ts",
+    "build:desktop": "bun run --cwd apps/desktop build"
   },
   "devDependencies": {
     "@openrive/config": "workspace:*",
