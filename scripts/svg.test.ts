@@ -1,9 +1,9 @@
 // SVG importer and high-level API checks with inline fixtures.
 // Exits non-zero when any assertion fails.
-import { deleteObjectsByRef, addPath, addShape, parseColor } from '../src/lib/rive/api';
-import { exportRiv, importRiv } from '../src/lib/rive/document';
-import { newDoc } from '../src/lib/rive/factory';
-import { importSvg, parsePathData } from '../src/lib/rive/svg';
+import { deleteObjectsByRef, addPath, addShape, parseColor } from '@openrive/rive/api';
+import { exportRiv, importRiv } from '@openrive/rive/document';
+import { newDoc } from '@openrive/rive/factory';
+import { importSvg, parsePathData } from '@openrive/rive/svg';
 
 let failures = 0;
 function check(name: string, ok: boolean, detail = '') {
