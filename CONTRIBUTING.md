@@ -19,8 +19,8 @@ and features.
 ```bash
 git clone https://github.com/jeanjacintho/openrive.git
 cd openrive
-npm install
-npm run dev                 # http://localhost:3000
+bun install
+bun run dev                 # http://localhost:3000
 ```
 
 1. **Open or find an issue** first for anything bigger than a small fix, so we can agree on the approach.
@@ -29,10 +29,11 @@ npm run dev                 # http://localhost:3000
 4. **Check it**:
    ```bash
    npx tsc --noEmit
-   npm run lint
-   npm test
+   bun run lint
+   bun run check-types
+   bun run test
    ```
-   Also run `npm run test:mcp` if you touched `api.ts` or tools, and `npm run test:corpus` if you touched the format
+   Also run `bun run test:mcp` if you touched `packages/rive/src/api.ts` or `apps/cli/`, and `bun run test:corpus` if you touched the format
    layer (see [testing](contribution/testing.md)).
 5. **Open a pull request** using the template. Include screenshots or a short recording for UI changes, and attach
    `.riv` files for format fixes.
@@ -42,9 +43,9 @@ npm run dev                 # http://localhost:3000
 - **Never break files.** Unmodified `.riv` files must round-trip byte for byte. Format changes need tests.
 - **Local-first and login-free.** Don't add accounts, telemetry or required network calls. Optional integrations must
   be off by default.
-- **One editing API.** Features that create or change content belong in `src/lib/rive/api.ts` (or a DOM-free module
+- **One editing API.** Features that create or change content belong in `packages/rive/src/api.ts` (or a DOM-free module
   next to it), so the UI, CLI, MCP and Code panel all get them.
-- **Keyboard and menus.** New commands go in the action registry (`src/components/editor/actions.ts`) with a sensible
+- **Keyboard and menus.** New commands go in the action registry (`apps/web/src/components/editor/actions.ts`) with a sensible
   shortcut when appropriate.
 - **Docs with features.** User-visible changes update the relevant page in `docs/`.
 - Be kind and constructive. Assume good intent.

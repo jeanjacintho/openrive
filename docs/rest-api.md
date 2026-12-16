@@ -9,7 +9,7 @@ Base URL: `http://localhost:3000/api`
 
 | Method & path | Response |
 | --- | --- |
-| `GET /health` | `{ ok: true, storage: "file" \| "postgres" }` (503 if storage fails). No auth required. |
+| `GET /health` | `{ ok: true, storage: "embedded" \| "postgres" }` (503 if storage fails). No auth required. |
 
 ## Projects
 
@@ -24,7 +24,7 @@ Base URL: `http://localhost:3000/api`
 | `POST /projects/:id/duplicate` | `{ ownerId }` | `201 ProjectMeta` |
 | `GET /projects/:id/riv` | – | the `.riv` file (`application/octet-stream`) |
 
-- `doc` is the editor document serialized as a **string** (see `src/lib/serialize.ts`: binary data is base64 tagged).
+- `doc` is the editor document serialized as a **string** (see `packages/shared/src/serialize.ts`: binary data is base64 tagged).
 - `riv` is a **base64** string of the exported file.
 - `baseUpdatedAt` is optional: send the `updatedAt` you last read or saved. If the stored project is newer, the update is rejected with `409` and the current metadata in `meta`; the project is left unchanged. Omit it to overwrite unconditionally.
 
