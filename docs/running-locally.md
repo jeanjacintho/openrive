@@ -13,7 +13,7 @@ Check your version with `node -v`.
 ## 1. Get the code
 
 ```bash
-git clone https://github.com/<your-org>/openrive.git
+git clone https://github.com/jeanjacintho/openrive.git
 cd openrive
 ```
 
@@ -42,7 +42,9 @@ npm run build
 npm start                 # or: npm run cli -- serve
 ```
 
-Open **http://localhost:3000**.
+Open **http://localhost:3000**. `npm run dev` and `npm start` bind to `127.0.0.1`, so only this computer
+can reach the app. To share it on your network, use `npm run cli -- serve --host 0.0.0.0` together with
+`OPENRIVE_ACCESS_TOKEN` (see [Configuration](configuration.md)).
 
 On first start, OpenRive creates:
 

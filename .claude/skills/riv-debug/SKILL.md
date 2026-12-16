@@ -9,7 +9,7 @@ description: Investigate a .riv file that fails to import, doesn't round-trip by
    ```bash
    npm run cli -- validate path/to/file.riv
    ```
-   It reports "byte-identical" or the first differing offset.
+   It reports "byte-identical" or "re-encoded differently", and exits non-zero when any file is not identical.
 2. **Dump the object stream** to see types, properties and indices:
    ```bash
    npx tsx scripts/dump.ts path/to/file.riv > before.txt

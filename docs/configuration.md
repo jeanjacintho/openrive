@@ -22,8 +22,10 @@ or in `docker-compose.yml`. `.env` is read by `npm run dev`, `npm start` and `do
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `PORT` | `3000` | HTTP port (`npm start`, `openrive serve`, Docker). Also used in editor links printed by the CLI/MCP. |
-| `HOSTNAME` | `localhost` (`0.0.0.0` in Docker) | Interface to listen on |
+| `PORT` | `3000` | HTTP port (`npm start`, `openrive serve`, Docker). |
+| `OPENRIVE_PUBLIC_PORT` | falls back to `PORT` | Port used in editor links printed by the CLI and MCP tools (Docker Compose sets it from `OPENRIVE_PORT`) |
+| `HOST` | `localhost` | Interface for `openrive serve` |
+| `HOSTNAME` | `0.0.0.0` (Docker standalone) | Interface for the standalone `server.js` |
 | `NEXT_OUTPUT` | – | `standalone` at build time produces the self-contained server used by Docker |
 
 ## Docker Compose

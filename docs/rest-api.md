@@ -19,13 +19,14 @@ Base URL: `http://localhost:3000/api`
 | `POST /projects` | `{ name, ownerId, doc, riv?, thumbnail?, artboards?, animations?, stateMachines? }` | `201 ProjectMeta` |
 | `GET /projects/:id` | – | `{ meta: ProjectMeta, doc: object }` |
 | `GET /projects/:id?meta=1` | – | `ProjectMeta` (cheap, used to detect outside changes) |
-| `PUT /projects/:id` | any of `{ name, doc, riv, thumbnail, ownerId, sharedWith, artboards, animations, stateMachines }` | `ProjectMeta` |
+| `PUT /projects/:id` | any of `{ name, doc, riv, thumbnail, ownerId, sharedWith, artboards, animations, stateMachines, baseUpdatedAt }` | `ProjectMeta`, or `409 { error: "Conflict", meta: ProjectMeta }` when `baseUpdatedAt` is stale |
 | `DELETE /projects/:id` | – | `{ ok: true }` |
 | `POST /projects/:id/duplicate` | `{ ownerId }` | `201 ProjectMeta` |
 | `GET /projects/:id/riv` | – | the `.riv` file (`application/octet-stream`) |
 
 - `doc` is the editor document serialized as a **string** (see `src/lib/serialize.ts`: binary data is base64 tagged).
 - `riv` is a **base64** string of the exported file.
+- `baseUpdatedAt` is optional: send the `updatedAt` you last read or saved. If the stored project is newer, the update is rejected with `409` and the current metadata in `meta`; the project is left unchanged. Omit it to overwrite unconditionally.
 
 ```ts
 interface ProjectMeta {

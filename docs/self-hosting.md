@@ -28,7 +28,7 @@ Requires [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Wind
 with the Compose plugin.
 
 ```bash
-git clone https://github.com/<your-org>/openrive.git
+git clone https://github.com/jeanjacintho/openrive.git
 cd openrive
 cp .env.example .env
 ```
@@ -165,9 +165,15 @@ server {
 
 | Storage | Backup | Restore |
 | --- | --- | --- |
-| PostgreSQL (compose) | `docker compose exec db pg_dump -U openrive openrive > openrive.sql` | `docker compose exec -T db psql -U openrive openrive < openrive.sql` |
-| Files (volume) | `docker run --rm -v openrive-data:/data -v $PWD:/b alpine tar czf /b/openrive.tgz -C /data .` | extract back into the volume |
+| PostgreSQL (compose) | `docker compose exec -T db pg_dump --clean --if-exists -U openrive openrive > openrive.sql` | stop `openrive`, run `docker compose exec -T db psql -v ON_ERROR_STOP=1 -U openrive openrive < openrive.sql`, then start `openrive` |
+| Files (compose volume) | `docker compose exec -T openrive tar czf - -C /data . > openrive.tgz` | `docker compose run --rm --no-deps -T openrive tar xzf - -C /data < openrive.tgz` |
+| Files (plain Docker volume) | `docker run --rm -v openrive-data:/data -v "$PWD:/b" alpine tar czf /b/openrive.tgz -C /data .` | `docker run --rm -v openrive-data:/data -v "$PWD:/b" alpine sh -c 'tar xzf /b/openrive.tgz -C /data'` |
 | Files (Node) | copy `OPENRIVE_DATA_DIR` | copy it back |
+
+Restore the PostgreSQL dump while the app is stopped so it does not write during the restore; `--clean --if-exists`
+makes the dump safe to load into an existing database. The Compose project prefixes its volume name (for example
+`openrive_openrive-data`), so back up the `openrive` service's `/data` mount as shown above instead of mounting a
+different `openrive-data` volume with `docker run`.
 
 You can also export a portable copy of everything to a folder at any time:
 
