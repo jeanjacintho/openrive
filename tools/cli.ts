@@ -183,6 +183,7 @@ async function main() {
         try {
           const out = exportRiv(importRiv(bytes));
           const same = Buffer.from(out).equals(Buffer.from(bytes));
+          if (!same) failed++;
           console.log(`${same ? '✓' : '≈'} ${f}${same ? ' (byte-identical)' : ' (re-encoded differently)'}`);
         } catch (e) {
           failed++;
