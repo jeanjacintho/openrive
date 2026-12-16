@@ -1,0 +1,219 @@
+// Users and projects. The only module that talks to the database; the web API,
+// the CLI and the MCP server all go through it.
+import { idSchema, type ProjectMeta, type User } from '@openrive/shared';
+import { and, asc, desc, eq, notInArray } from 'drizzle-orm';
+import { nanoid } from 'nanoid';
+import { db } from './client';
+import { projects, settings, users, type ProjectRow } from './schema';
+
+const toMeta = (row: ProjectRow): ProjectMeta => ({
+  id: row.id,
+  name: row.name,
+  ownerId: row.ownerId,
+  createdAt: row.createdAt,
+  updatedAt: row.updatedAt,
+  ...(row.thumbnail ? { thumbnail: row.thumbnail } : {}),
+  ...(row.artboards != null ? { artboards: row.artboards } : {}),
+  ...(row.animations != null ? { animations: row.animations } : {}),
+  ...(row.stateMachines != null ? { stateMachines: row.stateMachines } : {}),
+  ...(row.sharedWith?.length ? { sharedWith: row.sharedWith } : {}),
+});
+
+export const safeId = (id: string) => idSchema.parse(id);
+
+// ---------------------------------------------------------------------------
+// Users
+
+async function readOrCreateAdmin(): Promise<User[]> {
+  const conn = await db();
+  const rows = await conn.select().from(users).orderBy(asc(users.position), asc(users.id));
+  if (rows.length) return rows.map(({ position: _position, ...u }) => u);
+  const admin: User = { id: nanoid(10), name: 'Admin', color: '#7c5cff', role: 'admin', createdAt: Date.now() };
+  await conn.insert(users).values({ ...admin, position: 0 }).onConflictDoNothing();
+  return [admin];
+}
+
+/** Users are read after first-run seeding so legacy users are imported before an Admin is created. */
+export async function listUsers(): Promise<User[]> {
+  await ensureSeeded();
+  return readOrCreateAdmin();
+}
+
+/** Replaces the whole user list (the user manager edits it as one array). */
+export async function saveUsers(list: User[]) {
+  const conn = await db();
+  const ids = list.map((u) => u.id);
+  await conn.transaction(async (tx) => {
+    if (ids.length) await tx.delete(users).where(notInArray(users.id, ids));
+    else await tx.delete(users);
+    for (const [position, user] of list.entries()) {
+      await tx
+        .insert(users)
+        .values({ ...user, position })
+        .onConflictDoUpdate({ target: users.id, set: { ...user, position } });
+    }
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Projects
+
+export async function listProjects(): Promise<ProjectMeta[]> {
+  await ensureSeeded();
+  const conn = await db();
+  const rows = await conn.select().from(projects).orderBy(desc(projects.updatedAt));
+  return rows.map(toMeta);
+}
+
+export async function getProjectMeta(id: string): Promise<ProjectMeta | null> {
+  const conn = await db();
+  const [row] = await conn.select().from(projects).where(eq(projects.id, safeId(id)));
+  return row ? toMeta(row) : null;
+}
+
+export async function getProject(id: string): Promise<{ meta: ProjectMeta; doc: string | null } | null> {
+  const conn = await db();
+  const [row] = await conn.select().from(projects).where(eq(projects.id, safeId(id)));
+  return row ? { meta: toMeta(row), doc: row.doc } : null;
+}
+
+export async function getProjectRiv(id: string): Promise<Uint8Array | null> {
+  const conn = await db();
+  const [row] = await conn.select({ riv: projects.riv }).from(projects).where(eq(projects.id, safeId(id)));
+  return row?.riv ?? null;
+}
+
+export interface CreateProject {
+  name: string;
+  ownerId: string;
+  doc: string;
+  riv?: Uint8Array;
+  thumbnail?: string;
+  artboards?: number;
+  animations?: number;
+  stateMachines?: number;
+}
+
+export async function createProject(input: CreateProject): Promise<ProjectMeta> {
+  const conn = await db();
+  const now = Date.now();
+  const [row] = await conn
+    .insert(projects)
+    .values({
+      id: nanoid(12),
+      name: input.name || 'Untitled',
+      ownerId: input.ownerId,
+      createdAt: now,
+      updatedAt: now,
+      doc: input.doc,
+      riv: input.riv,
+      thumbnail: input.thumbnail,
+      artboards: input.artboards,
+      animations: input.animations,
+      stateMachines: input.stateMachines,
+    })
+    .returning();
+  return toMeta(row!);
+}
+
+export type UpdateProject = Partial<Pick<ProjectMeta, 'name' | 'thumbnail' | 'artboards' | 'animations' | 'stateMachines' | 'ownerId' | 'sharedWith'>> & {
+  doc?: string;
+  riv?: Uint8Array;
+};
+
+export class ConflictError extends Error {
+  constructor(readonly meta: ProjectMeta) {
+    super('Conflict');
+  }
+}
+
+export async function updateProject(id: string, patch: UpdateProject, baseUpdatedAt?: number): Promise<ProjectMeta | null> {
+  const conn = await db();
+  const sid = safeId(id);
+  const [current] = await conn.select().from(projects).where(eq(projects.id, sid));
+  if (!current) return null;
+  if (baseUpdatedAt !== undefined && current.updatedAt !== baseUpdatedAt) throw new ConflictError(toMeta(current));
+  const values = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined));
+  const updatedAt = Math.max(Date.now(), current.updatedAt + 1);
+  const where = baseUpdatedAt === undefined ? eq(projects.id, sid) : and(eq(projects.id, sid), eq(projects.updatedAt, baseUpdatedAt));
+  const [row] = await conn
+    .update(projects)
+    .set({ ...values, updatedAt })
+    .where(where)
+    .returning();
+  if (!row) {
+    const [latest] = await conn.select().from(projects).where(eq(projects.id, sid));
+    if (!latest) return null;
+    throw new ConflictError(toMeta(latest));
+  }
+  return toMeta(row);
+}
+
+export async function deleteProject(id: string) {
+  const conn = await db();
+  await conn.delete(projects).where(eq(projects.id, safeId(id)));
+}
+
+export async function duplicateProject(id: string, ownerId: string): Promise<ProjectMeta | null> {
+  const conn = await db();
+  const [row] = await conn.select().from(projects).where(eq(projects.id, safeId(id)));
+  if (!row?.doc) return null;
+  const now = Date.now();
+  const [copy] = await conn
+    .insert(projects)
+    .values({ ...row, id: nanoid(12), name: `${row.name} Copy`, ownerId, createdAt: now, updatedAt: now })
+    .returning();
+  return toMeta(copy!);
+}
+
+// ---------------------------------------------------------------------------
+// First run
+
+/**
+ * On an empty database: import a legacy `data/` folder if one exists, otherwise
+ * create the welcome project (the interactive OpenRive logo).
+ */
+let seeding: Promise<void> | null = null;
+
+/** First run: runs once per process; the marker is written last so failures retry. */
+export function ensureSeeded(): Promise<void> {
+  return (seeding ??= seed().catch((e) => {
+    seeding = null;
+    throw e;
+  }));
+}
+
+async function seed() {
+  const conn = await db();
+  const [marker] = await conn.select({ key: settings.key }).from(settings).where(eq(settings.key, 'seeded'));
+  if (marker) return;
+
+  const { importLegacyDataDir, importLegacyPostgres } = await import('./legacy');
+  const legacyPg = await importLegacyPostgres();
+  // a migrated PostgreSQL install may still have an old data/ folder; never revive deleted rows from it
+  const imported = legacyPg.hadProjects ? { projects: 0 } : await importLegacyDataDir();
+  if (!imported.projects) {
+    const [existing] = await conn.select({ id: projects.id }).from(projects).limit(1);
+    if (!existing) {
+      const [{ openriveLogo }, { exportRiv }, { stringifyDoc }] = await Promise.all([
+        import('@openrive/rive/templates-brand'),
+        import('@openrive/rive/document'),
+        import('@openrive/shared/serialize'),
+      ]);
+      const list = await readOrCreateAdmin();
+      const owner = list.find((u) => u.role === 'admin') ?? list[0]!;
+      const doc = openriveLogo.build();
+      await createProject({
+        name: 'Welcome to OpenRive',
+        ownerId: owner.id,
+        doc: stringifyDoc(doc),
+        riv: exportRiv(doc),
+        artboards: 1,
+        animations: doc.artboards[0]!.animations.length,
+        stateMachines: 1,
+      });
+    }
+  }
+  // written last so a failed import retries on the next start
+  await conn.insert(settings).values({ key: 'seeded', value: new Date().toISOString() }).onConflictDoNothing();
+}

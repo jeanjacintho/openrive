@@ -1,10 +1,19 @@
 node_modules
+**/node_modules
 .next
+**/.next
+.turbo
+**/.turbo
+.wiki
 data
+apps/desktop/build
+apps/desktop/artifacts
 .git
-.claude
-scripts/*.riv
-*.log
+.github
+docs
+wiki
+contribution
+*.md
 
 # never bake local env files into the image
 .env*

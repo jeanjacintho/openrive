@@ -1,10 +1,10 @@
 // Round-trips every .riv in a folder through import -> export: unmodified files must come back byte-identical.
-// Usage: tsx scripts/corpus.test.ts [folder]   (defaults to public/examples)
+// Usage: bun scripts/corpus.test.ts [folder]   (defaults to apps/web/public/examples)
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join } from 'path';
-import { exportRiv, importRiv } from '../src/lib/rive/document';
+import { exportRiv, importRiv } from '@openrive/rive/document';
 
-const dir = (process.argv[2] ?? 'public/examples').replace(/\/+$/, '');
+const dir = (process.argv[2] ?? 'apps/web/public/examples').replace(/\/+$/, '');
 let identical = 0, total = 0;
 const failures: string[] = [];
 const walk = (d: string): string[] =>
