@@ -12,8 +12,6 @@ services:
     environment:
       OPENRIVE_USER: ${OPENRIVE_USER:-}
       OPENRIVE_PUBLIC_PORT: ${OPENRIVE_PORT:-3000}
-      OPENRIVE_DB_SSL: ${OPENRIVE_DB_SSL:-}
-      OPENRIVE_DB_POOL: ${OPENRIVE_DB_POOL:-}
       OPENRIVE_ACCESS_TOKEN: ${OPENRIVE_ACCESS_TOKEN:-}
 volumes:
   openrive-data:

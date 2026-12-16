@@ -50,7 +50,6 @@ function tool<S extends z.ZodRawShape>(name: string, description: string, shape:
 const project = z.string().describe('Project id or name');
 const artboard = z.string().optional().describe('Artboard id or name (default: first artboard)');
 const color = z.string().describe('CSS color, e.g. #ff5c7a or #00000080');
-const url = editorUrl;
 
 // ---------------------------------------------------------------------------
 // Projects
@@ -77,7 +76,7 @@ tool(
   { name: z.string(), template: z.string().optional().describe('Template id, default "blank"') },
   async ({ name, template }) => {
     const meta = await createProject(name, template);
-    return { id: meta.id, name: meta.name, editor: url(meta.id) };
+    return { id: meta.id, name: meta.name, editor: editorUrl(meta.id) };
   },
 );
 
@@ -93,7 +92,7 @@ tool(
   { project },
   async ({ project: ref }) => {
     const { meta, doc } = await loadDoc(ref);
-    return { id: meta.id, name: meta.name, editor: url(meta.id), ...api.outline(doc) };
+    return { id: meta.id, name: meta.name, editor: editorUrl(meta.id), ...api.outline(doc) };
   },
 );
 
@@ -103,7 +102,7 @@ tool(
   { path: z.string().describe('Absolute path to a .riv file'), name: z.string().optional() },
   async ({ path: p, name }) => {
     const meta = await importFile(p, name);
-    return { id: meta.id, name: meta.name, editor: url(meta.id) };
+    return { id: meta.id, name: meta.name, editor: editorUrl(meta.id) };
   },
 );
 
