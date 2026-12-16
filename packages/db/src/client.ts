@@ -43,15 +43,18 @@ function acquireLock(lockFile: string, where: string): () => void {
         closeSync(fd);
       }
       let released = false;
-      return () => {
+      const release = () => {
         if (released) return;
         released = true;
+        process.removeListener('exit', release);
         try {
           if (readFileSync(lockFile, 'utf8').trim() === String(process.pid)) unlinkSync(lockFile);
         } catch {
           /* already gone */
         }
       };
+      process.once('exit', release);
+      return release;
     } catch (e) {
       if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e;
       let pid = NaN;
@@ -60,7 +63,8 @@ function acquireLock(lockFile: string, where: string): () => void {
       } catch {
         /* unreadable lock */
       }
-      if (Number.isInteger(pid) && pid > 0 && isProcessAlive(pid)) {
+      // our own PID can be a leftover lock after a container/process restart
+      if (Number.isInteger(pid) && pid > 0 && pid !== process.pid && isProcessAlive(pid)) {
         throw new Error(
           `The embedded database at ${where} is already open in process ${pid}. Stop that process or set DATABASE_URL to use a shared PostgreSQL server.`,
         );

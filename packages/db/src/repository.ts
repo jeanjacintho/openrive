@@ -190,10 +190,10 @@ async function seed() {
 
   const { importLegacyDataDir, importLegacyPostgres } = await import('./legacy');
   await importLegacyPostgres();
-  const [existing] = await conn.select({ id: projects.id }).from(projects).limit(1);
-  if (!existing) {
-    const imported = await importLegacyDataDir();
-    if (!imported.projects) {
+  const imported = await importLegacyDataDir();
+  if (!imported.projects) {
+    const [existing] = await conn.select({ id: projects.id }).from(projects).limit(1);
+    if (!existing) {
       const [{ openriveLogo }, { exportRiv }, { stringifyDoc }] = await Promise.all([
         import('@openrive/rive/templates-brand'),
         import('@openrive/rive/document'),

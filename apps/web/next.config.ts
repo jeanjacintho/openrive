@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url';
 import type { NextConfig } from 'next';
 import { loadRootEnv } from '@openrive/shared/env';
 
-loadRootEnv();
+loadRootEnv(fileURLToPath(new URL('../../', import.meta.url)));
 
 const nextConfig: NextConfig = {
   // `NEXT_OUTPUT=standalone bun run build` produces the self-contained server

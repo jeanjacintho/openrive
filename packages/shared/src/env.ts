@@ -27,7 +27,6 @@ const envSchema = z.object({
 export type Env = z.infer<typeof envSchema>;
 
 function read(): Env {
-  loadRootEnv();
   const source: Record<string, string | undefined> = typeof process === 'undefined' ? {} : process.env;
   const parsed = envSchema.safeParse({
     ...source,
@@ -70,20 +69,20 @@ export function dataDir(): string {
 }
 
 /** Loads the workspace root `.env.local` then `.env` (existing process env values win). */
-export function loadRootEnv(root = workspaceRoot()) {
+export function loadRootEnv(root: string) {
   for (const name of ['.env.local', '.env']) {
     const file = join(root, name);
     if (existsSync(file)) process.loadEnvFile(file);
   }
 }
 
-/** Nearest ancestor with a workspace package.json (falls back to the current directory). */
+/** Nearest ancestor that is the OpenRive workspace (falls back to the current directory). */
 function workspaceRoot(): string {
   let dir = process.cwd();
   for (let i = 0; i < 6; i++) {
     try {
-      const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as { workspaces?: unknown };
-      if (pkg.workspaces) return dir;
+      const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as { name?: unknown; workspaces?: unknown };
+      if (pkg.name === 'openrive' && pkg.workspaces) return dir;
     } catch {
       /* keep walking up */
     }
