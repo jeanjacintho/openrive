@@ -189,8 +189,9 @@ async function seed() {
   if (marker) return;
 
   const { importLegacyDataDir, importLegacyPostgres } = await import('./legacy');
-  await importLegacyPostgres();
-  const imported = await importLegacyDataDir();
+  const legacyPg = await importLegacyPostgres();
+  // a migrated PostgreSQL install may still have an old data/ folder; never revive deleted rows from it
+  const imported = legacyPg.hadProjects ? { projects: 0 } : await importLegacyDataDir();
   if (!imported.projects) {
     const [existing] = await conn.select({ id: projects.id }).from(projects).limit(1);
     if (!existing) {

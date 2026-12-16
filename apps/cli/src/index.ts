@@ -67,8 +67,16 @@ export function parseArgs(argv: string[]) {
 
 async function main() {
   const { positional, options } = parseArgs(process.argv.slice(2));
-  if (typeof options.data === 'string') process.env.OPENRIVE_DATA_DIR = options.data;
-  if (typeof options.db === 'string') process.env.DATABASE_URL = options.db;
+  const hasDbFlag = typeof options.db === 'string';
+  if (typeof options.data === 'string') {
+    process.env.OPENRIVE_DATA_DIR = path.resolve(options.data);
+    if (!hasDbFlag) {
+      // an explicit --data folder should not be pulled into a Postgres database from .env
+      process.env.DATABASE_URL = '';
+      process.env.OPENRIVE_DATABASE_URL = '';
+    }
+  }
+  if (hasDbFlag) process.env.DATABASE_URL = options.db as string;
   resetEnv();
 
   const [command, ...args] = positional;

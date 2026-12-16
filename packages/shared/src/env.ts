@@ -68,8 +68,11 @@ export function dataDir(): string {
   return (cachedDataDir = isAbsolute(configured) ? configured : resolve(workspaceRoot(), configured));
 }
 
+let loadedRoot: string | null = null;
+
 /** Loads the workspace root `.env.local` then `.env` (existing process env values win). */
 export function loadRootEnv(root: string) {
+  loadedRoot = root;
   for (const name of ['.env.local', '.env']) {
     const file = join(root, name);
     if (existsSync(file)) process.loadEnvFile(file);
@@ -78,6 +81,7 @@ export function loadRootEnv(root: string) {
 
 /** Nearest ancestor that is the OpenRive workspace (falls back to the current directory). */
 function workspaceRoot(): string {
+  if (loadedRoot) return loadedRoot;
   let dir = process.cwd();
   for (let i = 0; i < 6; i++) {
     try {
