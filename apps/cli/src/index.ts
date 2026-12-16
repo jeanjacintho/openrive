@@ -2,9 +2,12 @@
 // openrive — the OpenRive command line tool.
 //   openrive            interactive terminal UI (OpenTUI)
 //   openrive <command>  scriptable commands (see HELP below)
-import { resetEnv } from '@openrive/shared/env';
+import path from 'node:path';
+import { loadRootEnv, resetEnv } from '@openrive/shared/env';
 import * as commands from './commands';
 import { storage, StoreError } from './project-store';
+
+loadRootEnv(path.resolve(import.meta.dir, '../../..'));
 
 const HELP = `openrive — OpenRive command line tools
 

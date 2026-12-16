@@ -1,6 +1,6 @@
 // Environment configuration, validated once with zod. Importing this module
 // anywhere gives the same checked values, and a bad value fails loudly at startup.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { z } from 'zod';
 
@@ -27,6 +27,7 @@ const envSchema = z.object({
 export type Env = z.infer<typeof envSchema>;
 
 function read(): Env {
+  loadRootEnv();
   const source: Record<string, string | undefined> = typeof process === 'undefined' ? {} : process.env;
   const parsed = envSchema.safeParse({
     ...source,
@@ -66,6 +67,14 @@ export function dataDir(): string {
   if (cachedDataDir) return cachedDataDir;
   const configured = env().OPENRIVE_DATA_DIR;
   return (cachedDataDir = isAbsolute(configured) ? configured : resolve(workspaceRoot(), configured));
+}
+
+/** Loads the workspace root `.env.local` then `.env` (existing process env values win). */
+export function loadRootEnv(root = workspaceRoot()) {
+  for (const name of ['.env.local', '.env']) {
+    const file = join(root, name);
+    if (existsSync(file)) process.loadEnvFile(file);
+  }
 }
 
 /** Nearest ancestor with a workspace package.json (falls back to the current directory). */

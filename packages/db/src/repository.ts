@@ -24,13 +24,19 @@ export const safeId = (id: string) => idSchema.parse(id);
 // ---------------------------------------------------------------------------
 // Users
 
-export async function listUsers(): Promise<User[]> {
+async function readOrCreateAdmin(): Promise<User[]> {
   const conn = await db();
   const rows = await conn.select().from(users).orderBy(asc(users.position), asc(users.id));
   if (rows.length) return rows.map(({ position: _position, ...u }) => u);
   const admin: User = { id: nanoid(10), name: 'Admin', color: '#7c5cff', role: 'admin', createdAt: Date.now() };
   await conn.insert(users).values({ ...admin, position: 0 }).onConflictDoNothing();
   return [admin];
+}
+
+/** Users are read after first-run seeding so legacy users are imported before an Admin is created. */
+export async function listUsers(): Promise<User[]> {
+  await ensureSeeded();
+  return readOrCreateAdmin();
 }
 
 /** Replaces the whole user list (the user manager edits it as one array). */
@@ -167,32 +173,46 @@ export async function duplicateProject(id: string, ownerId: string): Promise<Pro
  * On an empty database: import a legacy `data/` folder if one exists, otherwise
  * create the welcome project (the interactive OpenRive logo).
  */
-export async function ensureSeeded() {
+let seeding: Promise<void> | null = null;
+
+/** First run: runs once per process; the marker is written last so failures retry. */
+export function ensureSeeded(): Promise<void> {
+  return (seeding ??= seed().catch((e) => {
+    seeding = null;
+    throw e;
+  }));
+}
+
+async function seed() {
   const conn = await db();
-  const claimed = await conn.insert(settings).values({ key: 'seeded', value: new Date().toISOString() }).onConflictDoNothing().returning();
-  if (!claimed.length) return;
+  const [marker] = await conn.select({ key: settings.key }).from(settings).where(eq(settings.key, 'seeded'));
+  if (marker) return;
+
+  const { importLegacyDataDir, importLegacyPostgres } = await import('./legacy');
+  await importLegacyPostgres();
   const [existing] = await conn.select({ id: projects.id }).from(projects).limit(1);
-  if (existing) return;
-
-  const { importLegacyDataDir } = await import('./legacy');
-  const imported = await importLegacyDataDir();
-  if (imported.projects) return;
-
-  const [{ openriveLogo }, { exportRiv }, { stringifyDoc }] = await Promise.all([
-    import('@openrive/rive/templates-brand'),
-    import('@openrive/rive/document'),
-    import('@openrive/shared/serialize'),
-  ]);
-  const list = await listUsers();
-  const owner = list.find((u) => u.role === 'admin') ?? list[0]!;
-  const doc = openriveLogo.build();
-  await createProject({
-    name: 'Welcome to OpenRive',
-    ownerId: owner.id,
-    doc: stringifyDoc(doc),
-    riv: exportRiv(doc),
-    artboards: 1,
-    animations: doc.artboards[0]!.animations.length,
-    stateMachines: 1,
-  });
+  if (!existing) {
+    const imported = await importLegacyDataDir();
+    if (!imported.projects) {
+      const [{ openriveLogo }, { exportRiv }, { stringifyDoc }] = await Promise.all([
+        import('@openrive/rive/templates-brand'),
+        import('@openrive/rive/document'),
+        import('@openrive/shared/serialize'),
+      ]);
+      const list = await readOrCreateAdmin();
+      const owner = list.find((u) => u.role === 'admin') ?? list[0]!;
+      const doc = openriveLogo.build();
+      await createProject({
+        name: 'Welcome to OpenRive',
+        ownerId: owner.id,
+        doc: stringifyDoc(doc),
+        riv: exportRiv(doc),
+        artboards: 1,
+        animations: doc.artboards[0]!.animations.length,
+        stateMachines: 1,
+      });
+    }
+  }
+  // written last so a failed import retries on the next start
+  await conn.insert(settings).values({ key: 'seeded', value: new Date().toISOString() }).onConflictDoNothing();
 }

@@ -13,9 +13,12 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod';
 import * as api from '@openrive/rive/api';
 import { exportRiv, importRiv } from '@openrive/rive/document';
+import { loadRootEnv } from '@openrive/shared/env';
 import { addTheme, applyTheme, setSwatchColor } from '@openrive/rive/theme';
 import { editorUrl } from './commands';
 import { createProject, edit, EXAMPLES, importFile, loadDoc, loadFont, resolveProject, storage, TEMPLATES } from './project-store';
+
+loadRootEnv(path.resolve(import.meta.dir, '../../..'));
 
 const server = new McpServer(
   { name: 'openrive', version: '1.0.0' },

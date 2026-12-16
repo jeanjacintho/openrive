@@ -9,6 +9,7 @@
 FROM oven/bun:1.4.2-alpine AS deps
 WORKDIR /app
 COPY package.json bun.lock ./
+COPY scripts/copy-wasm.ts scripts/copy-wasm.ts
 COPY apps/web/package.json apps/web/
 COPY apps/cli/package.json apps/cli/
 COPY packages/config/package.json packages/config/

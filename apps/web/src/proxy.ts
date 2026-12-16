@@ -4,6 +4,7 @@
 // auth with that token as the password (any user name).
 import { timingSafeEqual } from 'crypto';
 import { NextResponse, type NextRequest } from 'next/server';
+import { env } from '@openrive/shared/env';
 
 function safeEqual(a: string, b: string) {
   const x = Buffer.from(a);
@@ -12,7 +13,7 @@ function safeEqual(a: string, b: string) {
 }
 
 export function proxy(request: NextRequest) {
-  const token = process.env.OPENRIVE_ACCESS_TOKEN || process.env.RIVE_EDITOR_ACCESS_TOKEN;
+  const token = env().OPENRIVE_ACCESS_TOKEN;
   // the health check reveals nothing and must work for container probes
   if (!token || request.nextUrl.pathname === '/api/health') return NextResponse.next();
   const header = request.headers.get('authorization') ?? '';

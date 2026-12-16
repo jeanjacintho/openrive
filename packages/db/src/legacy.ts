@@ -4,6 +4,7 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { projectMetaSchema, userSchema } from '@openrive/shared';
+import { sql } from 'drizzle-orm';
 import { dataDir } from '@openrive/shared/env';
 import { db } from './client';
 import { projects, users } from './schema';
@@ -68,5 +69,67 @@ export async function importLegacyDataDir(dir?: string, log: (msg: string) => vo
     log(`project: ${meta.data.name} (${meta.data.id})`);
   }
   if (userCount || projectCount) log(`imported ${userCount} users and ${projectCount} projects from ${found.root}`);
+  return { users: userCount, projects: projectCount };
+}
+
+function rowsOf<T>(result: unknown): T[] {
+  const r = result as { rows?: T[] } | T[];
+  return Array.isArray(r) ? r : (r.rows ?? []);
+}
+
+/**
+ * Imports the pre-Drizzle PostgreSQL tables (`openrive_users`, `openrive_projects`)
+ * into the new schema. Existing ids are left alone, so it is safe to retry.
+ */
+export async function importLegacyPostgres() {
+  const conn = await db();
+  const [tables] = rowsOf<{ users: string | null; projects: string | null }>(
+    await conn.execute(
+      sql`select to_regclass('openrive_users')::text as users, to_regclass('openrive_projects')::text as projects`,
+    ),
+  );
+  let userCount = 0;
+  let projectCount = 0;
+  if (tables?.users) {
+    const rows = rowsOf<{ id: string }>(
+      await conn.execute(sql`
+        INSERT INTO users (id, name, color, role, created_at, position)
+        SELECT id,
+          COALESCE(data->>'name', 'User'),
+          COALESCE(data->>'color', '#7c5cff'),
+          CASE WHEN data->>'role' IN ('admin', 'editor', 'viewer') THEN data->>'role' ELSE 'editor' END,
+          COALESCE((data->>'createdAt')::bigint, 0),
+          position
+        FROM openrive_users
+        ON CONFLICT (id) DO NOTHING
+        RETURNING id
+      `),
+    );
+    userCount = rows.length;
+  }
+  if (tables?.projects) {
+    const rows = rowsOf<{ id: string }>(
+      await conn.execute(sql`
+        INSERT INTO projects (id, name, owner_id, created_at, updated_at, thumbnail, artboards, animations, state_machines, shared_with, doc, riv)
+        SELECT id,
+          COALESCE(meta->>'name', 'Untitled'),
+          COALESCE(meta->>'ownerId', ''),
+          COALESCE((meta->>'createdAt')::bigint, 0),
+          COALESCE(updated_at, (meta->>'updatedAt')::bigint, 0),
+          meta->>'thumbnail',
+          (meta->>'artboards')::integer,
+          (meta->>'animations')::integer,
+          (meta->>'stateMachines')::integer,
+          CASE WHEN meta ? 'sharedWith' THEN meta->'sharedWith' ELSE NULL END,
+          doc,
+          riv
+        FROM openrive_projects
+        ON CONFLICT (id) DO NOTHING
+        RETURNING id
+      `),
+    );
+    projectCount = rows.length;
+  }
+  if (userCount || projectCount) console.log(`Imported ${userCount} users and ${projectCount} projects from the legacy PostgreSQL tables`);
   return { users: userCount, projects: projectCount };
 }
