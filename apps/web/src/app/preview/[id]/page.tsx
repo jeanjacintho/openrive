@@ -97,7 +97,7 @@ export default function PreviewPage({ params }: PageProps<'/preview/[id]'>) {
       <div className="flex-1 flex min-h-0">
         <div className={`flex-1 relative ${bgClass}`}>
           {error ? (
-            <div className="absolute inset-0 flex items-center justify-center text-[#ffb4b4]">{error}</div>
+            <div className="absolute inset-0 flex items-center justify-center text-[#ffb4b4] selectable">{error}</div>
           ) : (
             <RivePlayer
               bytes={bytes}
@@ -185,7 +185,7 @@ export default function PreviewPage({ params }: PageProps<'/preview/[id]'>) {
               <>
                 <div className="panel-title mt-3">Events</div>
                 {events.map((e, k) => (
-                  <div key={k} className="font-mono text-[11px] text-t1">
+                  <div key={k} className="font-mono text-[11px] text-t1 selectable">
                     {e}
                   </div>
                 ))}
