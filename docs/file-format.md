@@ -38,7 +38,7 @@ right is the core of lossless editing.
    drawables draw on top), and the original ToC and property order are reused.
 
 Unmodified files round-trip **byte for byte**. `openrive validate file.riv` checks any file, and `bun run test:corpus`
-checks Rive's test suite.
+checks the upstream runtime's test suite.
 
 ## Editor-only data
 
@@ -60,5 +60,5 @@ values only.
 
 ## Not supported
 
-- **`.rev` files**: the Rive editor's private backup format isn't public. Export a `.riv` from Rive instead.
+- **`.rev` files**: the Rive editor's private backup format isn't public. Export a `.riv` from the Rive editor instead.
 - **Rive scripting (Luau)**: scripts must be signed by Rive to run. See [Code panel](code-panel.md#rive-scripting).

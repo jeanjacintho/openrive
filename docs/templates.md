@@ -7,7 +7,6 @@ ask an AI assistant via MCP (`create_project`). Each template is a small lesson 
 | --- | --- | --- |
 | `blank` | Blank | An empty 500×500 artboard with a timeline and a state machine |
 | `openrive-logo` | OpenRive Logo | **Mouse interaction.** The eye's iris and glint follow the cursor (listener align target plus distance constraints), dilate on hover, blink on their own, and bounce when clicked. Light and Dark themes. |
-| `upstand-logo` | Upstand Logo | **Brand intro.** The italic marks slide in, a clipped shine sweeps across the tile, then it floats. Hover lifts it, click replays. Blue and Mono themes. |
 | `bouncing-ball` | Bouncing Ball | Timelines, easing, squash & stretch |
 | `interactive-button` | Interactive Button | Hover and press states from pointer listeners |
 | `toggle-switch` | Toggle Switch | A boolean input driving two states |
@@ -17,9 +16,8 @@ ask an AI assistant via MCP (`create_project`). Each template is a small lesson 
 
 ## Example files
 
-Real-world files made in the Rive editor, from the official
-[rive-runtime](https://github.com/rive-app/rive-runtime) test suite (MIT, © Rive). They show features beyond the
-templates:
+Real-world files made in the Rive editor, from the upstream runtime's MIT-licensed test assets (see
+`apps/web/public/examples/LICENSE-rive-runtime.txt`). They show features beyond the templates:
 
 | Id | Name | Shows |
 | --- | --- | --- |

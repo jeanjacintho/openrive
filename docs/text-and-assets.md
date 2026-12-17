@@ -2,7 +2,7 @@
 
 ## Text
 
-Rive text objects are fully supported and render with the official text engine.
+Rive text objects are fully supported and render with the Rive text engine.
 
 - **Create**: choose the Text tool (`T`), click on the artboard, and type. `Esc` or clicking outside finishes.
 - **Edit**: double-click the text, or select it and press `Enter`.
@@ -40,7 +40,7 @@ Click **Import asset**, or drop files onto the Assets tab **or directly onto the
 
 Files from the Rive editor can reference **hosted** (CDN) or **referenced** assets instead of embedding them. These
 are listed as "referenced (not embedded)" and preserved on save. Your app then provides them at run time, as in the
-official runtimes.
+Rive runtimes.
 
 ## SVG import from code
 

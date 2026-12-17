@@ -1,14 +1,13 @@
-// Regenerates packages/rive/src/core-defs.json from a checkout of rive-runtime:
-//   git clone --depth 1 https://github.com/rive-app/rive-runtime
-//   bun scripts/generate-core-defs.js ../rive-runtime
+// Regenerates packages/rive/src/core-defs.json from a local checkout of the upstream runtime:
+//   bun scripts/generate-core-defs.js <path-to-runtime-source>
 // Every Rive object type, its typeKey, parent type and properties (key,
 // backing type, default, runtime vs editor-only) come from the generated
-// C++ headers, so the editor always matches the official file format.
+// C++ headers, so the editor always matches the file format.
 const fs = require('fs');
 const path = require('path');
 const runtimeDir = process.argv[2];
 if (!runtimeDir) {
-  console.error('usage: bun scripts/generate-core-defs.js <path-to-rive-runtime>');
+  console.error('usage: bun scripts/generate-core-defs.js <path-to-runtime-source>');
   process.exit(1);
 }
 const root = path.join(runtimeDir, 'include', 'rive', 'generated');

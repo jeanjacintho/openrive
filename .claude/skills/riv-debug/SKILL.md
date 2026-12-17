@@ -1,6 +1,6 @@
 ---
 name: riv-debug
-description: Investigate a .riv file that fails to import, doesn't round-trip byte-identically, or renders differently in OpenRive than in rive.app. Use when a bug report includes a .riv file.
+description: Investigate a .riv file that fails to import, doesn't round-trip byte-identically, or renders differently in OpenRive than in the Rive editor. Use when a bug report includes a .riv file.
 ---
 
 # Debug a .riv file
@@ -18,7 +18,7 @@ description: Investigate a .riv file that fails to import, doesn't round-trip by
    diff before.txt after.txt
    ```
 3. **Classify the difference:**
-   - unknown type or property: update `core-defs.json` (`bun scripts/generate-core-defs.js <rive-runtime>/dev/defs`)
+   - unknown type or property: update `core-defs.json` (`bun scripts/generate-core-defs.js <path-to-runtime>`)
    - a wrong index after export: a reference property is missing from `REF_SPACES` in `document.ts`, or `isIndexable`
      slot counting is off
    - reordered objects: an insert or move ignored hierarchy or draw order (`ops.ts`)

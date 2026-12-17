@@ -15,7 +15,7 @@ description: Run the right OpenRive checks for the files changed (types, lint, r
 3. Then, by area:
    | Changed | Also run |
    | --- | --- |
-   | `packages/rive/src/{binary,riv-format,document,schema}.ts`, `core-defs.json` | `bun run test:corpus -- ../rive-runtime/tests` |
+   | `packages/rive/src/{binary,riv-format,document,schema}.ts`, `core-defs.json` | `bun run test:corpus -- <path-to-runtime>/tests` |
    | `packages/rive/src/svg.ts` | `bun scripts/svg.test.ts` |
    | `packages/rive/src/api.ts`, `apps/cli/**` | `bun run test:mcp` |
    | `packages/db/**` | `bun run cli db status` and a CLI create/export/delete cycle, with and without `DATABASE_URL` |

@@ -45,7 +45,7 @@ process is using the same data folder.
 Click the canvas first: shortcuts are ignored while typing in a text field. If a shortcut was rebound, open `?` and
 choose **Reset** on it. Some browser shortcuts (like `Ctrl W`) can't be overridden.
 
-### An imported file looks different from rive.app
+### An imported file looks different from the Rive editor
 
 Report it with the file attached (see the bug template). Features OpenRive can't edit yet are preserved and should
 render identically, because the same runtime draws them. `openrive validate file.riv` tells you whether the file
@@ -53,7 +53,7 @@ round-trips.
 
 ### A `.rev` file won't open
 
-`.rev` is Rive's private editor format. Export a `.riv` from rive.app (File › Export › For runtime) and import that.
+`.rev` is Rive's private editor format. Export a `.riv` from the Rive editor (File › Export › For runtime) and import that.
 
 ### Docker Desktop: "cannot connect to the Docker daemon"
 

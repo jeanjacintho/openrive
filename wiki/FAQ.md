@@ -1,11 +1,12 @@
 ## General
 
 **What is OpenRive?**
-An open-source, local-first editor for [Rive](https://rive.app) animations. It edits `.riv` files, the format Rive's
-runtimes play, and renders them with the official runtime.
+An open-source, local-first editor for Rive `.riv` animations. It edits `.riv` files, the format Rive's
+runtimes play, and renders them with the Rive runtime.
 
 **Is it affiliated with Rive?**
-No. OpenRive is an independent project. "Rive" is a trademark of its owner.
+No. OpenRive is an independent project, not affiliated with or endorsed by Rive. "Rive", "rive.app" and related marks
+are trademarks of their respective owner.
 
 **Is it free?**
 Yes, under the MIT License. [Donations](Home#support-the-project) are welcome.
@@ -15,8 +16,8 @@ No. Everything runs on your machine or your own server. The Rive runtime is serv
 
 ## Files
 
-**Can I open files made in rive.app?**
-Yes, if you exported them as `.riv` (File › Export for runtime in rive.app). Everything in them is preserved and plays.
+**Can I open files made in the Rive editor?**
+Yes, if you exported them as `.riv` (File › Export for runtime in the Rive editor). Everything in them is preserved and plays.
 Some features (bones, meshes, nested artboards, …) can't be edited in OpenRive yet. See
 [File Format](File-Format#what-can-be-edited).
 
@@ -27,8 +28,8 @@ No. `.rev` is the Rive editor's private backup format, and it isn't public. Expo
 Not unless you edit them. Unmodified files are written back byte for byte. Check any file with
 `openrive validate file.riv`.
 
-**Do exported files work in the official runtimes?**
-Yes: web, React, Flutter, iOS, Android, Unity and others. The editor itself renders with the official web runtime.
+**Do exported files work in Rive runtimes?**
+Yes: web, React, Flutter, iOS, Android, Unity and others. The editor itself renders with the Rive web runtime.
 
 **Where are my projects stored?**
 In `./data` by default, or in PostgreSQL when `DATABASE_URL` is set. See

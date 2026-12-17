@@ -19,7 +19,7 @@ body:
     id: solution
     attributes:
       label: Proposed solution
-      description: How could OpenRive solve it? Mockups, examples from rive.app or other tools are welcome.
+      description: How could OpenRive solve it? Mockups, examples from the Rive editor or other tools are welcome.
     validations:
       required: true
   - type: textarea

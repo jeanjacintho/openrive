@@ -5,8 +5,8 @@
 <h1 align="center">OpenRive wiki</h1>
 
 <p align="center">
-  An open-source, local-first editor for <a href="https://rive.app">Rive</a> <code>.riv</code> animations.<br/>
-  Design, animate, build state machines, and export files that play in every official Rive runtime.<br/>
+  An open-source, local-first editor for Rive <code>.riv</code> animations.<br/>
+  Design, animate, build state machines, and export files that play in Rive runtimes.<br/>
   No accounts. No cloud.
 </p>
 
@@ -29,8 +29,8 @@
 ## What OpenRive does
 
 - **Real `.riv` files.** Reads and writes the Rive runtime format. Unmodified files round-trip byte for byte, which is
-  checked against the runtime's 437 test files.
-- **Official rendering.** The canvas is drawn by the official Rive WASM runtime, so what you see is what your app
+  checked against the upstream test corpus.
+- **Accurate rendering.** The canvas is drawn by the Rive WASM runtime, so what you see is what your app
   shows.
 - **Design & animate.** Shapes, pen paths, text, images and SVG import, gradients, timelines with easing, state
   machines with inputs and pointer listeners.

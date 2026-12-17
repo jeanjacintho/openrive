@@ -14,7 +14,7 @@ and rendering; the server only stores documents.
                  │     │                 │                                   │
                  │     ▼                 ▼                                   │
                  │  exportRiv()      StageEngine (apps/web/src/lib/engine.ts)│
-                 │     │             official Rive WASM renders the stage    │
+                 │     │             Rive WASM runtime renders the stage    │
                  └─────┼─────────────────────────────────────────────────────┘
                        │ REST + zod (apps/web/src/app/api)
                  ┌─────▼──────── server / tools ──────────────┐
@@ -44,7 +44,7 @@ Turborepo runs `dev`, `build`, `lint` and `check-types` across them (`turbo.json
 
 | File | Role |
 | --- | --- |
-| `core-defs.json`, `schema.ts` | Every Rive object type and property, generated from rive-runtime's `dev/defs` |
+| `core-defs.json`, `schema.ts` | Every Rive object type and property, generated from the upstream runtime's `dev/defs` |
 | `binary.ts`, `riv-format.ts` | Low-level reader/writer: header, table of contents, field encodings, unknown-property preservation |
 | `document.ts` | `importRiv` / `exportRiv`: flat object stream ⇄ tree, index references ⇄ stable ids |
 | `ops.ts` | Structural edits: insert, delete, reparent, group, reorder, duplicate, keyframes |
@@ -84,7 +84,7 @@ menus and toasts are small Zustand stores of their own.
 
 ### Rendering
 
-The stage re-exports the document to `.riv` bytes on change and loads them into the official runtime
+The stage re-exports the document to `.riv` bytes on change and loads them into the Rive runtime
 (`@rive-app/canvas-advanced`), so the canvas is exactly what users ship. Selection overlays are SVG computed by
 `scene.ts`.
 
@@ -103,6 +103,6 @@ Roles are enforced in the UI, since OpenRive assumes a trusted environment behin
 | Command | Checks |
 | --- | --- |
 | `bun run test` | Round-trip of generated files and every template, plus the SVG importer |
-| `bun run test:corpus -- <rive-runtime>/tests` | Round-trip of Rive's 437 test files |
+| `bun run test:corpus -- <path-to-runtime>/tests` | Round-trip of 437 upstream test files |
 | `bun run test:mcp` | MCP server end to end |
 | `bun run check-types`, `bun run lint` | Types and lint across the workspace |

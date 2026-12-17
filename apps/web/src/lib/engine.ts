@@ -1,5 +1,5 @@
 'use client';
-// Renders the edited document with the official Rive runtime. The document is
+// Renders the edited document with the Rive runtime. The document is
 // exported to .riv bytes and loaded into the runtime whenever it changes, so
 // what you see on the stage is exactly what a Rive player will show.
 import type {

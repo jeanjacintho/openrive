@@ -67,9 +67,9 @@ snippet.
 
 ## Rive scripting
 
-The rive.app editor's own **Scripting** feature runs Luau scripts inside the Rive runtime. Those scripts are compiled
-and **signed with Rive's private key**, and the official runtimes skip scripts without a valid signature. A
+The Rive editor's own **Scripting** feature runs Luau scripts inside the Rive runtime. Those scripts are compiled
+and **signed with Rive's private key**, and Rive runtimes skip scripts without a valid signature. A
 third-party editor therefore can't produce Rive scripts that run. OpenRive's Scripts tab works at design time
 instead, and produces plain `.riv` files that play everywhere.
 
-Script assets in files made with rive.app are **preserved** when you open and save them in OpenRive.
+Script assets in files made with the Rive editor are **preserved** when you open and save them in OpenRive.

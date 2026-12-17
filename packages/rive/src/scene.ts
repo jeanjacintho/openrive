@@ -1,5 +1,5 @@
 // Editor-side evaluation of an artboard: animation sampling, world transforms
-// and path geometry. Rendering itself is done by the official Rive runtime;
+// and path geometry. Rendering itself is done by the Rive runtime;
 // this is used for selection, hit testing, handles and the inspector.
 import { ArtboardDoc, CoreObj } from './document';
 import { defaultValue, isA, propDefByKey } from './schema';
