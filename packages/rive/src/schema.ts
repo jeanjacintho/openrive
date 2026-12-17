@@ -1,4 +1,4 @@
-// Rive core type schema, generated from rive-runtime's generated headers
+// Rive core type schema, generated from the upstream runtime's generated headers
 // (see scripts/generate-core-defs.js). Every object in a .riv file is an
 // instance of one of these types, identified by its typeKey.
 import raw from './core-defs.json';

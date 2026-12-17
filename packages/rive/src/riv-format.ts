@@ -1,5 +1,5 @@
 // Low level .riv binary reader/writer.
-// Format reference: https://rive.app/docs/runtimes/advanced-topic/format
+// Rive runtime binary format.
 //
 //   "RIVE" | major:varuint | minor:varuint | fileId:varuint
 //   ToC: propertyKey:varuint ... 0 | 2-bit backing class per key (4 per uint32)

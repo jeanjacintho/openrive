@@ -1,4 +1,4 @@
-// Example .riv files shipped in /public/examples (from rive-runtime's MIT-licensed test assets).
+// Example .riv files shipped in /public/examples (upstream runtime MIT-licensed test assets).
 export interface Example {
   id: string;
   name: string;

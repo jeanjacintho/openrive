@@ -84,7 +84,7 @@ export default function Dashboard() {
         if (!f.name.toLowerCase().endsWith('.riv')) {
           throw new Error(
             f.name.toLowerCase().endsWith('.rev')
-              ? '.rev files are Rive’s private editor backup format and cannot be opened outside rive.app. Export a .riv from Rive and import that.'
+              ? '.rev files are Rive’s private editor backup format and cannot be opened outside the Rive editor. Export a .riv from the Rive editor and import that.'
               : `${f.name} is not a .riv file`,
           );
         }

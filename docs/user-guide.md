@@ -66,7 +66,7 @@ State machines make files interactive:
 
 ### Preview
 
-**Preview** (`Ctrl P`) opens the file full-screen in the official runtime:
+**Preview** (`Ctrl P`) opens the file full-screen in the Rive runtime:
 
 - choose the artboard, state machine or timeline ("All timelines" plays every timeline together)
 - change inputs, and view model properties for data-bound files

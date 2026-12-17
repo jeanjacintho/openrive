@@ -55,7 +55,7 @@ To publish by hand, clone the wiki repo and copy the build output into it:
 
 ```bash
 bun run wiki
-git clone https://github.com/jeanjacintho/openrive.wiki.git ../OpenRive.wiki
-cp -r .wiki/. ../OpenRive.wiki/
-cd ../OpenRive.wiki && git add -A && git commit -m "Update wiki" && git push
+git clone https://github.com/jeanjacintho/openrive.wiki.git ../openrive.wiki
+cp -r .wiki/. ../openrive.wiki/
+cd ../openrive.wiki && git add -A && git commit -m "Update wiki" && git push
 ```

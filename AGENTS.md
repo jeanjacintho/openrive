@@ -12,7 +12,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 OpenRive is a local-first, login-free editor for Rive `.riv` files, built as a
 [Better-T-Stack](https://better-t-stack.dev) monorepo: **Bun** workspaces + Turborepo, Next.js 16 / React 19,
-Zustand + Immer, Drizzle ORM on PostgreSQL, zod validation, and the official Rive WASM runtime.
+Zustand + Immer, Drizzle ORM on PostgreSQL, zod validation, and the Rive WASM runtime.
 Read `contribution/development.md` and `docs/architecture.md` before larger changes.
 
 ```

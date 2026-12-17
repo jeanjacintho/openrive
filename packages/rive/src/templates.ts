@@ -18,7 +18,7 @@ import { RiveDoc } from './document';
 import { newDoc, solidStroke, obj } from './factory';
 import { addTheme, applyTheme, setSwatchColor } from './theme';
 import { base } from './templates-base';
-import { openriveLogo, upstandLogo } from './templates-brand';
+import { openriveLogo } from './templates-brand';
 
 export interface Font {
   name: string;
@@ -319,7 +319,7 @@ const helloText: Template = {
   },
 };
 
-export const TEMPLATES: Template[] = [blank, openriveLogo, upstandLogo, bouncingBall, button, toggle, spinner, favorite, helloText];
+export const TEMPLATES: Template[] = [blank, openriveLogo, bouncingBall, button, toggle, spinner, favorite, helloText];
 
 export function getTemplate(id: string) {
   return TEMPLATES.find((t) => t.id === id);

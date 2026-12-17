@@ -503,11 +503,11 @@ function AboutRiveScripting() {
   return (
     <div className="flex-1 overflow-auto p-4 max-w-3xl text-t1 leading-relaxed text-[12px] flex flex-col gap-2">
       <p>
-        <b className="text-t0">Rive Scripting</b> (the Code section in the rive.app editor) lets you write Luau scripts that run inside the Rive runtime: custom drawing,
+        <b className="text-t0">Rive Scripting</b> (the Code section in the Rive editor) lets you write Luau scripts that run inside the Rive runtime: custom drawing,
         layouts, path effects and logic that talks to state machines and view models.
       </p>
       <p>
-        The rive.app editor compiles those scripts to bytecode and <b className="text-t0">signs</b> them with Rive&apos;s private key. The official runtimes check the
+        The Rive editor compiles those scripts to bytecode and <b className="text-t0">signs</b> them with Rive&apos;s private key. Rive runtimes check the
         signature and skip scripts that aren&apos;t signed by Rive. A third-party editor like OpenRive can&apos;t produce runnable Rive scripts, so it offers two
         alternatives:
       </p>
@@ -521,7 +521,7 @@ function AboutRiveScripting() {
         </li>
       </ul>
       <p>
-        Script assets in files made with rive.app are kept when you open and save them in OpenRive.
+        Script assets in files made with the Rive editor are kept when you open and save them in OpenRive.
         {scriptAssets ? ` This file contains ${scriptAssets} script asset(s).` : ''}
       </p>
     </div>

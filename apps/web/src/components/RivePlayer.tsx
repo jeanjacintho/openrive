@@ -1,5 +1,5 @@
 'use client';
-// Plays a .riv file with the official runtime: the first (or chosen) artboard,
+// Plays a .riv file with the Rive runtime: the first (or chosen) artboard,
 // running its state machine (with pointer input) or first timeline.
 import { useEffect, useRef, useState } from 'react';
 import type { Artboard, File as RiveFile, LinearAnimationInstance, StateMachineInstance, ViewModelInstance } from '@rive-app/canvas-advanced';

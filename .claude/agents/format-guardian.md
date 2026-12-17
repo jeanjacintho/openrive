@@ -27,7 +27,7 @@ user files.
 ```bash
 bun run check-types
 bun run test
-bun run test:corpus -- ../rive-runtime/tests   # if available
+bun run test:corpus -- <path-to-runtime>/tests   # if available
 ```
 
 Report findings ranked by severity, each with file:line, a concrete failure scenario, and a suggested fix. If

@@ -86,7 +86,7 @@ DATABASE_URL=postgres://openrive:openrive@localhost:5432/openrive bun run cli db
 ### Working with the format
 
 - Object types and properties come from `core-defs.json`. To update to a newer runtime, run
-  `bun scripts/generate-core-defs.js <rive-runtime>/dev/defs`.
+  `bun scripts/generate-core-defs.js <path-to-runtime>`.
 - Index references between objects are converted to ids in `document.ts` (`REF_SPACES`). New reference properties
   must be registered there.
 - Array order is draw order (earlier draws on top), so use `insertObjects` / `moveBefore` from `ops.ts`.

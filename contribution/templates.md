@@ -36,7 +36,7 @@ Register it in the `TEMPLATES` array. Order matters: simpler templates come firs
 - **Interactive?** Add a state machine with clearly named inputs and listeners. Remember that array order is draw
   order, and that listener hit areas must be shapes.
 - Keep files small. Avoid embedding big fonts or images unless that's the lesson.
-- Everything must work in the **official runtime**: check it in Preview.
+- Everything must work in the **Rive runtime**: check it in Preview.
 
 ## 3. Test
 

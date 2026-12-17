@@ -1,5 +1,5 @@
 'use client';
-// Loads the official Rive WASM runtime (served locally from /public/rive).
+// Loads the Rive WASM runtime (served locally from /public/rive).
 import type { RiveCanvas } from '@rive-app/canvas-advanced';
 
 let runtimePromise: Promise<RiveCanvas> | null = null;

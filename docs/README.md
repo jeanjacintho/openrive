@@ -42,3 +42,5 @@ it and working on it.
 | [Troubleshooting](troubleshooting.md) | Common problems and fixes |
 
 Want to help? See [CONTRIBUTING.md](../CONTRIBUTING.md) and the [contribution guides](../contribution/README.md).
+
+Trademark and third-party license information: [NOTICE.md](../NOTICE.md).
