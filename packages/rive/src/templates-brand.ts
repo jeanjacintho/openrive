@@ -170,4 +170,3 @@ export const openriveLogo: Template = {
     return doc;
   },
 };
-
