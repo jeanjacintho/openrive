@@ -582,9 +582,7 @@ export function Stage() {
     const p = abPos(ab);
     const rawHit = hitTestShape(scene, sx - p.x, sy - p.y, 4 / view.zoom);
     if (rawHit) {
-      // clicking outside the entered group leaves it
-      const context = s.selectionContext && ancestorChain(ab, rawHit).includes(s.selectionContext) ? s.selectionContext : null;
-      if (context !== s.selectionContext) s.set('selectionContext', context);
+      const context = syncContext(ab, s, rawHit);
       const hit = resolveSelectable(ab, rawHit, { selection: s.selection, drill: false, mode: selectMode, context });
       let sel = s.selection;
       if (e.shiftKey) {
@@ -1027,10 +1025,7 @@ export function Stage() {
     const p = abPos(ab);
     const hit = hitTestShape(scene, sx - p.x, sy - p.y, 4 / view.zoom);
     if (!hit) return;
-    // clicking outside the entered group leaves it
-    const context = s.selectionContext && ancestorChain(ab, hit).includes(s.selectionContext) ? s.selectionContext : null;
-    if (context !== s.selectionContext) s.set('selectionContext', context);
-    let target: string;
+    const context = syncContext(ab, s, hit);
     if (selectMode === 'group') {
       const chain = ancestorChain(ab, hit);
       const floor = context ? chain.indexOf(context) + 1 : 0;
@@ -1039,10 +1034,8 @@ export function Stage() {
         s.select([chain[floor + 1]!]);
         return;
       }
-      target = resolveSelectable(ab, hit, { selection: s.selection, drill: true, mode: selectMode, context });
-    } else {
-      target = resolveSelectable(ab, hit, { selection: s.selection, drill: true, mode: selectMode, context });
     }
+    const target = resolveSelectable(ab, hit, { selection: s.selection, drill: true, mode: selectMode, context });
     const o = findObj(ab, target);
     if (o?.type === 'Text') {
       s.select([target]);
@@ -1389,6 +1382,13 @@ export function Stage() {
  * Rive-style selection: clicking selects the top-level object under the
  * artboard (or inside the currently selected group); double click drills in.
  */
+/** Keeps the entered group when clicking inside it, and leaves it otherwise. */
+function syncContext(ab: ArtboardDoc, state: ReturnType<typeof useEditor.getState>, hit: string): string | null {
+  const context = state.selectionContext && ancestorChain(ab, hit).includes(state.selectionContext) ? state.selectionContext : null;
+  if (context !== state.selectionContext) state.set('selectionContext', context);
+  return context;
+}
+
 /** Ancestors of an object, outermost first, ending with the object itself. */
 function ancestorChain(ab: ArtboardDoc, id: string): string[] {
   const chain: string[] = [];
@@ -1436,7 +1436,7 @@ function resolveSelectable(ab: ArtboardDoc, hitId: string, o: SelectOptions): st
     const selected = findObj(ab, sel);
     const parent = selected ? parentIdOf(ab, selected) : null;
     const idx = parent ? chain.indexOf(parent) : -1;
-    if (idx >= floor - 1 && idx + 1 < chain.length && idx >= 0) return chain[idx + 1]!;
+    if (idx >= Math.max(0, floor - 1) && idx + 1 < chain.length) return chain[idx + 1]!;
   }
   const pick = chain[Math.min(floor, chain.length - 1)]!;
   return o.drill && floor + 1 < chain.length ? chain[floor + 1]! : pick;
