@@ -1,6 +1,7 @@
 // Drizzle schema. PostgreSQL everywhere: a server via DATABASE_URL, or the
 // embedded PGlite build of PostgreSQL for a local run with no setup.
-import { bigint, boolean, integer, jsonb, pgTable, text, customType } from 'drizzle-orm/pg-core';
+import { bigint, boolean, integer, jsonb, pgTable, text, customType, uniqueIndex } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 
 /** bytea mapped to Uint8Array (the exported .riv file). */
 const bytes = customType<{ data: Uint8Array; driverData: Buffer }>({
@@ -25,7 +26,10 @@ export const users = pgTable('users', {
   /** a disabled account keeps its files but cannot sign in */
   disabled: boolean('disabled').notNull().default(false),
   lastLoginAt: bigint('last_login_at', { mode: 'number' }),
-});
+}, (t) => [
+  uniqueIndex('users_name_lower_idx').on(sql`lower(${t.name})`),
+  uniqueIndex('users_email_lower_idx').on(sql`lower(${t.email})`),
+]);
 
 /** Signed-in sessions. Rows are the source of truth, so they can be revoked. */
 export const sessions = pgTable('sessions', {

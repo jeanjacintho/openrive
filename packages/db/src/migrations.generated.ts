@@ -28,5 +28,13 @@ export const migrations: EmbeddedMigration[] = [
       "ALTER TABLE \"users\" ADD COLUMN \"last_login_at\" bigint;",
       "ALTER TABLE \"sessions\" ADD CONSTRAINT \"sessions_user_id_users_id_fk\" FOREIGN KEY (\"user_id\") REFERENCES \"public\".\"users\"(\"id\") ON DELETE cascade ON UPDATE no action;"
     ]
+  },
+  {
+    "tag": "0002_free_tattoo",
+    "hash": "00cde235a70ce365bef5f5c62b63ef844c06bb86b59fb69ead33811bc7fba096",
+    "statements": [
+      "CREATE UNIQUE INDEX \"users_name_lower_idx\" ON \"users\" USING btree (lower(\"name\"));",
+      "CREATE UNIQUE INDEX \"users_email_lower_idx\" ON \"users\" USING btree (lower(\"email\"));"
+    ]
   }
 ];
