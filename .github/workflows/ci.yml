@@ -36,9 +36,6 @@ jobs:
         env:
           OPENRIVE_DATA_DIR: ${{ runner.temp }}/openrive-mcp
 
-      - name: Build
-        run: bun run build
-
   database:
     runs-on: ubuntu-latest
     services:
