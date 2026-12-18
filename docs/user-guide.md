@@ -59,6 +59,10 @@ or another tab) changes the file while it's open, a banner lets you reload or ke
   objects' transforms.
 - **Keyframes**: drag to move, `Shift`-click to select several, right-click to set interpolation (hold, linear, cubic
   presets) or delete. The curve editor tweaks cubic easing.
+- **Copy and paste keyframes**: `Ctrl C` / `Ctrl X` copies the selected keys, and `Ctrl V` pastes them at the playhead,
+  keeping their spacing and easing. Right-click empty timeline space to paste at that exact frame instead. Keys can go
+  into another timeline, and — when they all came from one object — onto whichever object is selected, which is how you
+  reuse a move on a second shape. Keys that don't fit the target (a property it doesn't have) are skipped with a note.
 - **Playback**: `Enter` play/pause, `,` `.` step frames, `Alt ,` `Alt .` jump between keyframes, `Home`/`End`.
 
 ### State machines

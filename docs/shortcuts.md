@@ -79,6 +79,8 @@ Custom bindings are saved in your browser. On macOS, `Ctrl` means `⌘`.
 | --- | --- |
 | Play / pause | `Enter`, `Shift Space` |
 | Key selected transforms | `K` |
+| Copy / cut keyframes | `Ctrl C` / `Ctrl X` |
+| Paste keyframes at the playhead | `Ctrl V` |
 | Previous / next frame | `,` / `.` |
 | Back / forward 10 frames | `Shift ,` / `Shift .` |
 | Previous / next keyframe | `Alt ,` / `Alt .` |
