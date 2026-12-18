@@ -28,12 +28,13 @@ import { isA } from '@openrive/rive/schema';
 import { findArtboard, findObj, insertObjects, isAncestor, parentIdOf } from '@openrive/rive/ops';
 import { newArtboard, newParametricShape, newPenShape, PenPoint, ShapeKind, solidStroke } from '@openrive/rive/factory';
 import { ensureFontAsset, newTextObjects, textBox, textRuns, textStyles } from '@openrive/rive/text';
-import { getPrefs } from '@/lib/client/prefs';
+import { getPrefs, usePrefs } from '@/lib/client/prefs';
 import { loadBundledFont } from '@/lib/client/fonts';
 import { openContextMenu } from './ContextMenu';
 import { canvasMenu, objectMenu } from './menus';
 import { animationFrames, getActive, useEditor } from '@/lib/store/editor';
 import { engineRef } from './engineRef';
+import { ancestorChain, isEnterable, resolveSelectable } from '@/lib/selection';
 
 type Handle = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw';
 
@@ -104,6 +105,8 @@ export function Stage() {
   const frame = useEditor((s) => s.frame);
   const previewing = useEditor((s) => s.previewing);
   const editPathId = useEditor((s) => s.editPathId);
+  const selectionContext = useEditor((s) => s.selectionContext);
+  const selectMode = usePrefs((s) => s.prefs.selectMode);
   const readOnly = useEditor((s) => s.readOnly);
   const editTextId = useEditor((s) => s.editTextId);
 
@@ -578,9 +581,10 @@ export function Stage() {
     if (ab.id !== activeArtboardId) s.setActiveArtboard(ab.id);
     const scene = scenes.get(ab.id)!;
     const p = abPos(ab);
-    let hit = hitTestShape(scene, sx - p.x, sy - p.y, 4 / view.zoom);
-    if (hit) {
-      hit = resolveSelectable(ab, hit, s.selection, false);
+    const rawHit = hitTestShape(scene, sx - p.x, sy - p.y, 4 / view.zoom);
+    if (rawHit) {
+      const context = syncContext(ab, s, rawHit);
+      const hit = resolveSelectable(ab, rawHit, { selection: s.selection, drill: false, mode: selectMode, context });
       let sel = s.selection;
       if (e.shiftKey) {
         s.select([hit], true);
@@ -591,7 +595,10 @@ export function Stage() {
       }
       beginMove(ab, scene, sel, sx, sy);
     } else {
-      if (!e.shiftKey) s.select([]);
+      if (!e.shiftKey) {
+        s.select([]);
+        s.set('selectionContext', null);
+      }
       setDrag({ kind: 'marquee', abId: ab.id, x0: sx, y0: sy, x1: sx, y1: sy, additive: e.shiftKey });
     }
   };
@@ -649,7 +656,9 @@ export function Stage() {
         if (ab) {
           const p = abPos(ab);
           hit = hitTestShape(scenes.get(ab.id)!, sx - p.x, sy - p.y, 4 / view.zoom);
-          if (hit) hit = resolveSelectable(ab, hit, s.selection, false);
+          if (hit) {
+            hit = resolveSelectable(ab, hit, { selection: s.selection, drill: false, mode: selectMode, context: s.selectionContext });
+          }
         }
         if (hit !== s.hoverId) s.set('hoverId', hit);
       }
@@ -892,7 +901,9 @@ export function Stage() {
       if (ab) {
         const p = abPos(ab);
         const hit = hitTestShape(scenes.get(ab.id)!, sx - p.x, sy - p.y, 4 / view.zoom);
-        if (hit && s.selection.length > 1) s.select([resolveSelectable(ab, hit, [], false)]);
+        if (hit && s.selection.length > 1) {
+          s.select([resolveSelectable(ab, hit, { selection: [], drill: false, mode: selectMode, context: s.selectionContext })]);
+        }
       }
     }
     if (drag.kind !== 'pan' && drag.kind !== 'marquee' && drag.kind !== 'create' && drag.kind !== 'penHandle') s.endGesture();
@@ -918,7 +929,7 @@ export function Stage() {
       const p = abPos(ab);
       let hit = hitTestShape(scenes.get(ab.id)!, sx - p.x, sy - p.y, 4 / view.zoom);
       if (hit) {
-        hit = resolveSelectable(ab, hit, s.selection, false);
+        hit = resolveSelectable(ab, hit, { selection: s.selection, drill: false, mode: selectMode, context: s.selectionContext });
         if (!s.selection.includes(hit)) s.select([hit]);
         openContextMenu(e, objectMenu());
         return;
@@ -1015,7 +1026,17 @@ export function Stage() {
     const p = abPos(ab);
     const hit = hitTestShape(scene, sx - p.x, sy - p.y, 4 / view.zoom);
     if (!hit) return;
-    const target = resolveSelectable(ab, hit, s.selection, true);
+    const context = syncContext(ab, s, hit);
+    if (selectMode === 'group') {
+      const chain = ancestorChain(ab, hit);
+      const floor = context ? chain.indexOf(context) + 1 : 0;
+      if (chain.length > floor + 1 && isEnterable(ab, chain[floor]!)) {
+        s.set('selectionContext', chain[floor]!);
+        s.select([chain[floor + 1]!]);
+        return;
+      }
+    }
+    const target = resolveSelectable(ab, hit, { selection: s.selection, drill: true, mode: selectMode, context });
     const o = findObj(ab, target);
     if (o?.type === 'Text') {
       s.select([target]);
@@ -1303,6 +1324,18 @@ export function Stage() {
       {editTextId && activeAb && activeScene && (
         <InlineTextEditor ab={activeAb} scene={activeScene} textId={editTextId} toScreen={toScreen} zoom={view.zoom} />
       )}
+      {selectionContext && !editPathId && activeAb && (
+        <div className="absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-bg3 text-t1 text-[11px]">
+          Inside <b className="text-t0">{String(findObj(activeAb, selectionContext)?.props.name ?? 'group')}</b>. Clicks select its contents.{' '}
+          <button
+            className="text-accent ml-1"
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={() => useEditor.getState().set('selectionContext', null)}
+          >
+            Exit (Esc)
+          </button>
+        </div>
+      )}
       {editPathId && (
         <div className="absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-bg3 text-t1 text-[11px]">
           Editing vertices. Drag points and handles.{' '}
@@ -1346,34 +1379,11 @@ export function Stage() {
   }
 }
 
-/**
- * Rive-style selection: clicking selects the top-level object under the
- * artboard (or inside the currently selected group); double click drills in.
- */
-function resolveSelectable(ab: ArtboardDoc, hitId: string, selection: string[], drill: boolean): string {
-  const chain: string[] = [];
-  let cur: string | null = hitId;
-  while (cur && cur !== ab.artboard.id) {
-    chain.unshift(cur);
-    const o = findObj(ab, cur);
-    cur = o ? parentIdOf(ab, o) : null;
-  }
-  // chain: [topLevel, ..., hit]
-  if (!chain.length) return hitId;
-  for (let i = chain.length - 1; i >= 0; i--) {
-    if (selection.includes(chain[i])) {
-      // clicking inside a selected group: keep it, or drill one level deeper on double click
-      return drill && i + 1 < chain.length ? chain[i + 1] : chain[i];
-    }
-  }
-  // if a sibling inside a group is selected, stay at that depth
-  for (const sel of selection) {
-    const o = findObj(ab, sel);
-    const parent = o ? parentIdOf(ab, o) : null;
-    const idx = parent ? chain.indexOf(parent) : -1;
-    if (idx >= 0 && idx + 1 < chain.length) return chain[idx + 1];
-  }
-  return chain[0];
+/** Keeps the entered group when clicking inside it, and leaves it otherwise. */
+function syncContext(ab: ArtboardDoc, state: ReturnType<typeof useEditor.getState>, hit: string): string | null {
+  const context = state.selectionContext && ancestorChain(ab, hit).includes(state.selectionContext) ? state.selectionContext : null;
+  if (context !== state.selectionContext) state.set('selectionContext', context);
+  return context;
 }
 
 const round2 = (v: number) => Math.round(v * 100) / 100;
