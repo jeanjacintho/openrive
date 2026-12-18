@@ -20,6 +20,13 @@ Rive deprecated inputs in favour of data binding properties, and warns when runt
 or right-click the canvas), then update your runtime code to read/write the properties on
 `rive.viewModelInstance` instead of `stateMachineInputs`. Details in [data binding](data-binding.md).
 
+### Deploying fails with "services.openrive.depends_on must be a list"
+
+Some platforms (Dokploy among them) parse `docker-compose.yml` with a stricter schema than Docker itself and reject
+the `depends_on: { db: { condition: service_healthy } }` spelling. OpenRive's compose file uses the plain list form
+instead, and the app waits for PostgreSQL on its own — it retries for `OPENRIVE_DB_WAIT_SECONDS` (60 by default)
+while the database finishes starting. Deploy a commit that includes that change.
+
 ### `bun install` fails
 
 Use Bun 1.4+ (`bun --version`). On Windows, run the terminal as a normal user in a folder you own, not in
