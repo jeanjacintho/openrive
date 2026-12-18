@@ -51,6 +51,13 @@ try {
   check(!!byName, 'the name signs in, ignoring case');
   const byEmail = await auth.signIn('ADA@example.com', 'first-admin-pw');
   check(!!byEmail, 'the email signs in too');
+  let dup = false;
+  try {
+    await auth.createAccount({ name: 'Ada', email: 'other@example.com', password: 'another-password' });
+  } catch {
+    dup = true;
+  }
+  check(dup, 'a duplicate name or email is refused');
   check(!!(await auth.sessionUser(byEmail!.sessionId)), 'a session cookie resolves to its account');
   check(!(await auth.sessionUser('not-a-session')), 'an unknown session does not');
 
@@ -68,6 +75,10 @@ try {
 
   await auth.updateAccount(editor.id, { disabled: true });
   check(!(await auth.signIn('Grace', 'changed-password')), 'a disabled account cannot sign in');
+  await auth.updateAccount(admin.id, { disabled: true });
+  check(!(await auth.needsSetup()), 'disabling the only admin does not reopen setup');
+  await auth.updateAccount(admin.id, { disabled: false });
+  check(!!(await auth.signIn('Ada', 'first-admin-pw')), 'a re-enabled admin can sign in again');
 
   // --- permissions ---------------------------------------------------------
   const project = { id: 'p1', name: 'File', ownerId: editor.id, createdAt: 0, updatedAt: 0 };

@@ -33,12 +33,14 @@ function equals(a: Uint8Array, b: Uint8Array): boolean {
   return diff === 0;
 }
 
+const DUMMY_STORED = 'pbkdf2$sha512$210000$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
+
 export async function verifyPassword(password: string, stored: string | null | undefined): Promise<boolean> {
-  if (!stored) return false;
-  const [algorithm, digest, iterations, salt, hash] = stored.split('$');
+  const value = stored || DUMMY_STORED;
+  const [algorithm, digest, iterations, salt, hash] = value.split('$');
   if (algorithm !== ALGORITHM || digest !== DIGEST || !iterations || !salt || !hash) return false;
   const candidate = await derive(password, fromBase64(salt), Number(iterations));
-  return equals(candidate, fromBase64(hash));
+  return !!stored && equals(candidate, fromBase64(hash));
 }
 
 /** Minimum requirements: long enough to matter, no other rules to work around. */

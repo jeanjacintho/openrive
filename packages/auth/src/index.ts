@@ -51,7 +51,7 @@ export async function needsSetup(): Promise<boolean> {
   const rows = await conn
     .select({ id: schema.users.id })
     .from(schema.users)
-    .where(and(eq(schema.users.disabled, false), sql`${schema.users.passwordHash} is not null`))
+    .where(sql`${schema.users.passwordHash} is not null`)
     .limit(1);
   return rows.length === 0;
 }
@@ -90,10 +90,15 @@ export interface NewAccount {
 
 const COLORS = ['#7c5cff', '#2bb3ff', '#27c498', '#ffb020', '#ff5c7a', '#ff7a2b', '#b45cff', '#5ce1ff'];
 
+const identityConflict = (rows: { id: string; name: string; email: string | null }[], names: (string | null | undefined)[], ignoreId?: string) => {
+  const wanted = new Set(names.filter((v): v is string => !!v && !!v.trim()).map((v) => v.trim().toLowerCase()));
+  return rows.some((r) => r.id !== ignoreId && [r.name, r.email].some((v) => v && wanted.has(v.trim().toLowerCase())));
+};
+
 export async function createAccount(input: NewAccount): Promise<Account> {
   const conn = await db();
-  const existing = await findByLogin(input.email || input.name);
-  if (existing) throw new Error('That name or email is already taken');
+  const existing = await conn.select({ id: schema.users.id, name: schema.users.name, email: schema.users.email }).from(schema.users);
+  if (identityConflict(existing, [input.name, input.email])) throw new Error('That name or email is already taken');
   const rows = await conn.select({ id: schema.users.id }).from(schema.users);
   const [row] = await conn
     .insert(schema.users)
@@ -113,27 +118,38 @@ export async function createAccount(input: NewAccount): Promise<Account> {
 
 /** Creates the first administrator. Refuses once anyone can sign in. */
 export async function createFirstAdmin(input: { name: string; password: string; email?: string | null }): Promise<Account> {
-  if (!(await needsSetup())) throw new Error('An account already exists on this server');
   const problem = passwordProblem(input.password);
   if (problem) throw new Error(problem);
   const conn = await db();
-  // adopt the seeded local user instead of leaving an orphan account behind
-  const [seeded] = await conn.select().from(schema.users).where(eq(schema.users.role, 'admin')).limit(1);
-  if (seeded && !seeded.passwordHash) {
-    const [row] = await conn
-      .update(schema.users)
-      .set({
+  const passwordHash = await hashPassword(input.password);
+  return conn.transaction(async (tx) => {
+    const ready = await tx.select({ id: schema.users.id }).from(schema.users).where(sql`${schema.users.passwordHash} is not null`).limit(1);
+    if (ready.length) throw new Error('An account already exists on this server');
+    const [seeded] = await tx.select().from(schema.users).where(eq(schema.users.role, 'admin')).limit(1);
+    if (seeded && !seeded.passwordHash) {
+      const [row] = await tx
+        .update(schema.users)
+        .set({ name: input.name.trim(), email: input.email?.trim() || null, passwordHash, disabled: false, role: 'admin' })
+        .where(eq(schema.users.id, seeded.id))
+        .returning();
+      return toAccount(row!);
+    }
+    const all = await tx.select({ id: schema.users.id }).from(schema.users);
+    const [row] = await tx
+      .insert(schema.users)
+      .values({
+        id: nanoid(10),
         name: input.name.trim(),
         email: input.email?.trim() || null,
-        passwordHash: await hashPassword(input.password),
-        disabled: false,
+        color: COLORS[all.length % COLORS.length]!,
         role: 'admin',
+        createdAt: Date.now(),
+        position: all.length,
+        passwordHash,
       })
-      .where(eq(schema.users.id, seeded.id))
       .returning();
     return toAccount(row!);
-  }
-  return createAccount({ ...input, role: 'admin' });
+  });
 }
 
 export interface AccountPatch {
@@ -159,6 +175,10 @@ export async function updateAccount(id: string, patch: AccountPatch): Promise<Ac
     values.passwordHash = await hashPassword(patch.password);
   }
   if (!Object.keys(values).length) return getAccount(id);
+  if (patch.name !== undefined || patch.email !== undefined) {
+    const all = await conn.select({ id: schema.users.id, name: schema.users.name, email: schema.users.email }).from(schema.users);
+    if (identityConflict(all, [patch.name, patch.email], id)) throw new Error('That name or email is already taken');
+  }
   const [row] = await conn.update(schema.users).set(values).where(eq(schema.users.id, id)).returning();
   // a new password or a disabled account ends every existing session
   if (patch.password !== undefined || patch.disabled) await revokeUserSessions(id);
@@ -176,12 +196,9 @@ export interface SignedIn {
 
 export async function signIn(login: string, password: string, agent?: string): Promise<SignedIn | null> {
   const row = await findByLogin(login);
-  // hash anyway when the account is unknown, so both paths take the same time
   const ok = await verifyPassword(password, row?.passwordHash ?? null);
   if (!row || !ok || row.disabled) return null;
-  const conn = await db();
-  await conn.update(schema.users).set({ lastLoginAt: Date.now() }).where(eq(schema.users.id, row.id));
-  return { ...(await startSession(row.id, agent)), user: toAccount({ ...row, lastLoginAt: Date.now() }) };
+  return startSession(row.id, agent);
 }
 
 export async function startSession(userId: string, agent?: string): Promise<{ sessionId: string; expiresAt: number; user: Account }> {
