@@ -57,3 +57,7 @@ package-lock.json
 pnpm-lock.yaml
 yarn.lock
 apps/desktop/.cottontail-tmp/
+
+# generated runtime metadata
+apps/web/public/rive/runtime.json
+/scripts/bundle-test-out.zip

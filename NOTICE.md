@@ -9,7 +9,7 @@ to describe interoperability with the `.riv` file format and Rive runtimes.
 ## Third-party components
 
 - **`@rive-app/canvas-advanced`** — used by the editor to render animations. The package is distributed under the
-  MIT license (Copyright © Rive); its wasm binary is copied to `apps/web/public/rive/rive.wasm` by
+  MIT license (Copyright © Rive); its wasm binary and JS module are copied to `apps/web/public/rive/` by
   `scripts/copy-wasm.ts`.
 - **Example files** — `apps/web/public/examples/off_road_car.riv` and `death_knight.riv` come from the upstream
   runtime's MIT-licensed test assets (Copyright (c) 2020 Rive). The full license text is in
