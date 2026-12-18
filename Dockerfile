@@ -8,7 +8,10 @@
 
 FROM oven/bun:1.4.2-alpine AS deps
 WORKDIR /app
-COPY package.json bun.lock ./
+# bunfig.toml matters here: it selects the hoisted linker. Without it bun links
+# each package's dependencies separately, and a package can no longer see one it
+# does not declare — and the symlinks it leaves behind break the copied app.
+COPY package.json bun.lock bunfig.toml ./
 COPY apps/web/package.json apps/web/
 COPY apps/cli/package.json apps/cli/
 COPY apps/desktop/package.json apps/desktop/
