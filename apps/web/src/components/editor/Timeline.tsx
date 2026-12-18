@@ -576,7 +576,7 @@ function TimelineView({ ab }: { ab: ArtboardDoc }) {
                   // right-clicking empty timeline space pastes at that frame
                   const el = areaRef.current!;
                   const rect = el.getBoundingClientRect();
-                  const frame = Math.max(0, Math.min(f.duration, frameAt(e.clientX - rect.left + el.scrollLeft)));
+                  const frame = Math.max(0, Math.min(f.duration, frameAt(e.clientX - rect.left + el.scrollLeft - LABEL_W)));
                   openContextMenu(e, [
                     { ...act('anim.pasteKeys'), label: `Paste keyframes at frame ${frame}`, run: () => {
                         s.setFrame(frame);
