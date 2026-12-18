@@ -23,7 +23,7 @@ on:
     branches: [main]
     tags: ['v*']
   pull_request:
-    paths: ['Dockerfile', '.dockerignore', 'docker-compose*.yml', '.github/workflows/image.yml']
+    paths: ['Dockerfile', '.dockerignore', 'docker-compose*.yml', '.github/workflows/image.yml', 'bun.lock', 'package.json', 'packages/*/package.json', 'apps/*/package.json', 'scripts/copy-wasm.ts']
   workflow_dispatch:
     inputs:
       extra_tag:
@@ -88,7 +88,7 @@ jobs:
           platforms: ${{ matrix.platform }}
           labels: ${{ steps.meta.outputs.labels }}
           # a pull request only has to prove the image still builds
-          outputs: ${{ github.event_name == 'pull_request' && 'type=cacheonly' || format('type=image,name={0},push-by-digest=true,name-canonical=true,push=true', 'ghcr.io/jeanjacintho/openrive') }}
+          outputs: ${{ github.event_name == 'pull_request' && 'type=cacheonly' || format('type=image,name={0},push-by-digest=true,name-canonical=true,push=true', env.IMAGE) }}
           # attestations cannot be attached to a digest-only push
           provenance: false
           cache-from: type=gha,scope=${{ matrix.arch }}

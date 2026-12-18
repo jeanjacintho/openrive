@@ -105,7 +105,6 @@ bun run db:down
 `docker compose up -d` pulls the published image (`ghcr.io/jeanjacintho/openrive`). To run your own build of it:
 
 ```bash
-docker build -t openrive:local .
 docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build   # app + postgres
 ```
 
