@@ -1,11 +1,13 @@
-import { getAccount, listAccounts, revokeUserSessions, updateAccount } from '@openrive/auth';
-import { listProjects, saveUsers, updateProject } from '@openrive/db';
+import { deleteAccount, getAccount, listAccounts, revokeUserSessions, updateAccount } from '@openrive/auth';
+import { listProjects, updateProject } from '@openrive/db';
 import { adminUpdateUserSchema } from '@openrive/shared';
 import { requireAdmin } from '@/lib/server/auth';
-import { routeId } from '@/lib/server/route';
-import { body, fail, handler, json, notFound } from '@/lib/server/route';
+import { body, fail, handler, json, notFound, routeId } from '@/lib/server/route';
 
 export const dynamic = 'force-dynamic';
+
+const activeAdmins = (accounts: { id: string; role: string; disabled: boolean }[]) =>
+  accounts.filter((a) => a.role === 'admin' && !a.disabled);
 
 export const PATCH = handler(async (request: Request, ctx: RouteContext<'/api/admin/users/[id]'>) => {
   const guard = await requireAdmin();
@@ -18,8 +20,12 @@ export const PATCH = handler(async (request: Request, ctx: RouteContext<'/api/ad
   const accounts = await listAccounts();
   const target = accounts.find((a) => a.id === id);
   if (!target) return notFound();
-  const admins = accounts.filter((a) => a.role === 'admin' && !a.disabled);
-  const losingLastAdmin = target.role === 'admin' && admins.length === 1 && (parsed.data.role === 'editor' || parsed.data.role === 'viewer' || parsed.data.disabled);
+  const admins = activeAdmins(accounts);
+  const targetIsActiveAdmin = target.role === 'admin' && !target.disabled;
+  const losingLastAdmin =
+    targetIsActiveAdmin &&
+    admins.length === 1 &&
+    (parsed.data.role === 'editor' || parsed.data.role === 'viewer' || parsed.data.disabled);
   if (losingLastAdmin) return fail('At least one administrator is required');
 
   try {
@@ -42,18 +48,23 @@ export const DELETE = handler(async (request: Request, ctx: RouteContext<'/api/a
   const accounts = await listAccounts();
   const target = accounts.find((a) => a.id === id);
   if (!target) return notFound();
-  if (target.role === 'admin' && accounts.filter((a) => a.role === 'admin').length === 1) {
+  const active = activeAdmins(accounts);
+  if (target.role === 'admin' && !target.disabled && active.length === 1) {
     return fail('Cannot delete the last administrator');
   }
 
-  // the removed account's files move to another user, so nothing is orphaned
+  // the removed account's files move to an active user, so nothing is orphaned
   const transferTo = new URL(request.url).searchParams.get('transferTo');
-  const heir = accounts.find((a) => a.id === transferTo && a.id !== id) ?? accounts.find((a) => a.role === 'admin' && a.id !== id)!;
+  const heir =
+    accounts.find((a) => a.id === transferTo && a.id !== id && !a.disabled) ??
+    active.find((a) => a.id !== id) ??
+    accounts.find((a) => a.id !== id && !a.disabled);
+  if (!heir) return fail('No active account can receive the files');
   for (const project of await listProjects()) {
     if (project.ownerId === id) await updateProject(project.id, { ownerId: heir.id });
   }
   await revokeUserSessions(id);
-  await saveUsers((await listAccounts()).filter((a) => a.id !== id));
+  await deleteAccount(id);
   return json({ ok: true, transferredTo: heir.id });
 });
 

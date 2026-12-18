@@ -59,6 +59,13 @@ export default function AdminPage() {
   }, []);
 
   const load = useCallback(async () => apply(await fetchDashboard()), [apply, fetchDashboard]);
+  const run = async (fn: () => Promise<void>) => {
+    try {
+      await fn();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
 
   useEffect(() => {
     if (!loaded) void refreshSession();
@@ -173,10 +180,12 @@ export default function AdminPage() {
                   <button
                     className="icon-btn"
                     title="Sign this session out"
-                    onClick={async () => {
-                      await api.json(`/api/admin/sessions?session=${s.id}`, { method: 'DELETE' });
-                      void load();
-                    }}
+                    onClick={() =>
+                      void run(async () => {
+                        await api.json(`/api/admin/sessions?session=${s.id}`, { method: 'DELETE' });
+                        void load();
+                      })
+                    }
                   >
                     <LogOut size={13} />
                   </button>
@@ -278,6 +287,13 @@ function AccountDialog({
   const [disabled, setDisabled] = useState(account?.disabled ?? false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const run = async (fn: () => Promise<void>) => {
+    try {
+      await fn();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
 
   const save = async () => {
     setBusy(true);
@@ -299,7 +315,7 @@ function AccountDialog({
       footer={
         <>
           {onDelete && !isSelf && (
-            <button className="btn btn-danger mr-auto" onClick={() => void onDelete()}>
+            <button className="btn btn-danger mr-auto" onClick={() => void run(onDelete)}>
               <Trash2 size={13} /> Delete
             </button>
           )}
@@ -342,7 +358,7 @@ function AccountDialog({
           </label>
         )}
         {onRevoke && (
-          <button className="btn h-7 self-start" onClick={() => void onRevoke()}>
+          <button className="btn h-7 self-start" onClick={() => void run(onRevoke)}>
             <KeyRound size={13} /> Sign out everywhere
           </button>
         )}
