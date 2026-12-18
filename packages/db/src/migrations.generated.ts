@@ -31,7 +31,7 @@ export const migrations: EmbeddedMigration[] = [
   },
   {
     "tag": "0002_free_tattoo",
-    "hash": "d0e78ad155346721197f2a429d9854407d97eada811bede8a7b894e9f2176198",
+    "hash": "2908efa50779857be3be22df9a5580a99b8b4db889cdb15a265bd3e626a81134",
     "statements": [
       "WITH ranked AS (\n  SELECT id, name, row_number() OVER (PARTITION BY lower(name) ORDER BY created_at, id) AS rn FROM users\n)\nUPDATE users SET name = ranked.name || ' (' || users.id || ')' FROM ranked WHERE users.id = ranked.id AND ranked.rn > 1;",
       "WITH ranked AS (\n  SELECT id, row_number() OVER (PARTITION BY lower(email) ORDER BY created_at, id) AS rn FROM users WHERE email IS NOT NULL\n)\nUPDATE users SET email = users.email || '+' || users.id FROM ranked WHERE users.id = ranked.id AND ranked.rn > 1;",

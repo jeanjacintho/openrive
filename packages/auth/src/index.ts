@@ -129,7 +129,8 @@ export async function createFirstAdmin(input: { name: string; password: string; 
   if (problem) throw new Error(problem);
   const conn = await db();
   const passwordHash = await hashPassword(input.password);
-  return conn.transaction(async (tx) => {
+  try {
+    return await conn.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(424242)`);
     const ready = await tx.select({ id: schema.users.id }).from(schema.users).where(sql`${schema.users.passwordHash} is not null`).limit(1);
     if (ready.length) throw new Error('An account already exists on this server');
@@ -157,7 +158,10 @@ export async function createFirstAdmin(input: { name: string; password: string; 
       })
       .returning();
     return toAccount(row!);
-  });
+    });
+  } catch (e) {
+    return rethrowIdentity(e);
+  }
 }
 
 export interface AccountPatch {

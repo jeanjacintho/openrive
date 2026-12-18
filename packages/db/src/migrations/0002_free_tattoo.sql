@@ -1,4 +1,3 @@
---> statement-breakpoint
 WITH ranked AS (
   SELECT id, name, row_number() OVER (PARTITION BY lower(name) ORDER BY created_at, id) AS rn FROM users
 )
