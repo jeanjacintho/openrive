@@ -15,7 +15,7 @@ import { hashPassword as hashScrypt, verifyPassword as verifyScrypt } from 'bett
 import { db, schema } from '@openrive/db';
 import { authRequired, env } from '@openrive/shared/env';
 import type { ProjectMeta, Role, User } from '@openrive/shared';
-import { and, eq, gt, isNotNull, lt } from 'drizzle-orm';
+import { and, eq, gt, isNotNull, lt, ne } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
 import { isLegacyHash, verifyLegacyPassword } from './legacy';
 
@@ -115,22 +115,35 @@ async function build() {
           // the first account to exist runs the server; who may create the rest
           // from the sign-up page is OPENRIVE_SIGNUP
           before: async (user, context) => {
-            const [existing] = await conn.select({ id: schema.users.id }).from(schema.users).where(isNotNull(schema.users.email)).limit(1);
+            const hasPassword = (await withPassword()).size > 0;
             const mode = signupMode();
-            if (context?.path === '/sign-up/email' && (mode === 'off' || (mode === 'first' && existing))) {
+            if (context?.path === '/sign-up/email' && (mode === 'off' || (mode === 'first' && hasPassword))) {
               throw new APIError('FORBIDDEN', {
-                message: existing ? 'An administrator creates the accounts on this server' : 'Accounts on this server are created with the openrive command',
+                message: hasPassword ? 'An administrator creates the accounts on this server' : 'Accounts on this server are created with the openrive command',
               });
             }
             const count = await conn.$count(schema.users);
             return {
               data: {
                 ...user,
-                role: existing ? 'editor' : 'admin',
+                role: hasPassword ? 'editor' : 'admin',
                 color: COLORS[count % COLORS.length]!,
                 position: count,
               },
             };
+          },
+          // a local seeded admin has no way to sign in: the first real admin inherits its files
+          after: async (user) => {
+            if (user.role !== 'admin') return;
+            const [seeded] = await conn
+              .select({ id: schema.users.id })
+              .from(schema.users)
+              .where(and(eq(schema.users.role, 'admin'), ne(schema.users.id, user.id)))
+              .limit(1);
+            if (!seeded) return;
+            const passwords = await withPassword();
+            if (passwords.has(seeded.id)) return;
+            await conn.update(schema.projects).set({ ownerId: user.id }).where(eq(schema.projects.ownerId, seeded.id));
           },
         },
       },

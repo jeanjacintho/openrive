@@ -23,8 +23,6 @@ export async function currentUser(): Promise<Account | null> {
   return local ? { ...local, email: null, disabled: false, lastLoginAt: null, hasPassword: false } : null;
 }
 
-export type Guard<T> = { user: Account; error?: never } | { user?: never; error: Response } | T;
-
 /** Requires a signed-in account. */
 export async function requireUser(): Promise<{ user: Account; error?: never } | { user?: never; error: Response }> {
   const user = await currentUser();

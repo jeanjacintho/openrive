@@ -11,4 +11,4 @@ export const authClient = createAuthClient({
 });
 
 /** The readable half of whatever Better Auth reports went wrong. */
-export const authError = (error: { message?: string; code?: string } | null | undefined, fallback: string) => error?.message || fallback;
+export const authError = (error: { message?: string } | null | undefined, fallback: string) => error?.message || fallback;
