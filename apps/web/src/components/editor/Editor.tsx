@@ -22,6 +22,7 @@ import { ContextMenuHost } from './ContextMenu';
 import { AssetsPanel } from './AssetsPanel';
 import { CodePanel } from './CodePanel';
 import { Toaster } from '@/components/Toaster';
+import { toast } from '@/lib/client/toast';
 import { imageSizes } from '@openrive/rive/assets';
 import { registerImageSizes } from '@openrive/rive/scene';
 import { editorHandlers, handleKey } from './actions';
@@ -129,6 +130,39 @@ export function Editor() {
     downloadBytes(exportRiv(s.doc), `${s.projectName.replace(/[^\w\- ]+/g, '').trim() || 'file'}.riv`);
   }, []);
 
+  // The bundle is built server side from the saved .riv, so save first.
+  const exportBundle = useCallback(
+    async (runtime: 'offline' | 'cdn' = 'offline') => {
+      const s = useEditor.getState();
+      if (!s.projectId) return;
+      if (s.version !== s.savedVersion && !s.readOnly) {
+        await save();
+        const after = useEditor.getState();
+        if (after.version !== after.savedVersion) {
+          toast('Could not save the project before exporting');
+          return;
+        }
+      }
+      toast(runtime === 'cdn' ? 'Building preview bundle…' : 'Building preview bundle with the Rive runtime…');
+      const res = await fetch(`/api/projects/${s.projectId}/bundle${runtime === 'cdn' ? '?runtime=cdn' : ''}`, { cache: 'no-store' });
+      if (!res.ok) {
+        toast('Could not build the preview bundle');
+        return;
+      }
+      const disposition = res.headers.get('content-disposition') ?? '';
+      const filename = /filename="([^"]+)"/.exec(disposition)?.[1] ?? `${s.projectName.replace(/[^\w\- ]+/g, '').trim() || 'project'}-preview.zip`;
+      const url = URL.createObjectURL(await res.blob());
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    },
+    [save],
+  );
+
   const reloadFromDisk = useCallback(async () => {
     const s = useEditor.getState();
     if (!s.projectId) return;
@@ -145,13 +179,14 @@ export function Editor() {
   useEffect(() => {
     editorHandlers.save = save;
     editorHandlers.exportFile = exportFile;
+    editorHandlers.exportBundle = exportBundle;
     editorHandlers.openShortcuts = () => setDialog('shortcuts');
     editorHandlers.openPrefs = () => setDialog('prefs');
     editorHandlers.preview = () => {
       const id = useEditor.getState().projectId;
       if (id) window.open(`/preview/${id}`, '_blank');
     };
-  }, [save, exportFile]);
+  }, [save, exportFile, exportBundle]);
 
   // autosave (rescheduled when a gesture finishes)
   useEffect(() => {
