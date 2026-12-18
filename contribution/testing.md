@@ -9,7 +9,7 @@
 | `bun run test` | Round-trip of generated files and **every template**, plus the SVG importer | Always |
 | `bun run test:mcp` | Starts the MCP server over stdio, creates, edits and exports a project | You touched `packages/rive/src/api.ts` or `apps/cli/` |
 | `bun run test:corpus -- <path-to-runtime>/tests` | Round-trips the 437-file upstream test corpus | You touched `binary.ts`, `riv-format.ts`, `document.ts`, `schema.ts` |
-| `bun run build` | Production build of the web app | Before opening a PR with UI or route changes |
+| `bun run build` | Production build of the web app (local-only check; CI does not run it) | Before opening a PR with UI or route changes |
 | `bun run cli db status` | The database opens and migrations apply | You touched `packages/db` |
 
 To run the corpus, point the test at a local checkout of the upstream runtime's `tests` folder:

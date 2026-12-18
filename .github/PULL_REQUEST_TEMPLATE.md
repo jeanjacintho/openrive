@@ -13,7 +13,7 @@
 ## Checklist
 
 - [ ] `bun run check-types`, `bun run lint` and `bun run test` pass
-- [ ] Extra checks for my area ([contribution/testing.md](../contribution/testing.md)): corpus / MCP / build / browser
+- [ ] Extra checks for my area ([contribution/testing.md](../contribution/testing.md)): corpus / MCP / build (local-only) / browser
 - [ ] Unmodified `.riv` files still round-trip byte-identical
 - [ ] New commands are in the action registry (shortcut + menu), work with undo, and respect read-only mode
 - [ ] Docs updated (`docs/`, `README.md`)
