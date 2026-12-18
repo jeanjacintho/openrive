@@ -17,6 +17,7 @@
 - [Theme Colors](Theme-Colors)
 - [Text and Assets](Text-and-Assets)
 - [Code Panel](Code-Panel)
+- [Preview Bundles](Preview-Bundles)
 - [Users and Roles](Users-and-Roles)
 
 **Self-hosting**

@@ -102,7 +102,7 @@ Roles are enforced in the UI, since OpenRive assumes a trusted environment behin
 
 | Command | Checks |
 | --- | --- |
-| `bun run test` | Round-trip of generated files and every template, plus the SVG importer |
+| `bun run test` | Round-trip of generated files and every template, the SVG importer, and preview bundles |
 | `bun run test:corpus -- <path-to-runtime>/tests` | Round-trip of 437 upstream test files |
 | `bun run test:mcp` | MCP server end to end |
 | `bun run check-types`, `bun run lint` | Types and lint across the workspace |
