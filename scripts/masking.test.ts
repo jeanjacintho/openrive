@@ -21,9 +21,11 @@ check('front-most is the mask', shapePlan.source.id, front[0].id);
 check('targets are the other selected objects', shapePlan.targets.join(','), back[0].id);
 check('shape mask hides itself', shapePlan.hideIds.join(','), front[0].id);
 
-const groupPlan = maskPlan(ab, [group, back[0].id])!;
+const under = newParametricShape('rectangle', ab.id, 300, 300, 60, 60, 0xff0000ff);
+ab.objects.push(...under);
+const groupPlan = maskPlan(ab, [group, under[0].id])!;
 check('group can be a mask', groupPlan.source.id, group);
-check('group mask targets other selections', groupPlan.targets.join(','), back[0].id);
+check('group mask targets other selections', groupPlan.targets.join(','), under[0].id);
 check('group mask hides its drawable children', groupPlan.hideIds.join(','), inner[0].id);
 
 check('group plus its child is rejected', maskPlan(ab, [group, inner[0].id]), null);
