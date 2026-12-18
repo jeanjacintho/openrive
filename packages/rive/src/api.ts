@@ -550,9 +550,12 @@ export function clipsOf(ab: ArtboardDoc, objectId: string): CoreObj[] {
 /** Removes one mask, or every mask of an object when no clip id is given. */
 export function removeClip(doc: RiveDoc, c: { artboard?: string; object: string; clipId?: string }) {
   const { ab, o } = getObject(doc, c.object, c.artboard);
-  const doomed = new Set(clipsOf(ab, o.id).filter((x) => !c.clipId || x.id === c.clipId).map((x) => x.id));
-  ab.objects = ab.objects.filter((x) => !doomed.has(x.id));
-  return doomed.size;
+  const doomed = clipsOf(ab, o.id)
+    .filter((x) => !c.clipId || x.id === c.clipId)
+    .map((x) => x.id);
+  if (c.clipId && !doomed.length) throw new ApiError(`Unknown mask "${c.clipId}" on this object`);
+  deleteObjects(ab, doomed);
+  return doomed.length;
 }
 
 // ---------------------------------------------------------------------------
