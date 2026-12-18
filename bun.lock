@@ -55,6 +55,7 @@
       "name": "@openrive/web",
       "version": "0.1.0",
       "dependencies": {
+        "@openrive/auth": "workspace:*",
         "@openrive/db": "workspace:*",
         "@openrive/rive": "workspace:*",
         "@openrive/shared": "workspace:*",
