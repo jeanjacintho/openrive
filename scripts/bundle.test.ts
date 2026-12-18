@@ -109,4 +109,5 @@ try {
 }
 if (!offlineWithoutRuntimeFailed) throw new Error('offline bundle should reject missing runtime files');
 const installedModule = new Uint8Array(readFileSync('node_modules/@rive-app/canvas-advanced/canvas_advanced.mjs'));
-if (!Buffer.from(installedModule).equals(Buffer.from(runtimeFiles[0].data))) throw new Error('committed canvas_advanced.mjs differs from the installed package');
+const committedModule = runtimeFiles.find((f) => f.name === 'canvas_advanced.mjs');
+if (!committedModule || !Buffer.from(installedModule).equals(Buffer.from(committedModule.data))) throw new Error('committed canvas_advanced.mjs differs from the installed package');
