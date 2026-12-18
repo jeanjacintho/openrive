@@ -43,8 +43,8 @@ jobs:
           # GitHub creates the wiki repository only after the first page is saved
           # in the web UI (Wiki tab -> Create the first page). Until then there is
           # nothing to clone, which is a setup step, not a build failure.
-          if ! git clone --depth 1 "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" wiki-repo 2>/dev/null; then
-            echo "::warning title=Wiki not initialised::Open https://github.com/${GITHUB_REPOSITORY}/wiki, create any page once, then re-run this workflow. Every later push publishes automatically."
+          if ! git clone --depth 1 "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" wiki-repo; then
+            echo "::warning title=Wiki not initialised::Could not clone the wiki repository. If the wiki has never been initialised, open https://github.com/${GITHUB_REPOSITORY}/wiki, create any page once, then re-run this workflow. Every later push publishes automatically."
             exit 0
           fi
           # replace the wiki content with the build (removed pages are deleted)
