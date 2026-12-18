@@ -2,7 +2,7 @@ import { listUsers, saveUsers } from '@openrive/db';
 import { createUserSchema, USER_COLORS, type User } from '@openrive/shared';
 import { nanoid } from 'nanoid';
 import { body, handler, json } from '@/lib/server/route';
-import { authEnabled, requireAdmin, requireUser } from '@/lib/server/auth';
+import { requireAdmin, requireUser } from '@/lib/server/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,8 +13,8 @@ export const GET = handler(async () => {
 });
 
 export const POST = handler(async (request: Request) => {
-  // with sign-in on, accounts are created from the admin dashboard
-  const guard = authEnabled() ? await requireAdmin() : { error: undefined };
+  // with sign-in on, accounts are created from the admin dashboard; login-free resolves to the local admin
+  const guard = await requireAdmin();
   if (guard.error) return guard.error;
   const { data, error } = await body(request, createUserSchema);
   if (error) return error;

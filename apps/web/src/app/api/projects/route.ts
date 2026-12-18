@@ -1,7 +1,7 @@
 import { createProject, listProjects } from '@openrive/db';
 import { createProjectSchema } from '@openrive/shared';
 import { fromBase64 } from '@openrive/shared/serialize';
-import { canCreateProjects } from '@openrive/auth';
+import { authEnabled, canCreateProjects } from '@openrive/auth';
 import { body, fail, handler, json } from '@/lib/server/route';
 import { canSeeProject, requireUser } from '@/lib/server/auth';
 
@@ -22,8 +22,8 @@ export const POST = handler(async (request: Request) => {
   if (error) return error;
   const meta = await createProject({
     name: data.name,
-    // files always belong to whoever created them
-    ownerId: guard.user.id,
+    // with sign-in on files belong to the signed-in account; login-free keeps the picked local user
+    ownerId: authEnabled() ? guard.user.id : (data.ownerId ?? guard.user.id),
     doc: data.doc,
     riv: data.riv ? fromBase64(data.riv) : undefined,
     thumbnail: data.thumbnail,

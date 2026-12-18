@@ -1,4 +1,4 @@
-import { canCreateProjects } from '@openrive/auth';
+import { authEnabled, canCreateProjects } from '@openrive/auth';
 import { duplicateProject, getProjectMeta } from '@openrive/db';
 import { duplicateProjectSchema } from '@openrive/shared';
 import { body, fail, handler, json, notFound, routeId } from '@/lib/server/route';
@@ -15,7 +15,7 @@ export const POST = handler(async (request: Request, ctx: RouteContext<'/api/pro
   if (!canSeeProject(guard.user, source)) return notFound();
   const parsed = await body(request, duplicateProjectSchema);
   if (parsed.error) return parsed.error;
-  // the copy belongs to whoever duplicated it
-  const meta = await duplicateProject(id, guard.user.id);
+  // with sign-in on the copy belongs to whoever duplicated it; login-free keeps the picked local user
+  const meta = await duplicateProject(id, authEnabled() ? guard.user.id : parsed.data.ownerId);
   return meta ? json(meta, 201) : notFound();
 });

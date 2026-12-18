@@ -6,7 +6,7 @@
 //    OpenRive has always worked
 //  - sign-in on (self-hosted): the signed-in account, from a session cookie
 import { create } from 'zustand';
-import type { ProjectMeta, Role, User } from '@openrive/shared';
+import type { ProjectMeta, User } from '@openrive/shared';
 
 const KEY = 'openrive:user';
 
@@ -94,10 +94,6 @@ export function useCurrentUser(): User | null {
   return useSession((s) => s.account ?? s.users.find((u) => u.id === s.currentId) ?? null);
 }
 
-/** The signed-in account's role, or the picked local user's role. */
-export function useRole(): Role | null {
-  return useCurrentUser()?.role ?? null;
-}
 
 export function canEdit(user: User | null, project: ProjectMeta | null | undefined): boolean {
   if (!user || !project) return false;
