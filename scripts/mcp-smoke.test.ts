@@ -58,6 +58,11 @@ import { importRiv } from '@openrive/rive/document';
   }
   console.log('properties:', JSON.stringify(outline.artboards[0].properties));
   console.log('inputs left:', JSON.stringify(outline.artboards[0].stateMachines.map((m: { name: string; inputs: unknown[] }) => `${m.name}:${m.inputs.length}`)));
+  const propNames = outline.artboards[0].properties.map((p: { name: string }) => p.name);
+  for (const need of ['isHover', 'level', 'ping', 'tint']) {
+    if (!propNames.includes(need)) throw new Error(`missing data binding property ${need}: ${JSON.stringify(propNames)}`);
+  }
+  if (!converted.kept.some((k: { name: string }) => k.name === 'on')) throw new Error(`expected the toggled input to be kept: ${JSON.stringify(converted)}`);
   console.log('outline:', JSON.stringify(outline.artboards[0].children), JSON.stringify(outline.themeColors));
   const out = 'scripts/mcp-smoke.riv';
   console.log(await call('export_riv', { project: p, path: out }));

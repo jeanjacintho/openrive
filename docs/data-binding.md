@@ -54,7 +54,7 @@ Anything it cannot express with data binding keeps its input, and the editor say
 | a **nested artboard** input reads it | convert the nested artboard first |
 
 Converting changes the runtime contract: code that called `stateMachineInputs` must move to
-`viewModelInstance` (the [Code panel](code-panel.md) regenerates the snippet for you).
+`viewModelInstance` (see the runtime snippets below).
 
 ## Runtime code
 
@@ -85,8 +85,7 @@ rive.on('load', () => {
 ```
 
 React uses hooks over the same instance (`useViewModelInstanceBoolean`, `…Number`, `…String`, `…Color`,
-`…Trigger`). The Code panel's **Embed** tab writes the snippet for the file you have open, and
-[preview bundles](preview-bundles.md) ship a player that already drives the properties.
+`…Trigger`). [Preview bundles](preview-bundles.md) ship a player that already drives the properties.
 
 For other runtimes, use their data binding API for `viewModelInstance` properties.
 

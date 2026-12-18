@@ -332,7 +332,7 @@ tool(
   'Set the value a data binding property starts with.',
   { project, artboard, property: z.string(), value: z.union([z.number(), z.boolean(), z.string()]) },
   async ({ project: ref, ...p }) => {
-    await edit(ref, (doc) => api.setDataProperty(doc, { ...p, value: typeof p.value === 'string' && /^#[0-9a-f]{3,8}$/i.test(p.value) ? api.parseColor(p.value) : p.value }));
+    await edit(ref, (doc) => api.setDataProperty(doc, p));
     return 'ok';
   },
 );

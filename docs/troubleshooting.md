@@ -17,8 +17,8 @@ to play offline. See [preview bundles](preview-bundles.md).
 
 Rive deprecated inputs in favour of data binding properties, and warns when runtime code calls
 `stateMachineInputs`. Open the file in OpenRive and run **Convert inputs to data binding** (the Data tab,
-or right-click the canvas), then copy the new snippet from the [Code panel](code-panel.md) — it sets
-properties on `rive.viewModelInstance` and no longer warns. Details in [data binding](data-binding.md).
+or right-click the canvas), then update your runtime code to read/write the properties on
+`rive.viewModelInstance` instead of `stateMachineInputs`. Details in [data binding](data-binding.md).
 
 ### `bun install` fails
 

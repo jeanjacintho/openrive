@@ -8,7 +8,6 @@ import { prop } from '@openrive/rive/scene';
 import { isA } from '@openrive/rive/schema';
 import {
   addProperty,
-  convertInputsToProperties,
   properties as dataProperties,
   PropertyDoc,
   PropertyType,
@@ -18,7 +17,7 @@ import {
   setPropertyValue,
   usesInputs,
 } from '@openrive/rive/databind';
-import { toast } from '@/lib/client/toast';
+import { runAction } from './actions';
 import { useActiveArtboard, useEditor } from '@/lib/store/editor';
 import { Tabs } from '@openrive/ui';
 import { NumberField, Row, Select, TextField } from './controls';
@@ -151,20 +150,11 @@ export function StateMachineGraph() {
     let n = 1;
     while (props.some((x) => x.name === `${base} ${n}`)) n++;
     editData((d, artboard) => {
-      addProperty(d, artboard, { name: `${base} ${n}`, type, value: type === 'trigger' ? undefined : type === 'string' ? '' : 0 });
+      addProperty(d, artboard, { name: `${base} ${n}`, type, value: type === 'trigger' ? undefined : type === 'string' ? '' : type === 'boolean' ? false : type === 'color' ? 0xff000000 : 0 });
     });
   };
 
-  const convert = () => {
-    let summary = '';
-    editData((d, artboard) => {
-      const r = convertInputsToProperties(d, artboard);
-      summary =
-        `Converted ${r.properties.length} input${r.properties.length === 1 ? '' : 's'} to data binding` +
-        (r.kept.length ? ` — kept ${r.kept.map((k) => `"${k.name}" (${k.reason})`).join(', ')}` : '');
-    });
-    if (summary) toast(summary, 6000);
-  };
+  const convert = () => runAction('file.convertInputs');
 
   const addListener = () => {
     const target = s.selection.find((id) => findObj(ab, id)?.type === 'Shape') ?? ab.objects.find((o) => o.type === 'Shape')?.id;
@@ -1103,7 +1093,15 @@ function PropertyRow({
       )}
       {property.type === 'boolean' && <input type="checkbox" checked={!!value} disabled={readOnly} onChange={(e) => set(e.target.checked)} />}
       {property.type === 'string' && (
-        <input className="field h-6 w-20" value={String(value ?? '')} disabled={readOnly} onChange={(e) => set(e.target.value)} />
+        <input
+          key={property.obj.id}
+          className="field h-6 w-20"
+          defaultValue={String(value ?? '')}
+          disabled={readOnly}
+          onBlur={(e) => {
+            if (e.target.value !== String(value ?? '')) set(e.target.value);
+          }}
+        />
       )}
       {property.type === 'color' && (
         <input
@@ -1111,7 +1109,10 @@ function PropertyRow({
           className="w-8 h-6"
           value={`#${((Number(value ?? 0) >>> 0) & 0xffffff).toString(16).padStart(6, '0')}`}
           disabled={readOnly}
-          onChange={(e) => set((0xff000000 | parseInt(e.target.value.slice(1), 16)) >>> 0)}
+          onChange={(e) => {
+            const alpha = Number(value ?? 0) >>> 24;
+            set(((alpha << 24) | parseInt(e.target.value.slice(1), 16)) >>> 0);
+          }}
         />
       )}
       {property.type === 'trigger' && <span className="text-t3 text-[11px]">fire in Preview</span>}
