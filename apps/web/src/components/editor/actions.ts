@@ -21,7 +21,7 @@ import {
 } from '@openrive/rive/ops';
 import { artboardPos, buildScene, invert, isEmpty, objectBounds, pathsOfShape, prop, sampleAnimation, setArtboardPos } from '@openrive/rive/scene';
 import { isA } from '@openrive/rive/schema';
-import { getPrefs } from '@/lib/client/prefs';
+import { getPrefs, usePrefs } from '@/lib/client/prefs';
 import { animationFrames, getActive, Tool, useEditor } from '@/lib/store/editor';
 import { deleteSmSelection } from './StateMachinePanel';
 
@@ -435,7 +435,14 @@ export const ACTIONS: Action[] = [
       if (s.editTextId) s.set('editTextId', null);
       else if (s.editPathId) s.set('editPathId', null);
       else if (s.previewing) s.set('previewing', false);
-      else s.select([]);
+      else if (s.selectionContext) {
+        // step out one group level, selecting the group we were inside
+        const { ab } = getActive();
+        const group = ab ? findObj(ab, s.selectionContext) : undefined;
+        const parent = ab && group ? parentIdOf(ab, group) : null;
+        s.set('selectionContext', parent && parent !== ab?.artboard.id ? parent : null);
+        s.select(group ? [group.id] : []);
+      } else s.select([]);
       s.set('tool', 'select');
     },
   },
@@ -507,6 +514,17 @@ export const ACTIONS: Action[] = [
     category: 'View',
     keys: ['Alt+T'],
     run: () => st().set('leftTab', st().leftTab === 'layers' ? 'theme' : st().leftTab === 'theme' ? 'assets' : 'layers'),
+  },
+  {
+    id: 'view.selectGroups',
+    label: 'Click selects groups',
+    category: 'View',
+    keys: ['Alt+G'],
+    run: () => {
+      const prefs = getPrefs();
+      usePrefs.getState().update({ selectMode: prefs.selectMode === 'group' ? 'object' : 'group' });
+      st().set('selectionContext', null);
+    },
   },
   { id: 'view.codePanel', label: 'Toggle code panel', category: 'View', keys: ['Alt+C'], run: () => st().set('codeOpen', !st().codeOpen) },
 
