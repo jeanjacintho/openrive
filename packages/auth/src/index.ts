@@ -198,6 +198,12 @@ export async function updateAccount(id: string, patch: AccountPatch): Promise<Ac
   return row ? toAccount(row) : null;
 }
 
+export async function deleteAccount(id: string): Promise<boolean> {
+  const conn = await db();
+  const rows = await conn.delete(schema.users).where(eq(schema.users.id, id)).returning();
+  return rows.length > 0;
+}
+
 // ---------------------------------------------------------------------------
 // Sessions
 
