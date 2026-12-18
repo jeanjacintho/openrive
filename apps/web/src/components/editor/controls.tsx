@@ -385,11 +385,10 @@ export function ColorSwatch({
 }) {
   const boundName = useEditor((st) => (boundSwatch ? st.doc?.editor?.swatches.find((x) => x.id === boundSwatch)?.name : undefined));
   const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
   return (
-    <div className="relative flex items-center gap-2 flex-1 min-w-0" ref={ref}>
+    <div className="relative flex items-center gap-2 flex-1 min-w-0">
       <button
         ref={triggerRef}
         className="w-6 h-6 rounded checker overflow-hidden shrink-0 border border-line2"

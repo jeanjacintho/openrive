@@ -8,9 +8,7 @@
 // clamped to the viewport, and scrolls internally when it still does not fit.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-
-const MARGIN = 8;
-const GAP = 6;
+import { computePopoverPosition } from './popover-position';
 
 export interface PopoverProps {
   /** the element the popover is attached to */
@@ -24,6 +22,8 @@ export interface PopoverProps {
 
 export function Popover({ anchorRef, onClose, align = 'end', className = '', children }: PopoverProps) {
   const ref = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   const [style, setStyle] = useState<{ left: number; top: number; maxHeight: number } | null>(null);
 
   useLayoutEffect(() => {
@@ -31,15 +31,8 @@ export function Popover({ anchorRef, onClose, align = 'end', className = '', chi
       const anchor = anchorRef.current?.getBoundingClientRect();
       const box = ref.current?.getBoundingClientRect();
       if (!anchor || !box) return;
-      const below = window.innerHeight - anchor.bottom - GAP - MARGIN;
-      const above = anchor.top - GAP - MARGIN;
-      // prefer below, unless it does not fit there and there is more room above
-      const flip = box.height > below && above > below;
-      const maxHeight = Math.max(120, flip ? above : below);
-      const height = Math.min(box.height, maxHeight);
-      const top = flip ? Math.max(MARGIN, anchor.top - GAP - height) : Math.min(anchor.bottom + GAP, window.innerHeight - MARGIN - height);
-      const wanted = align === 'end' ? anchor.right - box.width : anchor.left;
-      const left = Math.min(Math.max(MARGIN, wanted), Math.max(MARGIN, window.innerWidth - MARGIN - box.width));
+      const next = computePopoverPosition({ anchor, box, viewport: { width: window.innerWidth, height: window.innerHeight }, align });
+      const { left, top, maxHeight } = next;
       setStyle((prev) =>
         prev && prev.left === left && prev.top === top && prev.maxHeight === maxHeight ? prev : { left, top, maxHeight },
       );
@@ -60,12 +53,12 @@ export function Popover({ anchorRef, onClose, align = 'end', className = '', chi
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
       const target = e.target as Node;
-      if (!ref.current?.contains(target) && !anchorRef.current?.contains(target)) onClose();
+      if (!ref.current?.contains(target) && !anchorRef.current?.contains(target)) onCloseRef.current();
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
-        onClose();
+        onCloseRef.current();
       }
     };
     window.addEventListener('mousedown', onDown);
@@ -74,7 +67,7 @@ export function Popover({ anchorRef, onClose, align = 'end', className = '', chi
       window.removeEventListener('mousedown', onDown);
       window.removeEventListener('keydown', onKey, true);
     };
-  }, [anchorRef, onClose]);
+  }, [anchorRef]);
 
   return createPortal(
     <div
