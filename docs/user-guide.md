@@ -53,7 +53,7 @@ or another tab) changes the file while it's open, a banner lets you reload or ke
 - **Context menus**: right-click objects, layers, the canvas, keyframes, timelines, states and transitions.
 - **Rulers and grid** (View menu, or `Alt R` / `Ctrl '`): rulers along the top and left show artboard pixels, highlight
   the artboard's extent and track the selection. The grid draws over the active artboard at the spacing set in
-  Preferences (20 px by default), and **Snap to grid** (`Ctrl Shift '`) makes dragged objects land on it.
+  Preferences (20 px by default), and **Snap to grid** (`Ctrl Shift '`) snaps dragged object positions to it (in the parent/group's space).
 
 ### Animate mode (`Tab`)
 

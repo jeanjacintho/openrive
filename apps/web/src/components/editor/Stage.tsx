@@ -35,6 +35,7 @@ import { canvasMenu, objectMenu } from './menus';
 import { animationFrames, getActive, useEditor } from '@/lib/store/editor';
 import { engineRef } from './engineRef';
 import { ancestorChain, isEnterable, resolveSelectable } from '@/lib/selection';
+import { snapToGrid } from '@/lib/grid';
 
 type Handle = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw';
 
@@ -724,7 +725,7 @@ export function Stage() {
           const prefs = getPrefs();
           // the grid wins over pixel snapping when both are on
           const grid = prefs.snapToGrid ? Math.max(1, prefs.gridSize) : 0;
-          const snap = grid ? (v: number) => Math.round(v / grid) * grid : prefs.snapToPixel ? Math.round : round2;
+          const snap = grid ? (v: number) => snapToGrid(v, grid) : prefs.snapToPixel ? Math.round : round2;
           s.setProps(id, { x: snap(st.x + ldx), y: snap(st.y + ldy) });
         }
         break;
@@ -1091,12 +1092,18 @@ export function Stage() {
     // thin out the grid when zoomed out so it never turns into a grey block
     const step = gridSize * Math.max(1, Math.pow(2, Math.ceil(Math.log2(6 / (gridSize * view.zoom)))));
     const lines: React.ReactNode[] = [];
-    for (let x = 0; x <= w + 0.001; x += step) {
+    const [vx0, vy0] = toStage(0, 0);
+    const [vx1, vy1] = toStage(size.w, size.h);
+    const startX = Math.max(0, Math.ceil((vx0 - p.x) / step) * step);
+    const endX = Math.min(w, vx1 - p.x);
+    const startY = Math.max(0, Math.ceil((vy0 - p.y) / step) * step);
+    const endY = Math.min(h, vy1 - p.y);
+    for (let x = startX; x <= endX + 0.001; x += step) {
       const [sx1, sy1] = toScreen(p.x + x, p.y);
       const [, sy2] = toScreen(p.x + x, p.y + h);
       lines.push(<line key={`gx${x}`} x1={sx1} y1={sy1} x2={sx1} y2={sy2} stroke={GRID_COLOR} strokeOpacity={x % (step * 5) === 0 ? 0.55 : 0.28} />);
     }
-    for (let y = 0; y <= h + 0.001; y += step) {
+    for (let y = startY; y <= endY + 0.001; y += step) {
       const [sx1, sy1] = toScreen(p.x, p.y + y);
       const [sx2] = toScreen(p.x + w, p.y + y);
       lines.push(<line key={`gy${y}`} x1={sx1} y1={sy1} x2={sx2} y2={sy1} stroke={GRID_COLOR} strokeOpacity={y % (step * 5) === 0 ? 0.55 : 0.28} />);
@@ -1359,8 +1366,8 @@ export function Stage() {
         <rect x={0} y={0} width={size.w} height={RULER} fill="var(--bg-1)" />
         <rect x={0} y={0} width={RULER} height={size.h} fill="var(--bg-1)" />
         {/* the artboard's extent, so its edges are easy to find */}
-        <rect x={abX0} y={0} width={Math.max(0, abX1 - abX0)} height={RULER} fill="#ffffff" fillOpacity={0.06} />
-        <rect x={0} y={abY0} width={RULER} height={Math.max(0, abY1 - abY0)} fill="#ffffff" fillOpacity={0.06} />
+        <rect x={abX0} y={0} width={Math.max(0, abX1 - abX0)} height={RULER} fill="var(--text-3)" fillOpacity={0.12} />
+        <rect x={0} y={abY0} width={RULER} height={Math.max(0, abY1 - abY0)} fill="var(--text-3)" fillOpacity={0.12} />
         {selBox && (
           <>
             <rect x={selBox.x} y={0} width={Math.max(1, selBox.w)} height={RULER} fill={stroke} fillOpacity={0.35} />
