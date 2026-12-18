@@ -15,7 +15,7 @@ import { hashPassword as hashScrypt, verifyPassword as verifyScrypt } from 'bett
 import { db, schema } from '@openrive/db';
 import { authRequired, env } from '@openrive/shared/env';
 import type { ProjectMeta, Role, User } from '@openrive/shared';
-import { and, eq, gt, isNotNull, lt, ne } from 'drizzle-orm';
+import { and, eq, gt, isNotNull, lt, ne, notInArray } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
 import { isLegacyHash, verifyLegacyPassword } from './legacy';
 
@@ -135,14 +135,13 @@ async function build() {
           // a local seeded admin has no way to sign in: the first real admin inherits its files
           after: async (user) => {
             if (user.role !== 'admin') return;
+            const passwords = [...(await withPassword())];
             const [seeded] = await conn
               .select({ id: schema.users.id })
               .from(schema.users)
-              .where(and(eq(schema.users.role, 'admin'), ne(schema.users.id, user.id)))
+              .where(and(eq(schema.users.role, 'admin'), ne(schema.users.id, user.id), notInArray(schema.users.id, passwords)))
               .limit(1);
             if (!seeded) return;
-            const passwords = await withPassword();
-            if (passwords.has(seeded.id)) return;
             await conn.update(schema.projects).set({ ownerId: user.id }).where(eq(schema.projects.ownerId, seeded.id));
           },
         },
