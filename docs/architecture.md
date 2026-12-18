@@ -88,6 +88,11 @@ The stage re-exports the document to `.riv` bytes on change and loads them into 
 (`@rive-app/canvas-advanced`), so the canvas is exactly what users ship. Selection overlays are SVG computed by
 `scene.ts`.
 
+`packages/rive/src/bundle.ts` turns a file plus that runtime into a standalone
+[preview bundle](preview-bundles.md): a zip with an `index.html` and an `index.js` player that reproduces the preview
+screen anywhere. `apps/web/src/app/api/projects/[id]/bundle/route.ts` serves it, and `openrive export --bundle`
+writes it from the CLI.
+
 ### Tools: `apps/cli`
 
 `project-store.ts` wraps the database for Bun processes; `commands.ts` holds the scriptable commands; `tui/app.tsx` is
