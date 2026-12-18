@@ -91,7 +91,7 @@ updates.version = local.version || updates.version;
 updates.channel = local.channel;
 // Only a packaged stable or canary build can update itself: a dev build and a
 // run without version.json have nothing to compare against or download from.
-updates.supported = (local.channel === 'stable' || local.channel === 'canary') && !!local.baseUrl;
+updates.supported = local.channel === 'stable' && !!local.baseUrl;
 
 Updater.onStatusChange((entry) => {
   updates.message = entry.message;
