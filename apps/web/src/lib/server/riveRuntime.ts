@@ -47,19 +47,11 @@ export async function runtimeInfo(): Promise<RuntimeInfo> {
   return { source: 'npm', version: FALLBACK_VERSION, base: '/rive/' };
 }
 
-/**
- * The runtime files to put in an offline bundle. Read from public/rive, falling
- * back to fetching them from this server when the files are not on disk next to
- * the process.
- */
-export async function runtimeFiles(info: RuntimeInfo, origin?: string): Promise<BundleFile[]> {
+/** The runtime files to put in an offline bundle, read from public/rive. */
+export async function runtimeFiles(): Promise<BundleFile[]> {
   const out: BundleFile[] = [];
   for (const name of RUNTIME_FILES) {
-    let data = await readRuntimeFile(name);
-    if (!data && origin) {
-      const res = await fetch(new URL(`${info.base}${name}`, origin)).catch(() => null);
-      if (res?.ok) data = new Uint8Array(await res.arrayBuffer());
-    }
+    const data = await readRuntimeFile(name);
     if (!data) throw new Error(`Could not read the Rive runtime file ${name}. Run "bun install" and try again.`);
     out.push({ name, data });
   }

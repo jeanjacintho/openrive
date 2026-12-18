@@ -121,8 +121,7 @@ export async function exportProject(args: string[], opts: Options = {}) {
     runtimeVersion: runtimeVersion(),
     runtimeFiles: runtime === 'offline' ? runtimeFiles() : undefined,
   });
-  // tolerate `--bundle out.zip`, where the parser reads the path as the flag's value
-  const out = args[1] ?? (typeof opts.bundle === 'string' ? opts.bundle : bundleFileName(meta.name));
+  const out = args[1] ?? bundleFileName(meta.name);
   writeFileSync(out, zip);
   console.log(`Wrote ${out} (${Math.round(zip.length / 1024)} KB) — unzip it, then: npx --yes serve .`);
 }
@@ -135,7 +134,11 @@ function runtimeDir() {
 function runtimeVersion() {
   const file = path.join(PROJECT_ROOT, 'apps', 'web', 'public', 'rive', 'runtime.json');
   if (!existsSync(file)) return '2.42.2';
-  return (JSON.parse(readFileSync(file, 'utf8')) as { version?: string }).version ?? '2.42.2';
+  try {
+    return (JSON.parse(readFileSync(file, 'utf8')) as { version?: string }).version ?? '2.42.2';
+  } catch {
+    return '2.42.2';
+  }
 }
 
 function runtimeFiles(): BundleFile[] {

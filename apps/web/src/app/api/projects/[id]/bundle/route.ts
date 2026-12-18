@@ -23,7 +23,7 @@ export const GET = handler(async (request: Request, ctx: RouteContext<'/api/proj
     doc: importRiv(riv),
     runtime,
     runtimeVersion: info.version,
-    runtimeFiles: runtime === 'offline' ? await runtimeFiles(info, request.url) : undefined,
+    runtimeFiles: runtime === 'offline' ? await runtimeFiles() : undefined,
   });
 
   return new Response(zip, {

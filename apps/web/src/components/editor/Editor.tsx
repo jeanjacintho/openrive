@@ -135,14 +135,30 @@ export function Editor() {
     async (runtime: 'offline' | 'cdn' = 'offline') => {
       const s = useEditor.getState();
       if (!s.projectId) return;
-      if (s.version !== s.savedVersion && !s.readOnly) await save();
+      if (s.version !== s.savedVersion && !s.readOnly) {
+        await save();
+        const after = useEditor.getState();
+        if (after.version !== after.savedVersion) {
+          toast('Could not save the project before exporting');
+          return;
+        }
+      }
       toast(runtime === 'cdn' ? 'Building preview bundle…' : 'Building preview bundle with the Rive runtime…');
+      const res = await fetch(`/api/projects/${s.projectId}/bundle${runtime === 'cdn' ? '?runtime=cdn' : ''}`, { cache: 'no-store' });
+      if (!res.ok) {
+        toast('Could not build the preview bundle');
+        return;
+      }
+      const disposition = res.headers.get('content-disposition') ?? '';
+      const filename = /filename="([^"]+)"/.exec(disposition)?.[1] ?? `${s.projectName.replace(/[^\w\- ]+/g, '').trim() || 'project'}-preview.zip`;
+      const url = URL.createObjectURL(await res.blob());
       const a = document.createElement('a');
-      a.href = `/api/projects/${s.projectId}/bundle${runtime === 'cdn' ? '?runtime=cdn' : ''}`;
-      a.download = '';
+      a.href = url;
+      a.download = filename;
       document.body.appendChild(a);
       a.click();
       a.remove();
+      URL.revokeObjectURL(url);
     },
     [save],
   );
