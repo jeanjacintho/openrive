@@ -26,3 +26,31 @@ for (const t of TEMPLATES) {
   console.log(`template ${t.id}: ${a.length} bytes ${same ? 'IDENTICAL' : 'DIFF'}`);
   if (!same) process.exitCode = 1;
 }
+
+// clipping helpers: dedupe, placement validation, removal and error handling
+import { addClip, clipsOf, removeClip } from '@openrive/rive/api';
+const clipDoc = newDoc('Clips');
+const clipAb = clipDoc.artboards[0];
+const rectObjs = newParametricShape('rectangle', clipAb.id, 100, 100, 100, 100, 0xff000000);
+const ellipseObjs = newParametricShape('ellipse', clipAb.id, 150, 150, 100, 100, 0xffff0000);
+clipAb.objects.push(...rectObjs, ...ellipseObjs);
+const [rect, ellipse] = [rectObjs[0], ellipseObjs[0]];
+const clip = addClip(clipDoc, { object: rect.id, source: ellipse.id });
+if (addClip(clipDoc, { object: rect.id, source: ellipse.id }) !== clip) throw new Error('addClip should reuse an existing mask');
+if (clipsOf(clipAb, rect.id).length !== 1) throw new Error('clipsOf should find the mask');
+const expectThrow = (label: string, fn: () => unknown) => {
+  try {
+    fn();
+    throw new Error(`expected ${label} to throw`);
+  } catch (e) {
+    if (e instanceof Error && e.message.startsWith('expected ')) throw e;
+  }
+};
+expectThrow('self mask', () => addClip(clipDoc, { object: rect.id, source: rect.id }));
+ellipse.props.parentId = rect.id;
+expectThrow('mask inside clipped object', () => addClip(clipDoc, { object: rect.id, source: ellipse.id }));
+ellipse.props.parentId = clipAb.id;
+expectThrow('unknown clip id', () => removeClip(clipDoc, { object: rect.id, clipId: 'missing' }));
+if (removeClip(clipDoc, { object: rect.id }) !== 1) throw new Error('removeClip should remove one mask');
+if (clipsOf(clipAb, rect.id).length !== 0) throw new Error('clipsOf should be empty after removal');
+console.log('clip helpers: OK');
