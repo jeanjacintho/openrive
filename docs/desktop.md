@@ -106,7 +106,8 @@ each `@2x` file is the next size up. `icon-win.png` and `icon.png` are exported 
 
 | Path | What |
 | --- | --- |
-| `apps/desktop/src/bun/index.ts` | Main process: starts the server, opens the window |
+| `apps/desktop/src/bun/index.ts` | Main process: starts the server, opens the window, window controls and updates |
+| `apps/web/src/components/desktop.tsx` | Window buttons, Help links and the update menu, all desktop-only |
 | `apps/desktop/assets/` | Application icons |
 | `apps/desktop/src/mainview/` | Fallback view shown if the server does not start |
 | `apps/desktop/electrobun.config.ts` | App name, identifier, bundle contents |
