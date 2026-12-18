@@ -395,7 +395,8 @@ export function pasteKeyframes(
       skipped++;
       continue;
     }
-    const frame = Math.max(0, entry.frame + offset);
+    const duration = Math.max(0, prop(anim, 'duration'));
+    const frame = Math.min(duration, Math.max(0, entry.frame + offset));
     anim.children ??= [];
     let ko = anim.children.find((k) => k.type === 'KeyedObject' && k.props.objectId === targetId);
     if (!ko) {
