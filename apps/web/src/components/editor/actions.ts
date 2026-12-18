@@ -45,6 +45,8 @@ export interface Action {
   edits?: boolean;
   run(): void;
   enabled?(): boolean;
+  /** shows a tick in menus for on/off commands */
+  checked?(): boolean;
 }
 
 /** Callbacks owned by the Editor component (saving etc.) */
@@ -712,6 +714,34 @@ export const ACTIONS: Action[] = [
       const prefs = getPrefs();
       usePrefs.getState().update({ selectMode: prefs.selectMode === 'group' ? 'object' : 'group' });
       st().set('selectionContext', null);
+    },
+  },
+  {
+    id: 'view.ruler',
+    label: 'Show rulers',
+    category: 'View',
+    keys: ['Alt+R'],
+    checked: () => getPrefs().showRuler,
+    run: () => usePrefs.getState().update({ showRuler: !getPrefs().showRuler }),
+  },
+  {
+    id: 'view.grid',
+    label: 'Show grid',
+    category: 'View',
+    keys: ["Ctrl+'"],
+    checked: () => getPrefs().showGrid,
+    run: () => usePrefs.getState().update({ showGrid: !getPrefs().showGrid }),
+  },
+  {
+    id: 'view.snapGrid',
+    label: 'Snap to grid',
+    category: 'View',
+    keys: ["Ctrl+Shift+'"],
+    checked: () => getPrefs().snapToGrid,
+    run: () => {
+      const prefs = getPrefs();
+      // turning snapping on shows the grid, so the effect is visible
+      usePrefs.getState().update({ snapToGrid: !prefs.snapToGrid, showGrid: prefs.snapToGrid ? prefs.showGrid : true });
     },
   },
   { id: 'view.codePanel', label: 'Toggle code panel', category: 'View', keys: ['Alt+C'], run: () => st().set('codeOpen', !st().codeOpen) },

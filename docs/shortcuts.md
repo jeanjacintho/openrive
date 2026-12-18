@@ -71,6 +71,9 @@ Custom bindings are saved in your browser. On macOS, `Ctrl` means `⌘`.
 | Design ⇄ Animate | `Tab` |
 | Cycle Layers / Theme / Assets | `Alt T` |
 | Click selects groups (on/off) | `Alt G` |
+| Show rulers | `Alt R` |
+| Show grid | `Ctrl '` |
+| Snap to grid | `Ctrl Shift '` |
 | Code panel | `Alt C` |
 
 ## Animate

@@ -51,6 +51,9 @@ or another tab) changes the file while it's open, a banner lets you reload or ke
   that shape, and the mask itself is hidden. The **Mask** section of the inspector lists every mask on the selection,
   where you can turn one off with the eye, remove it, or add another shape as an extra mask.
 - **Context menus**: right-click objects, layers, the canvas, keyframes, timelines, states and transitions.
+- **Rulers and grid** (View menu, or `Alt R` / `Ctrl '`): rulers along the top and left show artboard pixels, highlight
+  the artboard's extent and track the selection. The grid draws over the active artboard at the spacing set in
+  Preferences (20 px by default), and **Snap to grid** (`Ctrl Shift '`) makes dragged objects land on it.
 
 ### Animate mode (`Tab`)
 
