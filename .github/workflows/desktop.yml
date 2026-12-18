@@ -42,7 +42,8 @@ permissions:
 
 concurrency:
   group: desktop-${{ github.ref }}
-  cancel-in-progress: true
+  # Releases must not be cancelled mid-publish; only superseded PR builds are.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   version:
@@ -132,7 +133,9 @@ jobs:
 
       - name: Stamp the version
         shell: bash
-        run: bun scripts/set-desktop-version.ts "${{ needs.version.outputs.version }}"
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: bun scripts/set-desktop-version.ts "$VERSION"
 
       # produces apps/desktop/build/server (Next.js standalone) that the bundle copies in
       - name: Build the web server bundle
@@ -154,7 +157,7 @@ jobs:
 
   release:
     needs: [version, build]
-    if: needs.version.outputs.release == 'true'
+    if: needs.version.outputs.release == 'true' && (github.ref == 'refs/heads/main' || github.ref_type == 'tag')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

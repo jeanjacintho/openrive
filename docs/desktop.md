@@ -23,7 +23,7 @@ Releases are made from the **Desktop** workflow — no version-bump commit neede
 2. Choose what to release: `patch` (default), `minor`, `major`, or `none` for artifacts only.
 3. Optionally tick **pre-release** or **draft**, and pick the Electrobun channel.
 
-The workflow takes the newest `v*` tag, increases it, stamps that version into `electrobun.config.ts` and the
+Releases only run from the default branch or a pushed tag. The workflow takes the newest `v*` tag, increases it, stamps that version into `electrobun.config.ts` and the
 package manifests, builds on macOS, Windows and Linux, creates the tag, and publishes a GitHub release with all
 installers attached and generated release notes.
 
@@ -72,4 +72,4 @@ bun run desktop        # builds the server bundle, then electrobun dev
 | `apps/desktop/src/mainview/` | Fallback view shown if the server does not start |
 | `apps/desktop/electrobun.config.ts` | App name, identifier, bundle contents |
 | `scripts/bundle-desktop-server.ts` | Builds and stages the standalone server |
-| `.github/workflows/desktop.yml` | Per-OS builds and artifact upload |
+| `.github/workflows/desktop.yml` | Per-OS builds, versioning and GitHub release |
