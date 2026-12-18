@@ -9,7 +9,6 @@
 FROM oven/bun:1.4.2-alpine AS deps
 WORKDIR /app
 COPY package.json bun.lock ./
-COPY scripts/copy-wasm.ts scripts/copy-wasm.ts
 COPY apps/web/package.json apps/web/
 COPY apps/cli/package.json apps/cli/
 COPY apps/desktop/package.json apps/desktop/
@@ -19,7 +18,9 @@ COPY packages/db/package.json packages/db/
 COPY packages/rive/package.json packages/rive/
 COPY packages/shared/package.json packages/shared/
 COPY packages/ui/package.json packages/ui/
-RUN bun install --frozen-lockfile
+# --ignore-scripts: apps/web's postinstall writes into apps/web/public, which is
+# not in this stage; the build stage runs copy-wasm itself after COPY . .
+RUN bun install --frozen-lockfile --ignore-scripts
 
 FROM deps AS build
 WORKDIR /app
