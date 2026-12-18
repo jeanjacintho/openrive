@@ -21,6 +21,7 @@ import {
   deleteObjects,
   findArtboard,
   findObj,
+  isAncestor,
   isAnimatable,
   isKeyed,
   keyframeAt,
@@ -348,12 +349,12 @@ function DrawableSection({ o, b }: { o: CoreObj; b: Binding }) {
 function MaskSection({ ab, o, b }: { ab: ArtboardDoc; o: CoreObj; b: Binding }) {
   const s = useEditor.getState();
   const clips = clipsOf(ab, o.id);
-  const inside = (id: string) => {
-    for (let p: CoreObj | undefined = findObj(ab, id); p; p = findObj(ab, String(p.props.parentId ?? ''))) if (p.id === o.id) return true;
-    return false;
-  };
-  const candidates = ab.objects.filter(
-    (c) => c.id !== o.id && (c.type === 'Shape' || (c.type === 'Node' && childrenOf(ab, c.id).length > 0)) && !inside(c.id),
+  const candidates = useMemo(
+    () =>
+      ab.objects.filter(
+        (c) => c.id !== o.id && (c.type === 'Shape' || (c.type === 'Node' && childrenOf(ab, c.id).length > 0)) && !isAncestor(ab, o.id, c.id),
+      ),
+    [ab, o],
   );
 
   return (

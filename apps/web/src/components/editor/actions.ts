@@ -20,6 +20,7 @@ import {
   allKeyframes,
 } from '@openrive/rive/ops';
 import { addClip, clipsOf, removeClip } from '@openrive/rive/api';
+import { maskPlan } from '@/lib/masking';
 import { artboardPos, buildScene, invert, isEmpty, objectBounds, pathsOfShape, prop, sampleAnimation, setArtboardPos } from '@openrive/rive/scene';
 import { isA } from '@openrive/rive/schema';
 import { getPrefs, usePrefs } from '@/lib/client/prefs';
@@ -213,19 +214,19 @@ function group() {
 function maskWithSelection() {
   const s = st();
   const { ab } = getActive();
-  if (!ab || s.selection.length < 2) return;
-  // objects earlier in the array draw on top: the front-most one is the mask
-  const ordered = ab.objects.filter((o) => s.selection.includes(o.id)).map((o) => o.id);
-  const [sourceId, ...targets] = ordered;
-  if (!sourceId || !targets.length) return;
+  if (!ab) return;
+  const plan = maskPlan(ab, s.selection);
+  if (!plan) return;
   s.commit((d) => {
     const artboard = findArtboard(d, ab.id);
     if (!artboard) return;
-    for (const target of targets) addClip(d, { artboard: ab.id, object: target, source: sourceId });
-    const source = findObj(artboard, sourceId);
-    if (source) source.props.drawableFlags = (Number(source.props.drawableFlags ?? 0) | 1) >>> 0;
+    for (const target of plan.targets) addClip(d, { artboard: ab.id, object: target, source: plan.source.id });
+    for (const id of plan.hideIds) {
+      const o = findObj(artboard, id);
+      if (o) o.props.drawableFlags = (Number(o.props.drawableFlags ?? 0) | 1) >>> 0;
+    }
   });
-  s.select(targets);
+  s.select(plan.targets);
 }
 
 function removeMaskFromSelection() {
