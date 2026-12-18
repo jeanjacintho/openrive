@@ -25,6 +25,7 @@
       },
       "dependencies": {
         "@modelcontextprotocol/sdk": "^1.30.0",
+        "@openrive/auth": "workspace:*",
         "@openrive/db": "workspace:*",
         "@openrive/rive": "workspace:*",
         "@openrive/shared": "workspace:*",
