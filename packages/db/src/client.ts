@@ -83,7 +83,7 @@ function acquireLock(lockFile: string, where: string): () => void {
  * Errors that mean "the server is still starting", worth waiting out. Drivers
  * wrap the original error, so the whole cause chain is checked.
  */
-function isStarting(error: unknown): boolean {
+export function isStarting(error: unknown): boolean {
   for (let current: unknown = error, depth = 0; current && depth < 5; current = (current as { cause?: unknown }).cause, depth++) {
     const code = String((current as { code?: string }).code ?? '');
     const message = String((current as Error).message ?? '');
