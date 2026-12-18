@@ -19,8 +19,8 @@
     {
       "idx": 2,
       "version": "7",
-      "when": 1797587950438,
-      "tag": "0002_free_tattoo",
+      "when": 1790608725059,
+      "tag": "0002_better_auth",
       "breakpoints": true
     }
   ]
