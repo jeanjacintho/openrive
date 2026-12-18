@@ -119,7 +119,7 @@ export function TopBar({ onSave, onExport, saveState }: { onSave: () => void; on
               <Keyboard size={13} /> Keyboard shortcuts <span className="shortcut">?</span>
             </button>
             <HelpMenuItems onDone={() => setMenu(null)} />
-            <UpdateMenuSection onDone={() => setMenu(null)} />
+            <UpdateMenuSection />
           </div>
         )}
       </div>

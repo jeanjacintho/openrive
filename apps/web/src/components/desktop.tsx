@@ -3,8 +3,8 @@
 //
 // The desktop window is frameless, and OpenRive's own top bars act as the
 // window handle: they carry the drag region (see .window-drag in globals.css)
-// and the window buttons sit at their right end. Everything here renders
-// nothing in an ordinary browser tab.
+// and the window buttons sit at their right end. Desktop-only controls render
+// nothing in a browser tab; Help links fall back to normal browser links.
 //
 // The window loads the app over http rather than from views://, so it cannot
 // use Electrobun's bundled RPC bridge. The desktop main process runs a small
@@ -28,16 +28,20 @@ interface Shell {
 
 const STORAGE_KEY = 'openrive:desktop-control';
 
-function readShell(): Shell | null {
-  if (typeof window === 'undefined') return null;
-  const params = new URLSearchParams(window.location.search);
-  if (params.get('desktop') === '1') return { port: params.get('controlPort') ?? '', token: params.get('controlToken') ?? '' };
+function shellFromStorage(): Shell | null {
   try {
     const stored = sessionStorage.getItem(STORAGE_KEY);
     return stored ? (JSON.parse(stored) as Shell) : null;
   } catch {
     return null;
   }
+}
+
+function readShell(): Shell | null {
+  if (typeof window === 'undefined') return null;
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('desktop') === '1') return { port: params.get('controlPort') ?? '', token: params.get('controlToken') ?? '' };
+  return shellFromStorage();
 }
 
 const subscribe = () => () => {};
@@ -71,15 +75,6 @@ export function useDesktop(): Shell | null {
   }, [port, token]);
 
   return port ? { port, token } : null;
-}
-
-function shellFromStorage(): Shell | null {
-  try {
-    const stored = sessionStorage.getItem(STORAGE_KEY);
-    return stored ? (JSON.parse(stored) as Shell) : null;
-  } catch {
-    return null;
-  }
 }
 
 async function call<T>(path: string, params: Record<string, string> = {}): Promise<T | null> {
@@ -156,28 +151,21 @@ export function useUpdates(enabled: boolean) {
   const [state, setState] = useState<UpdateState | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async function poll() {
     const next = await call<UpdateState>('/update/state');
     setState(next);
+    if (timer.current) clearTimeout(timer.current);
+    if (next?.checking || next?.downloading) timer.current = setTimeout(() => void poll(), 1000);
     return next;
   }, []);
 
   useEffect(() => {
     if (!enabled) return;
-    let stopped = false;
-    // one read now, then keep reading while a check or download is in flight
-    const tick = async () => {
-      const next = await call<UpdateState>('/update/state');
-      if (stopped) return;
-      setState(next);
-      if (next?.checking || next?.downloading) timer.current = setTimeout(tick, 1000);
-    };
-    void tick();
+    void refresh();
     return () => {
-      stopped = true;
       if (timer.current) clearTimeout(timer.current);
     };
-  }, [enabled]);
+  }, [enabled, refresh]);
 
   const check = useCallback(async () => {
     setState((s) => (s ? { ...s, checking: true, message: 'Checking…' } : s));
@@ -202,7 +190,7 @@ export function useUpdates(enabled: boolean) {
  * The update section of a menu: the running version, a check button, and the
  * download / restart step once an update is found.
  */
-export function UpdateMenuSection({ onDone }: { onDone?: () => void }) {
+export function UpdateMenuSection() {
   const shell = useDesktop();
   const { state, check, download, install } = useUpdates(!!shell);
 
@@ -229,10 +217,7 @@ export function UpdateMenuSection({ onDone }: { onDone?: () => void }) {
         <button
           className="menu-item"
           disabled={state.checking}
-          onClick={async () => {
-            await check();
-            onDone?.();
-          }}
+          onClick={() => void check()}
         >
           <RefreshCw size={13} /> {state.checking ? 'Checking…' : 'Check for updates'}
         </button>
