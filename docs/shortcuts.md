@@ -31,6 +31,7 @@ Custom bindings are saved in your browser. On macOS, `Ctrl` means `⌘`.
 | Action | Keys |
 | --- | --- |
 | Group / Ungroup | `Ctrl G` / `Ctrl Shift G` |
+| Use front shape as mask | `Ctrl Alt M` |
 | Enter group / edit path or text | `Enter` |
 | Select parent | `Shift Enter` |
 | Show / hide | `Ctrl Shift H` |

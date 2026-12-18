@@ -19,6 +19,7 @@ import {
   ungroup,
   allKeyframes,
 } from '@openrive/rive/ops';
+import { addClip, clipsOf, removeClip } from '@openrive/rive/api';
 import { artboardPos, buildScene, invert, isEmpty, objectBounds, pathsOfShape, prop, sampleAnimation, setArtboardPos } from '@openrive/rive/scene';
 import { isA } from '@openrive/rive/schema';
 import { getPrefs, usePrefs } from '@/lib/client/prefs';
@@ -203,6 +204,43 @@ function group() {
   });
   if (g) s.select([g]);
 }
+
+/**
+ * Masks with the front-most selected shape: every other selected object is
+ * clipped to it. In Rive the mask keeps painting, so it is hidden as well —
+ * exactly what "use as mask" does in other editors.
+ */
+function maskWithSelection() {
+  const s = st();
+  const { ab } = getActive();
+  if (!ab || s.selection.length < 2) return;
+  // objects earlier in the array draw on top: the front-most one is the mask
+  const ordered = ab.objects.filter((o) => s.selection.includes(o.id)).map((o) => o.id);
+  const [sourceId, ...targets] = ordered;
+  if (!sourceId || !targets.length) return;
+  s.commit((d) => {
+    const artboard = findArtboard(d, ab.id);
+    if (!artboard) return;
+    for (const target of targets) addClip(d, { artboard: ab.id, object: target, source: sourceId });
+    const source = findObj(artboard, sourceId);
+    if (source) source.props.drawableFlags = (Number(source.props.drawableFlags ?? 0) | 1) >>> 0;
+  });
+  s.select(targets);
+}
+
+function removeMaskFromSelection() {
+  const s = st();
+  const { ab } = getActive();
+  if (!ab) return;
+  s.commit((d) => {
+    for (const id of s.selection) removeClip(d, { artboard: ab.id, object: id });
+  });
+}
+
+const selectionHasMask = () => {
+  const { ab } = getActive();
+  return !!ab && st().selection.some((id) => clipsOf(ab, id).length > 0);
+};
 
 function ungroupSelection() {
   const groups = selectedObjects().filter((o) => o.type === 'Node');
@@ -450,6 +488,24 @@ export const ACTIONS: Action[] = [
 
   // Object
   { id: 'object.group', label: 'Group selection', category: 'Object', keys: ['Ctrl+G'], edits: true, run: group, enabled: hasSelection },
+  {
+    id: 'object.mask',
+    label: 'Use front shape as mask',
+    category: 'Object',
+    keys: ['Ctrl+Alt+M'],
+    edits: true,
+    run: maskWithSelection,
+    enabled: () => st().selection.length >= 2,
+  },
+  {
+    id: 'object.removeMask',
+    label: 'Remove mask',
+    category: 'Object',
+    edits: true,
+    keys: [],
+    run: removeMaskFromSelection,
+    enabled: selectionHasMask,
+  },
   { id: 'object.ungroup', label: 'Ungroup', category: 'Object', keys: ['Ctrl+Shift+G'], edits: true, run: ungroupSelection, enabled: () => selectedObjects().some((o) => o.type === 'Node') },
   { id: 'object.enter', label: 'Enter group / edit path or text', category: 'Object', keys: ['Enter'], when: 'design', run: enterSelection, enabled: () => st().selection.length === 1 },
   { id: 'object.selectParent', label: 'Select parent', category: 'Object', keys: ['Shift+Enter'], run: selectParent, enabled: hasSelection },
