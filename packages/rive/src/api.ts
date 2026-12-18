@@ -396,7 +396,8 @@ export function setDataProperty(doc: RiveDoc, p: { artboard?: string; property: 
   const found = findProperty(doc, ab, p.property);
   if (!found) throw new ApiError(`Property "${p.property}" not found`);
   if (!found.type) throw new ApiError(`Property "${found.name}" has a type OpenRive cannot edit`);
-  const updated = setPropertyValue(doc, ab, p.property, p.value);
+  const value = found.type === 'color' ? parseColor(p.value) : p.value;
+  const updated = setPropertyValue(doc, ab, p.property, value);
   if (!updated) throw new ApiError(`Property "${p.property}" not found`);
   return updated;
 }

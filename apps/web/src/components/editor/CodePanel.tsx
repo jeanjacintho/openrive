@@ -7,6 +7,7 @@ import * as themeApi from '@openrive/rive/theme';
 import { importSvg } from '@openrive/rive/svg';
 import { deepClone, newId, RiveDoc } from '@openrive/rive/document';
 import { findArtboard } from '@openrive/rive/ops';
+import { properties as dataProperties } from '@openrive/rive/databind';
 import { isA } from '@openrive/rive/schema';
 import { ensureEditorMeta } from '@openrive/rive/theme';
 import { ListRow, Tabs } from '@openrive/ui';
@@ -281,12 +282,14 @@ function useEmbedInfo() {
       .filter((c) => isA(c.type, 'StateMachineInput'))
       .map((c) => ({ name: String(c.props.name ?? ''), type: c.type === 'StateMachineBool' ? 'bool' : c.type === 'StateMachineTrigger' ? 'trigger' : 'number' }));
     const file = `${(projectName || 'animation').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'animation'}.riv`;
+    const props = doc && ab ? dataProperties(doc, ab).filter((x) => x.type).map((x) => ({ name: x.name, type: x.type! })) : [];
     return {
       file,
       artboard: String(ab?.artboard.props.name ?? 'Artboard'),
       stateMachine: sm ? String(sm.props.name ?? 'State Machine 1') : null,
       animation: ab?.animations[0] ? String(ab.animations[0].props.name ?? 'Timeline 1') : null,
       inputs,
+      properties: props,
     };
   }, [doc, projectName, activeArtboardId]);
 }
@@ -473,10 +476,15 @@ function EmbedTab() {
           Uses artboard <b className="text-t1">{info.artboard}</b>
           {info.stateMachine ? (
             <>
-              , state machine <b className="text-t1">{info.stateMachine}</b> and {info.inputs.length} input(s).
+              , state machine <b className="text-t1">{info.stateMachine}</b>, {info.properties.length} data binding propert
+              {info.properties.length === 1 ? 'y' : 'ies'}
+              {info.inputs.length ? ` and ${info.inputs.length} deprecated input(s)` : ''}.
             </>
           ) : (
-            '. Add a state machine to get input code.'
+            '. Add a state machine to get interaction code.'
+          )}
+          {info.inputs.length > 0 && (
+            <div className="mt-2">Inputs are deprecated by Rive — convert them to data binding to keep runtime code warning-free.</div>
           )}
         </div>
       </div>
