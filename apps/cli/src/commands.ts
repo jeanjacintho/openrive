@@ -1,7 +1,7 @@
 // Non-interactive commands. `openrive` with no arguments opens the TUI instead.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { authEnabled, createAccount, listAccounts, passwordProblem, updateAccount } from '@openrive/auth';
+import { authEnabled, createAccount, deleteAccount, listAccounts, passwordProblem, revokeUserSessions, updateAccount } from '@openrive/auth';
 import { importLegacyDataDir } from '@openrive/db';
 import { outline } from '@openrive/rive/api';
 import { buildBundle, bundleFileName, type BundleFile } from '@openrive/rive/bundle';
@@ -29,24 +29,27 @@ async function prompt(question: string): Promise<string> {
   if (!stdin.isTTY) throw new StoreError('Pass --password when there is no terminal to type into');
   stdin.setRawMode(true);
   stdin.resume();
-  let value = '';
+  const bytes: number[] = [];
   for await (const chunk of stdin) {
     for (const byte of chunk as Buffer) {
       if (byte === 13 || byte === 10) {
         stdin.setRawMode(false);
         stdin.pause();
         process.stdout.write('\n');
-        return value;
+        return Buffer.from(bytes).toString('utf8');
       }
       if (byte === 3) {
         stdin.setRawMode(false);
         process.exit(130);
       }
-      if (byte === 127 || byte === 8) value = value.slice(0, -1);
-      else value += String.fromCharCode(byte);
+      if (byte === 127 || byte === 8) {
+        let at = bytes.length - 1;
+        while (at > 0 && (bytes[at]! & 0xc0) === 0x80) at--;
+        bytes.splice(at);
+      } else bytes.push(byte);
     }
   }
-  return value;
+  return Buffer.from(bytes).toString('utf8');
 }
 
 export const editorUrl = (id: string) => `${env().OPENRIVE_URL.replace(/\/$/, '')}/editor/${id}`;
@@ -241,23 +244,28 @@ export async function users(args: string[], opts: Options) {
     return;
   }
   if (sub === 'role') {
-    const role = roleSchema.catch('editor').parse(opts.role ?? args[2]);
+    const parsed = roleSchema.safeParse(opts.role ?? args[2]);
+    if (!parsed.success) throw new StoreError('Usage: users role <name|id> --role admin|editor|viewer');
+    const role = parsed.data;
     const ref = args[1] ?? '';
     const user = list.find((u) => u.id === ref || u.name.toLowerCase() === ref.toLowerCase());
-    if (!user) throw new StoreError(`Usage: users role <name|id> --role admin|editor|viewer`);
+    if (!user) throw new StoreError(`User "${ref}" not found`);
     await updateAccount(user.id, { role });
     console.log(`${user.name} is now ${role}`);
     return;
   }
   if (sub === 'remove') {
     const ref = args.slice(1).join(' ');
-    const user = list.find((u) => u.id === ref || u.name.toLowerCase() === ref.toLowerCase());
+    const accounts = await listAccounts();
+    const user = accounts.find((u) => u.id === ref || u.name.toLowerCase() === ref.toLowerCase());
     if (!user) throw new StoreError(`User "${ref}" not found`);
-    const rest = list.filter((u) => u.id !== user.id);
-    const heir = rest.find((u) => u.role === 'admin');
-    if (!heir) throw new StoreError('Cannot remove the last admin');
+    const active = accounts.filter((u) => u.role === 'admin' && !u.disabled);
+    if (user.role === 'admin' && !user.disabled && active.length === 1) throw new StoreError('Cannot remove the last admin');
+    const heir = active.find((u) => u.id !== user.id) ?? accounts.find((u) => u.id !== user.id && !u.disabled);
+    if (!heir) throw new StoreError('No active account can receive the files');
     for (const p of await storage.listProjects()) if (p.ownerId === user.id) await storage.updateProject(p.id, { ownerId: heir.id });
-    await storage.saveUsers(rest);
+    await revokeUserSessions(user.id);
+    await deleteAccount(user.id);
     console.log(`Removed ${user.name}; their files now belong to ${heir.name}`);
     return;
   }
@@ -274,7 +282,7 @@ Users:    ${list.length}
 Projects: ${projects.length}`);
     return;
   }
-  if (sub === 'auth' || sub === 'status-auth') {
+  if (sub === 'auth') {
     const accounts = await listAccounts();
     console.log(`Sign-in: ${authEnabled() ? 'required' : 'off'} (OPENRIVE_AUTH=${env().OPENRIVE_AUTH})
 Accounts: ${accounts.length}, with a password: ${accounts.filter((a) => a.hasPassword).length}
@@ -286,5 +294,5 @@ ${accounts.map((a) => `  ${pad(a.name, 20)}${pad(a.role, 8)}${a.hasPassword ? 'p
     console.log(result.projects ? `Imported ${result.users} users and ${result.projects} projects.` : 'Nothing to import (no legacy data folder found).');
     return;
   }
-  throw new StoreError(`Unknown db command "${sub}". Use: db status | db import [dir]`);
+  throw new StoreError(`Unknown db command "${sub}". Use: db status | db auth | db import [dir]`);
 }

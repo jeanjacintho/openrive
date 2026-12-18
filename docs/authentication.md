@@ -68,7 +68,7 @@ If you lock yourself out, the CLI works directly against the database:
 ```bash
 openrive db auth                       # who exists, who has a password
 openrive users password Ada            # asks for a new password (no echo)
-openrive users password Ada --password 'a new password'
+openrive users password Ada --password 'a new password'   # note: --password is visible in shell history/process list
 openrive users role Ada --role admin   # promote someone
 openrive users add Sam --role editor --password 'their password' --email sam@example.com
 ```
