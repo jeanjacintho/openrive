@@ -90,23 +90,37 @@ export interface NewAccount {
 
 const COLORS = ['#7c5cff', '#2bb3ff', '#27c498', '#ffb020', '#ff5c7a', '#ff7a2b', '#b45cff', '#5ce1ff'];
 
+/** Maps PostgreSQL unique-violation errors to a friendly message. */
+function rethrowIdentity<T>(e: unknown): T {
+  let current: unknown = e;
+  while (current) {
+    if ((current as { code?: string }).code === '23505') throw new Error('That name or email is already taken');
+    current = (current as { cause?: unknown }).cause;
+  }
+  throw e;
+}
+
 export async function createAccount(input: NewAccount): Promise<Account> {
   const conn = await db();
   const rows = await conn.select({ id: schema.users.id }).from(schema.users);
-  const [row] = await conn
-    .insert(schema.users)
-    .values({
-      id: nanoid(10),
-      name: input.name.trim(),
-      email: input.email?.trim() || null,
-      color: input.color ?? COLORS[rows.length % COLORS.length]!,
-      role: input.role ?? 'editor',
-      createdAt: Date.now(),
-      position: rows.length,
-      passwordHash: input.password ? await hashPassword(input.password) : null,
-    })
-    .returning();
-  return toAccount(row!);
+  try {
+    const [row] = await conn
+      .insert(schema.users)
+      .values({
+        id: nanoid(10),
+        name: input.name.trim(),
+        email: input.email?.trim() || null,
+        color: input.color ?? COLORS[rows.length % COLORS.length]!,
+        role: input.role ?? 'editor',
+        createdAt: Date.now(),
+        position: rows.length,
+        passwordHash: input.password ? await hashPassword(input.password) : null,
+      })
+      .returning();
+    return toAccount(row!);
+  } catch (e) {
+    return rethrowIdentity(e);
+  }
 }
 
 /** Creates the first administrator. Refuses once anyone can sign in. */
@@ -124,10 +138,9 @@ export async function createFirstAdmin(input: { name: string; password: string; 
       const [row] = await tx
         .update(schema.users)
         .set({ name: input.name.trim(), email: input.email?.trim() || null, passwordHash, disabled: false, role: 'admin' })
-        .where(and(eq(schema.users.id, seeded.id), sql`${schema.users.passwordHash} is null`))
+        .where(eq(schema.users.id, seeded.id))
         .returning();
-      if (!row) throw new Error('An account already exists on this server');
-      return toAccount(row);
+      return toAccount(row!);
     }
     const all = await tx.select({ id: schema.users.id }).from(schema.users);
     const [row] = await tx
@@ -170,7 +183,12 @@ export async function updateAccount(id: string, patch: AccountPatch): Promise<Ac
     values.passwordHash = await hashPassword(patch.password);
   }
   if (!Object.keys(values).length) return getAccount(id);
-  const [row] = await conn.update(schema.users).set(values).where(eq(schema.users.id, id)).returning();
+  let row: schema.UserRow | undefined;
+  try {
+    [row] = await conn.update(schema.users).set(values).where(eq(schema.users.id, id)).returning();
+  } catch (e) {
+    return rethrowIdentity(e);
+  }
   // a new password or a disabled account ends every existing session
   if (patch.password !== undefined || patch.disabled) await revokeUserSessions(id);
   return row ? toAccount(row) : null;

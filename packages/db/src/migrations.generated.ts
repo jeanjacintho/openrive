@@ -31,8 +31,10 @@ export const migrations: EmbeddedMigration[] = [
   },
   {
     "tag": "0002_free_tattoo",
-    "hash": "00cde235a70ce365bef5f5c62b63ef844c06bb86b59fb69ead33811bc7fba096",
+    "hash": "d0e78ad155346721197f2a429d9854407d97eada811bede8a7b894e9f2176198",
     "statements": [
+      "WITH ranked AS (\n  SELECT id, name, row_number() OVER (PARTITION BY lower(name) ORDER BY created_at, id) AS rn FROM users\n)\nUPDATE users SET name = ranked.name || ' (' || users.id || ')' FROM ranked WHERE users.id = ranked.id AND ranked.rn > 1;",
+      "WITH ranked AS (\n  SELECT id, row_number() OVER (PARTITION BY lower(email) ORDER BY created_at, id) AS rn FROM users WHERE email IS NOT NULL\n)\nUPDATE users SET email = users.email || '+' || users.id FROM ranked WHERE users.id = ranked.id AND ranked.rn > 1;",
       "CREATE UNIQUE INDEX \"users_name_lower_idx\" ON \"users\" USING btree (lower(\"name\"));",
       "CREATE UNIQUE INDEX \"users_email_lower_idx\" ON \"users\" USING btree (lower(\"email\"));"
     ]

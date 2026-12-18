@@ -66,6 +66,13 @@ try {
   check(editor.role === 'editor' && editor.hasPassword, 'an administrator can create accounts with a password');
   const noPassword = await auth.createAccount({ name: 'Alan', role: 'viewer' });
   check(!noPassword.hasPassword && !(await auth.signIn('Alan', '')), 'an account without a password cannot sign in');
+  let collide = false;
+  try {
+    await auth.updateAccount(editor.id, { name: 'Ada' });
+  } catch {
+    collide = true;
+  }
+  check(collide, 'renaming to an existing name is refused');
 
   const editorSession = await auth.signIn('Grace', 'editor-password');
   check(!!editorSession, 'the editor signs in');
