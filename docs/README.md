@@ -23,6 +23,7 @@ it and working on it.
 | [Theme colors](theme-colors.md) | Color variables and switchable themes |
 | [Text & assets](text-and-assets.md) | Text objects, fonts, images and SVG import |
 | [Code panel](code-panel.md) | Automation scripts, embed snippets, and a note on Rive scripting |
+| [Preview bundles](preview-bundles.md) | Export the preview as a standalone folder that plays anywhere |
 | [Users & roles](users.md) | Local users, roles and sharing (no login) |
 
 ## Automate

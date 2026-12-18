@@ -29,6 +29,7 @@ const PAGES = {
   'docs/theme-colors.md': 'Theme-Colors',
   'docs/text-and-assets.md': 'Text-and-Assets',
   'docs/code-panel.md': 'Code-Panel',
+  'docs/preview-bundles.md': 'Preview-Bundles',
   'docs/users.md': 'Users-and-Roles',
   'docs/cli.md': 'CLI',
   'docs/mcp.md': 'MCP-Server',

@@ -6,6 +6,13 @@ The WASM runtime is copied to `apps/web/public/rive/rive.wasm` on `bun install`.
 `bun install` again) and reload. Behind a proxy, make sure `/rive/rive.wasm` is served with
 `Content-Type: application/wasm`.
 
+### A preview bundle shows nothing, or "Could not read …riv"
+
+Browsers block module imports and `fetch` on `file://` URLs, so opening `index.html` by double-clicking it cannot
+work. Serve the unzipped folder instead: `npx --yes serve .` (or `python3 -m http.server 8000`), then open the
+printed URL. A bundle exported with *Runtime from CDN* also needs internet — re-export it with the runtime included
+to play offline. See [preview bundles](preview-bundles.md).
+
 ### `bun install` fails
 
 Use Bun 1.4+ (`bun --version`). On Windows, run the terminal as a normal user in a folder you own, not in
