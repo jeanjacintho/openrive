@@ -46,6 +46,10 @@ or another tab) changes the file while it's open, a banner lets you reload or ke
 - **Arrange**: `Ctrl [` / `Ctrl ]` change draw order. In Rive, objects higher in the Layers list draw on top.
 - **Inspector**: position, size, rotation, scale, opacity, blend mode, fills and strokes (solid or gradient), corner
   radius, trim path, text styling. Colors can link to [theme colors](theme-colors.md).
+- **Masks (clipping)**: draw the mask shape on top, select it together with what it should mask, and choose
+  **Use front shape as mask** (`Ctrl Alt M`, also in the right-click menu). The masked objects are drawn only inside
+  that shape, and the mask itself is hidden. The **Mask** section of the inspector lists every mask on the selection,
+  where you can turn one off with the eye, remove it, or add another shape as an extra mask.
 - **Context menus**: right-click objects, layers, the canvas, keyframes, timelines, states and transitions.
 
 ### Animate mode (`Tab`)
