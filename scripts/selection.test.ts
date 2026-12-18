@@ -22,6 +22,7 @@ check('object click picks leaf', resolveSelectable(ab, leaf, { selection: [], dr
 check('context picks child', resolveSelectable(ab, leaf, { selection: [], drill: false, mode: 'group', context: inner }), leaf);
 check('selected sibling keeps depth', resolveSelectable(ab, leaf, { selection: [b[0].id], drill: false, mode: 'group', context: null }), inner);
 check('selected group stays selected', resolveSelectable(ab, leaf, { selection: [inner], drill: false, mode: 'group', context: null }), inner);
+check('selected sibling inside context keeps depth', resolveSelectable(ab, leaf, { selection: [b[0].id], drill: false, mode: 'group', context: outer }), inner);
 check('drill enters inner group', resolveSelectable(ab, leaf, { selection: [outer], drill: true, mode: 'group', context: null }), inner);
 check('drill at leaf stays on leaf', resolveSelectable(ab, leaf, { selection: [leaf], drill: true, mode: 'group', context: inner }), leaf);
 check('inner group is enterable', isEnterable(ab, inner), true);

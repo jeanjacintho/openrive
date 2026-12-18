@@ -61,4 +61,3 @@ export function isEnterable(ab: ArtboardDoc, id: string): boolean {
   if (!o || !isA(o.type, 'Node') || o.type === 'Shape' || o.type === 'Text') return false;
   return ab.objects.some((c) => parentIdOf(ab, c) === id);
 }
-
