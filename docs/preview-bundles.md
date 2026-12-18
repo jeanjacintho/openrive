@@ -46,7 +46,7 @@ npx --yes serve .
 | `index.html` | The preview page |
 | `index.js` | The player: `mountPreview()`, `createPlayer()`, and a `manifest` of the file's scenes |
 | `styles.css` | Styling for the preview UI |
-| `<name>.riv` | Your animation, byte for byte the same as **Export .riv** |
+| `<slug>.riv` | Your animation, byte for byte the same as **Export .riv** (the project name is lowercased and hyphenated) |
 | `runtime/` | The Rive runtime (offline bundles only) |
 | `README.md`, `package.json` | How to run it, and a name for it |
 
