@@ -24,7 +24,7 @@ addKeyframes(doc, {
     { frame: 30, value: 100, ease: 'linear' },
   ],
 });
-const anim = ab.animations[0]!;
+const anim = ab.animations.find((a) => a.props.name === 'Move')!;
 const ids = allKeyframes(anim).map((k) => k.kf.id);
 if (ids.length !== 2) throw new Error(`expected 2 keys, got ${ids.length}`);
 const clip = copyKeyframes(ab, anim, ids);
