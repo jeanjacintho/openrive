@@ -28,6 +28,16 @@ interface Control {
 
 const STORAGE_KEY = 'openrive:desktop-control';
 
+function loadStoredControl(): Control | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const stored = sessionStorage.getItem(STORAGE_KEY);
+    return stored ? (JSON.parse(stored) as Control) : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Reads the control server details the desktop shell passes in the first URL. */
 function readControl(): Control | null {
   if (typeof window === 'undefined') return null;
@@ -35,12 +45,7 @@ function readControl(): Control | null {
   if (params.get('desktop') === '1') {
     return { port: params.get('controlPort') ?? '', token: params.get('controlToken') ?? '' };
   }
-  try {
-    const stored = sessionStorage.getItem(STORAGE_KEY);
-    return stored ? (JSON.parse(stored) as Control) : null;
-  } catch {
-    return null;
-  }
+  return loadStoredControl();
 }
 
 /** False while rendering on the server, true once hydrated — no markup mismatch. */
@@ -54,13 +59,7 @@ const useHydrated = () =>
 
 /** Opens a link in the system browser when running in the desktop app. */
 export function openExternal(url: string) {
-  let control: Control | null = null;
-  try {
-    const stored = sessionStorage.getItem(STORAGE_KEY);
-    control = stored ? (JSON.parse(stored) as Control) : null;
-  } catch {
-    control = null;
-  }
+  const control = loadStoredControl();
   if (control?.port) {
     void fetch(`http://127.0.0.1:${control.port}/open?token=${encodeURIComponent(control.token)}&url=${encodeURIComponent(url)}`).catch(() => {});
     return;
@@ -92,6 +91,17 @@ export function DesktopChrome() {
       for (const key of ['desktop', 'controlPort', 'controlToken']) clean.searchParams.delete(key);
       window.history.replaceState(null, '', clean.toString());
     }
+    const refreshState = () => {
+      void fetch(`http://127.0.0.1:${control.port}/state?token=${encodeURIComponent(control.token)}`)
+        .then((res) => res.json())
+        .then((data: { maximized?: boolean }) => {
+          if (typeof data.maximized === 'boolean') setMaximized(data.maximized);
+        })
+        .catch(() => {});
+    };
+    refreshState();
+    window.addEventListener('resize', refreshState);
+    return () => window.removeEventListener('resize', refreshState);
   }, [control]);
 
   const send = useCallback(

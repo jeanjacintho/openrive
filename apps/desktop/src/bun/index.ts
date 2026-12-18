@@ -110,8 +110,8 @@ const window = new BrowserWindow({
   title: 'OpenRive',
   url: ready ? appUrl : 'views://mainview/index.html',
   frame: { width: 1440, height: 900, x: 60, y: 60 },
-  // no native chrome: the app draws the title bar and window buttons
-  titleBarStyle: 'hidden',
+  // no native chrome when the app is loaded: it draws its own title bar; the fallback page keeps native controls
+  titleBarStyle: ready ? 'hidden' : 'default',
 });
 
 const shutdown = () => {
