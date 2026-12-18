@@ -386,6 +386,7 @@ export function pasteKeyframes(
   const offset = Math.round(atFrame - clip.baseFrame);
   const created: string[] = [];
   let skipped = 0;
+  const duration = Math.max(0, prop(anim, 'duration'));
 
   for (const entry of clip.entries) {
     const targetId = retarget ?? entry.objectId;
@@ -395,8 +396,12 @@ export function pasteKeyframes(
       skipped++;
       continue;
     }
-    const duration = Math.max(0, prop(anim, 'duration'));
-    const frame = Math.min(duration, Math.max(0, entry.frame + offset));
+    const rawFrame = entry.frame + offset;
+    if (rawFrame > duration) {
+      skipped++;
+      continue;
+    }
+    const frame = Math.max(0, rawFrame);
     anim.children ??= [];
     let ko = anim.children.find((k) => k.type === 'KeyedObject' && k.props.objectId === targetId);
     if (!ko) {

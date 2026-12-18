@@ -43,8 +43,9 @@ if (!pasted.some((k) => typeof k.kf.props.interpolatorId === 'string')) throw ne
 // keys that do not fit the target are skipped and counted
 const incompatible = { ...clip, entries: clip.entries.map((e) => ({ ...e, propertyKey: 999999 })) };
 const clamped = pasteKeyframes(ab, anim, clip, 9999, targetId);
-const clampedFrames = allKeyframes(anim).filter((k) => result.keyframes.includes(k.kf.id) || clamped.keyframes.includes(k.kf.id)).map((k) => Number(k.kf.props.frame));
-if (!clampedFrames.includes(Number(anim.props.duration))) throw new Error(`paste past the end was not clamped: ${clampedFrames.join(',')}`);
+if (clamped.skipped !== 2 || clamped.keyframes.length !== 0) throw new Error(`paste past the end should be skipped: ${JSON.stringify(clamped)}`);
+const duration = Number(anim.props.duration);
+if (allKeyframes(anim).some((k) => Number(k.kf.props.frame) > duration)) throw new Error('a keyframe ended up past the animation duration');
 const skipped = pasteKeyframes(ab, anim, incompatible, 200, targetId);
 if (skipped.skipped !== 2 || skipped.keyframes.length !== 0) throw new Error(`expected skipped keys, got ${JSON.stringify(skipped)}`);
 
