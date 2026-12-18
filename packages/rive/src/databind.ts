@@ -96,7 +96,8 @@ export interface PropertyDoc {
   /** the ViewModelInstance value holding the default, when the model has an instance */
   value?: CoreObj;
   name: string;
-  type: PropertyType;
+  /** undefined for a property type OpenRive cannot edit (enum, list, asset…) */
+  type?: PropertyType;
   /** index inside its view model */
   index: number;
   /** index of the view model in the file */
@@ -134,8 +135,8 @@ export function viewModels(doc: RiveDoc): ViewModelDoc[] {
       if (model && type) {
         model.properties.push({ obj: o, name: String(o.props.name ?? ''), type, index: model.properties.length, viewModelIndex: model.index });
       } else if (model) {
-        // a property type OpenRive cannot edit still occupies an index
-        model.properties.push({ obj: o, name: String(o.props.name ?? ''), type: 'string', index: model.properties.length, viewModelIndex: model.index });
+        // a property type OpenRive cannot edit still occupies an index, but stays opaque
+        model.properties.push({ obj: o, name: String(o.props.name ?? ''), index: model.properties.length, viewModelIndex: model.index });
       }
     } else if (o.type === 'ViewModelInstance') {
       instance = { obj: o, index: instances.length, values: [] };
@@ -263,7 +264,7 @@ export function addProperty(
 /** Sets the value a property starts with. */
 export function setPropertyValue(doc: RiveDoc, ab: ArtboardDoc, ref: string, value: PropertyValue) {
   const p = findProperty(doc, ab, ref);
-  if (!p?.value) return undefined;
+  if (!p?.type || !p.value) return undefined;
   const v = coerce(p.type, value);
   if (v === undefined) delete p.value.props.propertyValue;
   else p.value.props.propertyValue = v;
@@ -326,10 +327,18 @@ export function removeProperty(doc: RiveDoc, ab: ArtboardDoc, ref: string) {
   // remember what every bind pointed at before the indices move
   const before = dataBinds(doc).map((b) => ({ ...b, path: decodePath(b.bind.props.sourcePathIds) }));
 
-  doc.top = doc.top.filter((o) => o !== p.obj && o !== p.value);
-  for (const later of vm.properties) {
-    if (later.index > p.index && later.value) later.value.props.viewModelPropertyId = later.index - 1;
+  const doomed = new Set<CoreObj>([p.obj]);
+  for (let i = 0; i < doc.top.length; i++) {
+    const inst = doc.top[i]!;
+    if (inst.type !== 'ViewModelInstance' || Number(inst.props.viewModelId ?? 0) !== vm.index) continue;
+    for (let j = i + 1; j < doc.top.length && isA(doc.top[j]!.type, 'ViewModelInstanceValue'); j++) {
+      const v = doc.top[j]!;
+      const propIndex = Number(v.props.viewModelPropertyId ?? 0);
+      if (propIndex === p.index) doomed.add(v);
+      else if (propIndex > p.index) v.props.viewModelPropertyId = propIndex - 1;
+    }
   }
+  doc.top = doc.top.filter((o) => !doomed.has(o));
 
   for (const { bind, owner, path } of before) {
     if (path.length !== 2 || path[0] !== vm.index) continue;
@@ -372,6 +381,7 @@ function dropBindingGroup(doc: RiveDoc, owner: CoreObj, bind: CoreObj) {
  *   TransitionPropertyViewModelComparator + TransitionValue<T>Comparator
  */
 export function propertyCondition(p: PropertyDoc, op: ConditionOp = '==', value?: PropertyValue): CoreObj {
+  if (!p.type) throw new Error(`Property "${p.name}" has a type OpenRive cannot edit`);
   const info = TYPES[p.type];
   // a trigger fires: compare "changed" rather than a value
   const opValue = p.type === 'trigger' ? CONDITION_OPS['!='] : CONDITION_OPS[op];
@@ -394,6 +404,7 @@ export function propertyCondition(p: PropertyDoc, op: ConditionOp = '==', value?
  *   ListenerViewModelChange
  */
 export function propertyListenerAction(p: PropertyDoc, value?: PropertyValue): CoreObj[] {
+  if (!p.type) throw new Error(`Property "${p.name}" has a type OpenRive cannot edit`);
   const info = TYPES[p.type];
   const v = p.type === 'boolean' ? value !== false : coerce(p.type, value);
   return [
@@ -460,7 +471,11 @@ export function convertInputsToProperties(doc: RiveDoc, ab: ArtboardDoc, stateMa
       const type = INPUT_TYPES[input.type]!;
       const name = String(input.props.name ?? 'Property');
       const existing = findProperty(doc, ab, name);
-      const p = existing?.type === type ? existing : addProperty(doc, ab, { name, type, value: input.props.value as PropertyValue | undefined });
+      if (existing && existing.type !== type) {
+        result.kept.push({ name, reason: 'a property with this name already exists with a different type' });
+        continue;
+      }
+      const p = existing ?? addProperty(doc, ab, { name, type, value: input.props.value as PropertyValue | undefined });
       byInput.set(input.id, p);
       if (!existing) result.properties.push(name);
     }

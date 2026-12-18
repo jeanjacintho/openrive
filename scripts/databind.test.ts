@@ -25,14 +25,18 @@ import { getTemplate } from '@openrive/rive/templates';
 const same = (a: Uint8Array, b: Uint8Array) => Buffer.from(a).equals(Buffer.from(b));
 const roundTrip = (label: string, bytes: Uint8Array) => {
   const back = exportRiv(importRiv(bytes));
-  console.log(`${label}: ${bytes.length} bytes ${same(bytes, back) ? 'IDENTICAL' : 'DIFF'}`);
+  const ok = same(bytes, back);
+  console.log(`${label}: ${bytes.length} bytes ${ok ? 'IDENTICAL' : 'DIFF'}`);
+  if (!ok) throw new Error(`${label} did not round-trip`);
   return back;
 };
 
 // --- varuint paths ---------------------------------------------------------
 const paths = [[0, 0], [1, 5], [0, 200], [3, 1000]];
 console.log('paths:', paths.map((p) => `${p.join('.')}→${[...encodePath(p)].join(',')}→${decodePath(encodePath(p)).join('.')}`).join('  '));
-console.log('paths round-trip:', paths.every((p) => decodePath(encodePath(p)).join() === p.join()) ? 'ok' : 'BROKEN');
+const pathsOk = paths.every((p) => decodePath(encodePath(p)).join() === p.join());
+console.log('paths round-trip:', pathsOk ? 'ok' : 'BROKEN');
+if (!pathsOk) throw new Error('varuint path round-trip failed');
 
 // --- authoring from scratch ------------------------------------------------
 const doc = newDoc('Button');
@@ -98,6 +102,7 @@ const pressGone = !findProperty(doc, ab, 'press');
 const reindexed = after.every((p, i) => p.index === i && Number(p.value?.props.viewModelPropertyId ?? i) === i);
 const firedDropped = (fired.children ?? []).length === 0;
 console.log(`removed "press": gone=${pressGone} reindexed=${reindexed} its condition dropped=${firedDropped}`);
+if (!pressGone || !reindexed || !firedDropped) throw new Error('removeProperty left stale references');
 console.log('remaining:', after.map((p) => `${p.name}@${p.index}`).join(' '));
 roundTrip('after edits', exportRiv(doc));
 
@@ -116,6 +121,8 @@ for (const id of ['interactive-button', 'toggle-switch', 'favorite-star']) {
       ` | inputs before ${usesInputs(importRiv(beforeBytes).artboards[0]!)} after ${usesInputs(back.artboards[0]!)}` +
       ` | ${same(bytes, exportRiv(back)) ? 'IDENTICAL' : 'DIFF'} round-trip`,
   );
+  if (!same(bytes, exportRiv(back))) throw new Error(`${id}: converted file did not round-trip`);
+  if (!result.kept.length && usesInputs(back.artboards[0]!)) throw new Error(`${id}: inputs still present after conversion`);
   if (id === 'interactive-button') writeFileSync('scripts/databind-converted.riv', bytes);
 }
 

@@ -393,6 +393,9 @@ export function addDataProperty(
 
 export function setDataProperty(doc: RiveDoc, p: { artboard?: string; property: string; value: PropertyValue }) {
   const ab = getArtboard(doc, p.artboard);
+  const found = findProperty(doc, ab, p.property);
+  if (!found) throw new ApiError(`Property "${p.property}" not found`);
+  if (!found.type) throw new ApiError(`Property "${found.name}" has a type OpenRive cannot edit`);
   const updated = setPropertyValue(doc, ab, p.property, p.value);
   if (!updated) throw new ApiError(`Property "${p.property}" not found`);
   return updated;
@@ -490,7 +493,7 @@ export function addTransition(
   const conditions = (t.conditions ?? []).map((c) => {
     const name = c.property ?? c.input;
     if (!name) throw new ApiError('A condition needs a property (or a state machine input) to read');
-    // data binding first; an "input" that is really a property still works
+    // a property ref reads data binding; an input ref falls back to a same-named property
     const input = c.property ? undefined : inputs.find((i) => i.id === name || i.props.name === name);
     if (!input) {
       const p = findProperty(doc, ab, name);
@@ -541,7 +544,7 @@ export function addListener(
       return [obj('ListenerAlignTarget', { targetId: t.id, ...(a.preserveOffset ? { preserveOffset: true } : {}) })];
     }
     const name = 'property' in a ? a.property : a.input;
-    // data binding first; an "input" that is really a property still works
+    // a property ref sets data binding; an input ref falls back to a same-named property
     const input = 'property' in a ? undefined : inputs.find((i) => i.id === name || i.props.name === name);
     if (!input) {
       const p = findProperty(doc, ab, name);
