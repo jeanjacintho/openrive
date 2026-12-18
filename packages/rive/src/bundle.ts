@@ -5,9 +5,6 @@ import { ArtboardDoc, RiveDoc } from './document';
 import { prop } from './scene';
 import { isA } from './schema';
 
-/** Runtime version used for the CDN flavour when the caller does not know one. */
-export const DEFAULT_RUNTIME_VERSION = '2.42.2';
-
 export interface BundleFile {
   /** path inside the zip, always with forward slashes */
   name: string;
@@ -50,7 +47,7 @@ export interface BundleOptions {
   /** runtime files placed under runtime/ — canvas_advanced.mjs, rive.wasm, … */
   runtimeFiles?: BundleFile[];
   /** version of the Rive runtime, used by the CDN import and the README */
-  runtimeVersion?: string;
+  runtimeVersion: string;
   /** timestamp stored in the zip entries */
   modified?: Date;
 }
@@ -99,7 +96,7 @@ function artboardManifest(ab: ArtboardDoc): BundleManifest['artboards'][number] 
 /** What the generated player needs to know about the file. */
 export function bundleManifest(opts: BundleOptions): BundleManifest {
   const runtime = opts.runtime ?? 'offline';
-  const version = opts.runtimeVersion ?? DEFAULT_RUNTIME_VERSION;
+  const version = opts.runtimeVersion;
   return {
     name: opts.name,
     file: `${slug(opts.name)}.riv`,
@@ -891,7 +888,12 @@ export function bundleFiles(opts: BundleOptions): BundleFile[] {
     { name: manifest.file, data: opts.riv },
   ];
   if (manifest.runtime === 'offline') {
-    for (const f of opts.runtimeFiles ?? []) files.push({ name: `runtime/${f.name.split('/').pop()}`, data: f.data });
+    const provided = opts.runtimeFiles ?? [];
+    const present = new Set(provided.map((f) => f.name.split('/').pop()));
+    if (!present.has('canvas_advanced.mjs') || !present.has('rive.wasm')) {
+      throw new Error('Offline preview bundles need runtimeFiles with canvas_advanced.mjs and rive.wasm; use runtime "cdn" to load the runtime from unpkg instead.');
+    }
+    for (const f of provided) files.push({ name: `runtime/${f.name.split('/').pop()}`, data: f.data });
   }
   return files;
 }

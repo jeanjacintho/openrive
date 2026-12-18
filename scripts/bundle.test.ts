@@ -13,7 +13,7 @@ const runtimeFiles = [
   { name: 'rive.wasm', data: new Uint8Array(readFileSync('apps/web/public/rive/rive.wasm')) },
 ];
 
-const manifest = bundleManifest({ name: 'My Button!', riv, doc });
+const manifest = bundleManifest({ name: 'My Button!', riv, doc, runtimeVersion: '2.42.2' });
 console.log(`slug ${slug('My Button!')} -> file ${manifest.file}, zip ${bundleFileName('My Button!')}`);
 console.log(
   `manifest: ${manifest.artboards
@@ -86,12 +86,27 @@ for (const runtime of ['offline', 'cdn'] as const) {
   const js = new TextDecoder().decode(entries.find((e) => e.name === 'index.js')!.data);
   const html = new TextDecoder().decode(entries.find((e) => e.name === 'index.html')!.data);
   const base = runtime === 'cdn' ? 'https://unpkg.com/@rive-app/canvas-advanced@2.42.2/' : './runtime/';
+  const baseOk = js.includes(`"runtimeBase": "${base}"`);
+  const htmlOk = html.includes("from './index.js'");
+  const mountOk = js.includes('export async function mountPreview');
   console.log(
     `${runtime}: ${Math.round(zip.length / 1024)} KB, ${entries.length} entries ${same ? 'as listed' : `MISMATCH ${names.join(',')}`}` +
       `, crc ${crcOk ? 'ok' : 'BAD'}, .riv ${rivBack ? 'identical' : 'DIFF'} and ${rivRoundTrips ? 'round-trips' : 'DOES NOT ROUND-TRIP'}` +
-      `, runtimeBase ${js.includes(`"runtimeBase": "${base}"`) ? 'ok' : 'WRONG'}` +
-      `, index.html imports index.js: ${html.includes("from './index.js'")}` +
-      `, mountPreview exported: ${js.includes('export async function mountPreview')}`,
+      `, runtimeBase ${baseOk ? 'ok' : 'WRONG'}` +
+      `, index.html imports index.js: ${htmlOk}` +
+      `, mountPreview exported: ${mountOk}`,
   );
+  if (!same || !crcOk || !rivBack || !rivRoundTrips || !baseOk || !htmlOk || !mountOk) throw new Error(`${runtime} bundle verification failed`);
   if (runtime === 'offline') writeFileSync('scripts/bundle-test-out.zip', zip);
 }
+
+if (crc32(new TextEncoder().encode('123456789')) !== 0xcbf43926) throw new Error('crc32 known-vector mismatch');
+let offlineWithoutRuntimeFailed = false;
+try {
+  buildBundle({ name: 'No runtime', riv, doc, runtime: 'offline', runtimeVersion: '2.42.2' });
+} catch {
+  offlineWithoutRuntimeFailed = true;
+}
+if (!offlineWithoutRuntimeFailed) throw new Error('offline bundle should reject missing runtime files');
+const installedModule = new Uint8Array(readFileSync('node_modules/@rive-app/canvas-advanced/canvas_advanced.mjs'));
+if (!Buffer.from(installedModule).equals(Buffer.from(runtimeFiles[0].data))) throw new Error('committed canvas_advanced.mjs differs from the installed package');
