@@ -26,21 +26,24 @@ __riveEditor.getState().selection
 ## Project layout
 
 ```
-apps/web/                 Next.js app: pages, REST API, editor UI, store and browser helpers
-  src/app/                pages (files, users, editor, preview) + REST API (app/api)
-  src/components/         shared UI (header, template gallery, player, toaster)
-  src/components/editor/  editor panels, stage, actions registry, menus, dialogs
-  src/lib/                store, browser helpers, engine/runtime, proxy
+apps/web/                 editor UI + REST API
 apps/cli/                 CLI (OpenTUI), MCP server, shared project store
-apps/desktop/             Electrobun desktop app and server bundle script
-packages/rive/            format + editing core (DOM-free)
-packages/db/              Drizzle schema, migrations, queries and legacy import
-packages/shared/          zod schemas, types, env and serialization helpers
+apps/desktop/             Electrobun desktop app
+packages/rive/            .riv format and editing core (DOM-free)
+packages/db/              Drizzle schema, migrations and queries
+packages/shared/          zod schemas and shared types
 packages/ui/              shared React components
-scripts/                  tests and generators
-docs/                     user & operator documentation
-contribution/             these guides
-.claude/                  agents and skills for AI-assisted contributions
+docs/                     user and operator documentation
+contribution/             contributor guides
+```
+
+The web app's source is organized under `apps/web/src/`:
+
+```
+apps/web/src/app/         pages and REST API route handlers
+apps/web/src/components/  shared UI and editor panels
+apps/web/src/lib/         browser helpers, state and rendering
+apps/cli/src/index.ts     CLI launcher
 ```
 
 See [docs/architecture.md](../docs/architecture.md) for the data flow.
