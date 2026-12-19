@@ -37,16 +37,12 @@ try {
 
   delete process.env.OPENRIVE_TRUSTED_ORIGINS;
   check(
-    (await status(
-      requireSameOrigin(
-        request('http://openrive:3000/api/mcp/keys', {
-          origin: 'https://openrive.example.com',
-          host: 'openrive.example.com',
-          'x-forwarded-proto': 'https',
-        }),
-      ),
-    )) === 200,
-    'forwarded HTTPS metadata must provide a local fallback origin',
+    (await status(requireSameOrigin(request('http://127.0.0.1:3000/api/mcp/keys', { origin: 'http://127.0.0.1:3000' })))) === 200,
+    'the request origin works by default without configuration',
+  );
+  check(
+    (await status(requireSameOrigin(request('http://localhost:3000/api/mcp/keys', { origin: 'http://127.0.0.1:3000' })))) === 403,
+    'a mismatched default origin is rejected',
   );
   check(
     (await status(requireSameOrigin(request('https://openrive.example.com/api/mcp/keys', { 'sec-fetch-site': 'cross-site' })))) === 403,
