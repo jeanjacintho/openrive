@@ -13,7 +13,7 @@ or in `docker-compose.yml`.
 | `OPENRIVE_DB_SSL` | `false` | `true` forces TLS (also enabled by `?sslmode=require` in the URL). Certificates are not verified, which suits managed databases with private CAs. |
 | `OPENRIVE_DB_POOL` | `10` | Maximum database connections (server mode) |
 | `OPENRIVE_DB_WAIT_SECONDS` | `60` | How long to wait for a PostgreSQL server that is still starting before giving up |
-| `OPENRIVE_REDIS_URL` | – | Optional Redis URL for distributed rate limits, locks and ephemeral coordination. The Compose stack uses `redis://redis:6379`. |
+| `OPENRIVE_REDIS_URL` | – | Optional Redis URL for distributed rate limits, locks and ephemeral coordination. The cloud Compose stack uses `redis://openrive-redis:6379`. |
 
 `OPENRIVE_EDITION` is `local`, `self_hosted`, or `cloud`. If omitted, OpenRive infers `local` without `DATABASE_URL` and
 `self_hosted` with it. Cloud is strict: it requires PostgreSQL, Redis, Better Auth, an HTTPS public URL in production,
@@ -40,7 +40,7 @@ MinIO and `false` for AWS S3 or R2:
 | `OPENRIVE_TRUSTED_ORIGINS` | `OPENRIVE_URL` | Comma-separated browser origins trusted by Better Auth. |
 | `OPENRIVE_SESSION_DAYS` | `30` | How long a sign-in lasts |
 | `OPENRIVE_AUTH_SECRET` | generated | Optional 32+ character secret. If omitted, a durable secret is generated in the database. |
-| `OPENRIVE_SIGNUP` | `first` | `open`, `first`, or `off`; use `first` or `off` on public deployments. |
+| `OPENRIVE_SIGNUP` | `first` (`open` in cloud Compose) | `open`, `first`, or `off`; cloud Compose defaults to `open`, so set `first` or `off` on public deployments to restrict sign-ups. |
 | `OPENRIVE_ACCESS_TOKEN` | – | When set, every request needs HTTP Basic auth with this password (any user name). `/api/health` stays open. Can be combined with accounts. |
 
 ## Server
@@ -63,6 +63,10 @@ MinIO and `false` for AWS S3 or R2:
 The regular `docker-compose.yml` is self-hosted. The private cloud stack is `docker-compose.cloud.yml`; it adds
 persistent MinIO object storage while keeping Redis memory-only. It requires `OPENRIVE_URL`, `OPENRIVE_AUTH_SECRET`,
 `POSTGRES_PASSWORD`, `MINIO_ROOT_USER`, and `MINIO_ROOT_PASSWORD`.
+The cloud stack defaults `OPENRIVE_SIGNUP` to `open` so users can create accounts; the first account is still the
+administrator. Set it to `first` or `off` when the deployment should restrict account creation. The bundled
+`minio`/`minio-init` services are unused when `OPENRIVE_STORAGE_ENDPOINT` points at external S3/R2 storage; they are
+still started by the stack.
 
 ## CLI, MCP and the desktop app
 
