@@ -6,7 +6,6 @@ export const EDITOR_LAYOUT_DEFAULTS = {
   leftSidebarWidth: 240,
   rightInspectorWidth: 272,
   leftSidebarCollapsed: false,
-  compact: false,
   rightInspectorCollapsed: false,
 };
 
@@ -77,6 +76,7 @@ export interface EditorLayoutState {
 
 export const useEditorLayout = create<EditorLayoutState>((set, get) => ({
   ...EDITOR_LAYOUT_DEFAULTS,
+  compact: false,
   leftDrawerOpen: false,
   rightDrawerOpen: false,
   loaded: false,

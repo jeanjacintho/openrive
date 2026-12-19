@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { EDITOR_LAYOUT_LIMITS, useEditorLayout } from './editorLayout';
 
 export type EditorLayoutMode = 'wide' | 'compact';
