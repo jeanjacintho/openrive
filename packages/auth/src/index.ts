@@ -49,9 +49,15 @@ let redisInstance: Promise<RedisInfrastructure | undefined> | null = null;
 /** The optional distributed store is shared by Better Auth and health checks. */
 function redisStorage(): Promise<RedisInfrastructure | undefined> {
   const configuredUrl = env().OPENRIVE_REDIS_URL;
-  return (redisInstance ??= configuredUrl
+  if (redisInstance) return redisInstance;
+  const created = configuredUrl
     ? createRedisInfrastructure({ url: configuredUrl, namespace: 'auth' })
-    : Promise.resolve(undefined));
+    : Promise.resolve(undefined);
+  redisInstance = created.catch((e) => {
+    redisInstance = null;
+    throw e;
+  });
+  return redisInstance;
 }
 
 /** Verifies the configured Redis dependency without exposing its connection details. */
@@ -131,9 +137,6 @@ async function build() {
       expiresIn: settings.OPENRIVE_SESSION_DAYS * 24 * 60 * 60,
       updateAge: 24 * 60 * 60,
       freshAge: 60 * 60,
-      // Keep the database as the source of truth for account/session
-      // administration while Redis accelerates and distributes rate limits.
-      storeSessionInDatabase: true,
     },
     rateLimit: {
       enabled: settings.NODE_ENV === 'production',
