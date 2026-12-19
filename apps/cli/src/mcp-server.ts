@@ -21,7 +21,7 @@ import { addTheme, applyTheme, setSwatchColor } from '@openrive/rive/theme';
 import { loadRootEnv } from '@openrive/shared/env';
 import { createProject, deleteProject, edit, EXAMPLES, importFile, importBytes, loadDoc, loadFont, resolveProject, storage, TEMPLATES } from './project-store';
 
-loadRootEnv(path.resolve(import.meta.dir, '../../..'));
+loadRootEnv(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..'));
 
 export interface McpServerOptions {
   /** User that owns newly created/imported projects for authenticated HTTP sessions. */
@@ -52,7 +52,7 @@ const server = new McpServer(
       'Use data binding properties (add_property), not state machine inputs: Rive deprecated inputs, and runtimes read and write properties without deprecation warnings.',
       'Files that still have inputs can be migrated in one step with convert_inputs_to_data_binding.',
       'Theme colors: define_theme_color once, use_theme_color on shapes/text; add_theme + switch_theme recolors everything.',
-      'The user can open http://localhost:3000/editor/<id> to see results; edits appear live in an open editor.',
+      `The user can open ${(options.editorUrlBase ?? env().OPENRIVE_URL).replace(/\/$/, '')}/editor/<id> to see results; edits appear live in an open editor.`,
     ].join('\n'),
   },
 );
@@ -76,10 +76,15 @@ const color = z.string().describe('CSS color, e.g. #ff5c7a or #00000080');
 const url = (id: string) => `${(options.editorUrlBase ?? env().OPENRIVE_URL).replace(/\/$/, '')}/editor/${id}`;
 
 async function authorized(ref: string, operation: 'read' | 'edit' | 'manage') {
-  const meta = await resolveProject(ref);
+  const visible = (await storage.listProjects()).filter((project) => options.canSeeProject?.(project) ?? true);
+  const byId = visible.find((project) => project.id === ref);
+  const byName = visible.filter((project) => project.name.toLowerCase() === ref.toLowerCase());
+  const meta = byId ?? (byName.length === 1 ? byName[0] : undefined);
+  if (!meta) throw new Error(`Project "${ref}" not found`);
+  if (byName.length > 1 && !byId) throw new Error(`Several projects are named "${ref}". Use the id`);
   const allowed =
     operation === 'read'
-      ? options.canSeeProject?.(meta) ?? true
+      ? true
       : operation === 'edit'
         ? options.canEditProject?.(meta) ?? true
         : options.canManageProject?.(meta) ?? true;

@@ -2,13 +2,14 @@ import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/
 import { canCreateProjects, canEditProject, canManageProject, canSeeProject } from '@openrive/auth';
 import { createMcpServer } from '@openrive/cli/mcp-server';
 import { env } from '@openrive/shared/env';
-import { requireUser } from '@/lib/server/auth';
+import { requireMcpUser } from '@/lib/server/auth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 type Session = {
   userId: string;
+  role: string;
   createdAt: number;
   lastUsedAt: number;
   transport: WebStandardStreamableHTTPServerTransport;
@@ -37,14 +38,14 @@ function reapSessions(now = Date.now()) {
   }
 }
 
-async function userForRequest() {
-  const guard = await requireUser();
+async function userForRequest(request: Request) {
+  const guard = await requireMcpUser(request.headers);
   return guard.error ? { response: guard.error } : { user: guard.user };
 }
 
 async function handle(request: Request): Promise<Response> {
   reapSessions();
-  const guard = await userForRequest();
+  const guard = await userForRequest(request);
   if (guard.response) return guard.response;
   const user = guard.user;
   const sessionId = request.headers.get('mcp-session-id');
@@ -52,6 +53,11 @@ async function handle(request: Request): Promise<Response> {
 
   if (sessionId && !session) return Response.json({ error: 'MCP session not found' }, { status: 404 });
   if (session && session.userId !== user.id) return Response.json({ error: 'MCP session belongs to another user' }, { status: 403 });
+  if (session && session.role !== user.role) {
+    void session.transport.close();
+    sessions.delete(sessionId!);
+    return Response.json({ error: 'MCP session authorization changed; reinitialize' }, { status: 403 });
+  }
 
   if (!session) {
     if (request.method !== 'POST') return Response.json({ error: 'Start an MCP session with POST initialize' }, { status: 400 });
@@ -61,7 +67,7 @@ async function handle(request: Request): Promise<Response> {
       enableJsonResponse: true,
       onsessioninitialized: (id) => {
         sessionKey = id;
-        sessions.set(id, { userId: user.id, createdAt: Date.now(), lastUsedAt: Date.now(), transport });
+        sessions.set(id, { userId: user.id, role: user.role, createdAt: Date.now(), lastUsedAt: Date.now(), transport });
       },
     });
     transport.onclose = () => {
@@ -77,7 +83,7 @@ async function handle(request: Request): Promise<Response> {
       editorUrlBase: env().OPENRIVE_URL,
     });
     await server.connect(transport);
-    session = { userId: user.id, createdAt: Date.now(), lastUsedAt: Date.now(), transport };
+    session = { userId: user.id, role: user.role, createdAt: Date.now(), lastUsedAt: Date.now(), transport };
   }
 
   session.lastUsedAt = Date.now();

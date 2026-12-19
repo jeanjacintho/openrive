@@ -12,7 +12,6 @@ export const notFound = () => fail('Not found', 404);
  * MCP calls are exempt because they do not carry the browser session cookie.
  */
 export function requireSameOrigin(request: Request): Response | null {
-  if (request.headers.get('authorization')?.startsWith('Bearer ')) return null;
   const origin = request.headers.get('origin');
   if (origin) {
     try {
