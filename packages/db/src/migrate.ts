@@ -45,7 +45,13 @@ async function baselineExistingSchema(db: Runner, applied: Set<string>) {
   // their schema already represents, then let normal migrations continue.
   if (has('projects') && has('settings') && has('users')) baseline.add('0000_plain_komodo');
   if (has('sessions') && has('users', 'email') && has('users', 'password_hash')) baseline.add('0001_odd_felicia_hardy');
-  if (has('accounts') && has('verifications') && has('sessions', 'token') && has('users', 'email_verified')) baseline.add('0002_better_auth');
+  if (has('accounts') && has('verifications') && has('sessions', 'token') && has('users', 'email_verified')) {
+    // A schema that has reached Better Auth necessarily includes the prior
+    // migrations, even though the password_hash column was removed by 0002.
+    baseline.add('0000_plain_komodo');
+    baseline.add('0001_odd_felicia_hardy');
+    baseline.add('0002_better_auth');
+  }
   if (has('rate_limit')) baseline.add('0003_cute_starbolt');
 
   for (const migration of migrations) {
@@ -67,7 +73,9 @@ export async function applyMigrations(db: Runner): Promise<string[]> {
   const applied = new Set<string>();
   const migrationRows = (await db.execute(sql`SELECT hash FROM "drizzle"."__drizzle_migrations"`)) as { rows?: { hash: string }[] } | { hash: string }[];
   for (const row of (Array.isArray(migrationRows) ? migrationRows : (migrationRows.rows ?? []))) applied.add(row.hash);
-  if (applied.size === 0) await baselineExistingSchema(db, applied);
+  // Run this even when the journal is non-empty: a previous interrupted or
+  // manually initialized deployment can leave partial bookkeeping behind.
+  await baselineExistingSchema(db, applied);
 
   const ran: string[] = [];
   for (const migration of migrations) {
