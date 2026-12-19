@@ -115,10 +115,6 @@ services:
     depends_on:
       minio:
         condition: service_healthy
-    networks:
-      default:
-        aliases:
-          - openrive-minio-init
 
 volumes:
   openrive-data:
