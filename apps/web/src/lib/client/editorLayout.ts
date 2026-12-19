@@ -6,6 +6,7 @@ export const EDITOR_LAYOUT_DEFAULTS = {
   leftSidebarWidth: 240,
   rightInspectorWidth: 272,
   leftSidebarCollapsed: false,
+  compact: false,
   rightInspectorCollapsed: false,
 };
 
@@ -55,6 +56,7 @@ export interface EditorLayoutState {
   leftSidebarWidth: number;
   rightInspectorWidth: number;
   leftSidebarCollapsed: boolean;
+  compact: boolean;
   rightInspectorCollapsed: boolean;
   leftDrawerOpen: boolean;
   rightDrawerOpen: boolean;
@@ -70,7 +72,7 @@ export interface EditorLayoutState {
   closeLeftDrawer(): void;
   openRightDrawer(): void;
   closeRightDrawer(): void;
-  reset(): void;
+  setCompact(compact: boolean): void;
 }
 
 export const useEditorLayout = create<EditorLayoutState>((set, get) => ({
@@ -109,15 +111,13 @@ export const useEditorLayout = create<EditorLayoutState>((set, get) => ({
   },
 
   toggleLeftSidebar() {
-    const leftSidebarCollapsed = !get().leftSidebarCollapsed;
-    const next = { leftSidebarCollapsed, leftDrawerOpen: !leftSidebarCollapsed };
+    const next = { leftSidebarCollapsed: !get().leftSidebarCollapsed };
     set(next);
     saveLayout({ ...get(), ...next });
   },
 
   toggleRightInspector() {
-    const rightInspectorCollapsed = !get().rightInspectorCollapsed;
-    const next = { rightInspectorCollapsed, rightDrawerOpen: !rightInspectorCollapsed };
+    const next = { rightInspectorCollapsed: !get().rightInspectorCollapsed };
     set(next);
     saveLayout({ ...get(), ...next });
   },
@@ -138,9 +138,8 @@ export const useEditorLayout = create<EditorLayoutState>((set, get) => ({
     set({ rightDrawerOpen: false });
   },
 
-  reset() {
-    set({ ...EDITOR_LAYOUT_DEFAULTS, leftDrawerOpen: false, rightDrawerOpen: false });
-    saveLayout({ ...get(), ...EDITOR_LAYOUT_DEFAULTS });
+  setCompact(compact) {
+    set({ compact });
   },
 }));
 

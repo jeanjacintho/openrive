@@ -8,25 +8,15 @@ export type EditorLayoutMode = 'wide' | 'compact';
 export function useEditorToolbarLayout() {
   const leftCollapsed = useEditorLayout((s) => s.leftSidebarCollapsed);
   const leftDrawerOpen = useEditorLayout((s) => s.leftDrawerOpen);
-  const [mode, setMode] = useState<EditorLayoutMode>('wide');
-
-  useEffect(() => {
-    const media = window.matchMedia('(max-width: 959px)');
-    const update = () => setMode(media.matches ? 'compact' : 'wide');
-    update();
-    media.addEventListener('change', update);
-    return () => media.removeEventListener('change', update);
-  }, []);
-
+  const compact = useEditorLayout((s) => s.compact);
   const toggleLeftSidebar = useEditorLayout((s) => s.toggleLeftSidebar);
   const openLeftDrawer = useEditorLayout((s) => s.openLeftDrawer);
   const closeLeftDrawer = useEditorLayout((s) => s.closeLeftDrawer);
 
   return {
-    compact: mode === 'compact',
-    leftOpen: mode === 'compact' ? leftDrawerOpen : !leftCollapsed,
+    leftOpen: compact ? leftDrawerOpen : !leftCollapsed,
     toggleLeftSidebar: () => {
-      if (mode === 'compact') {
+      if (compact) {
         if (leftDrawerOpen) closeLeftDrawer();
         else openLeftDrawer();
       } else {
@@ -38,7 +28,6 @@ export function useEditorToolbarLayout() {
 
 export function useEditorLayoutController() {
   const rootRef = useRef<HTMLDivElement>(null);
-  const [containerWidth, setContainerWidth] = useState<number | null>(null);
   const leftWidth = useEditorLayout((s) => s.leftSidebarWidth);
   const rightWidth = useEditorLayout((s) => s.rightInspectorWidth);
   const loaded = useEditorLayout((s) => s.loaded);
@@ -52,6 +41,8 @@ export function useEditorLayoutController() {
   const resetRightWidth = useEditorLayout((s) => s.resetRightInspectorWidth);
   const closeLeftDrawer = useEditorLayout((s) => s.closeLeftDrawer);
   const closeRightDrawer = useEditorLayout((s) => s.closeRightDrawer);
+  const compact = useEditorLayout((s) => s.compact);
+  const setCompact = useEditorLayout((s) => s.setCompact);
 
   useEffect(() => {
     useEditorLayout.getState().init();
@@ -60,14 +51,14 @@ export function useEditorLayoutController() {
   useEffect(() => {
     const element = rootRef.current;
     if (!element) return;
-    const update = () => setContainerWidth(element.getBoundingClientRect().width);
+    const update = () => setCompact(element.getBoundingClientRect().width < 960);
     update();
     const observer = new ResizeObserver(update);
     observer.observe(element);
     return () => observer.disconnect();
-  }, []);
+  }, [setCompact]);
 
-  const mode: EditorLayoutMode = containerWidth !== null && containerWidth < 960 ? 'compact' : 'wide';
+  const mode: EditorLayoutMode = compact ? 'compact' : 'wide';
   const leftOpen = mode === 'wide' ? !leftCollapsed : leftDrawerOpen;
   const rightOpen = mode === 'wide' ? !rightCollapsed : rightDrawerOpen;
 
