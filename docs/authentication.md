@@ -30,7 +30,6 @@ the **administrator** and is signed in straight away; everyone who signs up late
 
 ```env
 OPENRIVE_SIGNUP=first   # default: only the initial administrator can sign up
-OPENRIVE_SIGNUP=first   # only the administrator account; an admin adds the rest
 OPENRIVE_SIGNUP=off     # nobody: accounts are created with `openrive users add`
 ```
 

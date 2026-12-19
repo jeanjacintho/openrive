@@ -82,7 +82,7 @@ async function build() {
     // Host header.
     baseURL: process.env.OPENRIVE_URL
       ? settings.OPENRIVE_URL
-      : { allowedHosts: ['localhost', '127.0.0.1', '[::1]'], fallback: settings.OPENRIVE_URL, protocol: 'http' },
+      : { allowedHosts: ['localhost', 'localhost:*', '127.0.0.1', '127.0.0.1:*', '[::1]', '[::1]:*'], fallback: settings.OPENRIVE_URL, protocol: 'http' },
     trustedOrigins: trustedOrigins(),
     database: drizzleAdapter(conn, {
       provider: 'pg',
@@ -406,9 +406,10 @@ export async function revokeUserSessions(userId: string) {
 }
 
 /** Deletes an account and lets the database cascade its auth records. */
-export async function deleteAccount(userId: string) {
+export async function deleteAccount(userId: string): Promise<boolean> {
   const conn = await db();
-  await conn.delete(schema.users).where(eq(schema.users.id, userId));
+  const rows = await conn.delete(schema.users).where(eq(schema.users.id, userId)).returning();
+  return rows.length > 0;
 }
 
 /** Housekeeping: drops sessions that expired. */
