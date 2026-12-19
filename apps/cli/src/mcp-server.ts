@@ -19,7 +19,7 @@ import type { ProjectMeta } from '@openrive/shared';
 import { env } from '@openrive/shared/env';
 import { addTheme, applyTheme, setSwatchColor } from '@openrive/rive/theme';
 import { loadRootEnv } from '@openrive/shared/env';
-import { createProject, deleteProject, edit, EXAMPLES, importFile, importBytes, loadDoc, loadFont, resolveProject, storage, TEMPLATES } from './project-store';
+import { createProject, deleteProject, edit, EXAMPLES, importFile, importBytes, loadDoc, loadFont, storage, TEMPLATES } from './project-store';
 
 loadRootEnv(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..'));
 
@@ -80,15 +80,12 @@ async function authorized(ref: string, operation: 'read' | 'edit' | 'manage') {
   const byId = visible.find((project) => project.id === ref);
   const byName = visible.filter((project) => project.name.toLowerCase() === ref.toLowerCase());
   const meta = byId ?? (byName.length === 1 ? byName[0] : undefined);
+  if (!meta && byName.length > 1) throw new Error(`Several projects are named "${ref}". Use the id`);
   if (!meta) throw new Error(`Project "${ref}" not found`);
-  if (byName.length > 1 && !byId) throw new Error(`Several projects are named "${ref}". Use the id`);
-  const allowed =
-    operation === 'read'
-      ? true
-      : operation === 'edit'
-        ? options.canEditProject?.(meta) ?? true
-        : options.canManageProject?.(meta) ?? true;
-  if (!allowed) throw new Error('You do not have permission to use this project');
+  if (operation !== 'read') {
+    const allowed = operation === 'edit' ? options.canEditProject?.(meta) ?? true : options.canManageProject?.(meta) ?? true;
+    if (!allowed) throw new Error('You do not have permission to use this project');
+  }
   return meta;
 }
 

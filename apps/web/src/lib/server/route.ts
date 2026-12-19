@@ -7,10 +7,7 @@ export const json = (data: unknown, status = 200) => Response.json(data, { statu
 export const fail = (error: string, status = 400) => Response.json({ error }, { status });
 export const notFound = () => fail('Not found', 404);
 
-/**
- * Cookie-authenticated mutations must come from this origin. Bearer-authenticated
- * MCP calls are exempt because they do not carry the browser session cookie.
- */
+/** Cookie-authenticated mutations must come from this origin. */
 export function requireSameOrigin(request: Request): Response | null {
   const origin = request.headers.get('origin');
   if (origin) {
