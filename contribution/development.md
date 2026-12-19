@@ -33,8 +33,10 @@ packages/rive/            .riv format and editing core (DOM-free)
 packages/db/              Drizzle schema, migrations and queries
 packages/shared/          zod schemas and shared types
 packages/ui/              shared React components
+scripts/                  tests and generators
 docs/                     user and operator documentation
 contribution/             contributor guides
+.claude/                  agents and skills for AI-assisted contributions
 ```
 
 The web app's source is organized under `apps/web/src/`:
@@ -43,7 +45,6 @@ The web app's source is organized under `apps/web/src/`:
 apps/web/src/app/         pages and REST API route handlers
 apps/web/src/components/  shared UI and editor panels
 apps/web/src/lib/         browser helpers, state and rendering
-apps/cli/src/index.ts     CLI launcher
 ```
 
 See [docs/architecture.md](../docs/architecture.md) for the data flow.

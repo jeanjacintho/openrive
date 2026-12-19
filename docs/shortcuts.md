@@ -125,6 +125,13 @@ different action in each mode.
 | Go to end | `End` |
 | Preview state machine | `Ctrl+Enter` |
 
+## Code panel
+
+| Action | Keys |
+| --- | --- |
+| Run script | `Ctrl+Enter` (in the editor) |
+| Indent | `Tab` |
+
 ## Actions without a keyboard shortcut
 
 These actions are intentionally available from menus or context menus only:
