@@ -19,10 +19,13 @@ function useBrowserOrigin() {
 export function McpSettingsController() {
   const desktop = useDesktop();
   const authEnabled = useSession((state) => state.authEnabled);
-  const settings = useMcpSettings(authEnabled);
+  const loaded = useSession((state) => state.loaded);
+  const settings = useMcpSettings(authEnabled && loaded);
   const origin = useBrowserOrigin();
   const endpoint = origin ? `${origin}/api/mcp` : '/api/mcp';
   const mode: McpConnectionMode = authEnabled ? 'remote' : desktop ? 'desktop' : 'local';
+
+  if (!loaded) return <div className="p-6 text-t2 text-[12px]">Loading…</div>;
 
   const revoke = (key: Parameters<typeof settings.revoke>[0]) => {
     if (window.confirm(`Revoke “${key.name || 'this API key'}”? Connected AI tools will stop working immediately.`)) void settings.revoke(key);

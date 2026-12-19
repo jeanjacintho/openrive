@@ -49,6 +49,7 @@ export function useMcpSettings(enabled: boolean): McpSettingsController {
   const [name, setName] = useState('OpenRive MCP');
   const [expiresIn, setExpiresIn] = useState(DEFAULT_EXPIRY);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const alive = useRef(true);
 
   const reload = useCallback(async () => {
     if (!enabled) return;
@@ -56,39 +57,24 @@ export function useMcpSettings(enabled: boolean): McpSettingsController {
     setError(null);
     try {
       const result = await listMcpApiKeys();
-      setKeys(result.apiKeys);
+      if (alive.current) setKeys(result.apiKeys);
     } catch (cause) {
-      setError(errorMessage(cause, 'Could not load MCP API keys'));
+      if (alive.current) setError(errorMessage(cause, 'Could not load MCP API keys'));
     } finally {
-      setLoading(false);
+      if (alive.current) setLoading(false);
     }
   }, [enabled]);
 
   useEffect(() => {
-    if (!enabled) return;
-    let active = true;
-    void Promise.resolve().then(() => {
-      if (!active) return;
-      setLoading(true);
-      setError(null);
-      return listMcpApiKeys()
-        .then((result) => {
-          if (active) setKeys(result.apiKeys);
-        })
-        .catch((cause) => {
-          if (active) setError(errorMessage(cause, 'Could not load MCP API keys'));
-        })
-        .finally(() => {
-          if (active) setLoading(false);
-        });
-    });
-    return () => {
-      active = false;
-    };
-  }, [enabled]);
+    void Promise.resolve().then(() => (alive.current ? reload() : undefined));
+  }, [reload]);
 
-  useEffect(() => () => {
-    if (copyTimer.current) clearTimeout(copyTimer.current);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      if (copyTimer.current) clearTimeout(copyTimer.current);
+    };
   }, []);
 
   const create = useCallback(async () => {
