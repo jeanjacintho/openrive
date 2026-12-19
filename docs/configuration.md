@@ -13,7 +13,7 @@ or in `docker-compose.yml`.
 | `OPENRIVE_DB_SSL` | `false` | `true` forces TLS (also enabled by `?sslmode=require` in the URL). Certificates are not verified, which suits managed databases with private CAs. |
 | `OPENRIVE_DB_POOL` | `10` | Maximum database connections (server mode) |
 | `OPENRIVE_DB_WAIT_SECONDS` | `60` | How long to wait for a PostgreSQL server that is still starting before giving up |
-| `OPENRIVE_REDIS_URL` | – | Optional Redis URL for distributed rate limits, locks and ephemeral coordination. The Compose stack uses `redis://redis:6379`. |
+| `OPENRIVE_REDIS_URL` | – | Optional Redis URL for distributed rate limits, locks and ephemeral coordination. The cloud Compose stack uses `redis://openrive-redis:6379`. |
 
 `OPENRIVE_EDITION` is `local`, `self_hosted`, or `cloud`. If omitted, OpenRive infers `local` without `DATABASE_URL` and
 `self_hosted` with it. Cloud is strict: it requires PostgreSQL, Redis, Better Auth, an HTTPS public URL in production,
@@ -63,6 +63,8 @@ MinIO and `false` for AWS S3 or R2:
 The regular `docker-compose.yml` is self-hosted. The private cloud stack is `docker-compose.cloud.yml`; it adds
 persistent MinIO object storage while keeping Redis memory-only. It requires `OPENRIVE_URL`, `OPENRIVE_AUTH_SECRET`,
 `POSTGRES_PASSWORD`, `MINIO_ROOT_USER`, and `MINIO_ROOT_PASSWORD`.
+The cloud stack defaults `OPENRIVE_SIGNUP` to `open` so users can create accounts; the first account is still the
+administrator. Set it to `first` or `off` when the deployment should restrict account creation.
 
 ## CLI, MCP and the desktop app
 
