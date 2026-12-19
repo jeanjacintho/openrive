@@ -75,12 +75,9 @@ export function TopBar({ onSave, onExport, saveState }: { onSave: () => void; on
   useEffect(() => {
     if (menu !== 'shapes') return;
     updateShapeMenuPosition();
-    const scrollContainer = ref.current;
     window.addEventListener('resize', updateShapeMenuPosition);
-    scrollContainer?.addEventListener('scroll', updateShapeMenuPosition);
     return () => {
       window.removeEventListener('resize', updateShapeMenuPosition);
-      scrollContainer?.removeEventListener('scroll', updateShapeMenuPosition);
     };
   }, [menu, updateShapeMenuPosition]);
 
