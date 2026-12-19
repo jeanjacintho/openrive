@@ -9,7 +9,7 @@ import { getTemplate, TEMPLATES } from '@openrive/rive/templates';
 import type { ProjectMeta } from '@openrive/shared';
 import { env } from '@openrive/shared/env';
 import { parseDoc, stringifyDoc } from '@openrive/shared/serialize';
-import { createObjectStorage, legacyProjectRivKey, projectRivKey, type ObjectStorage } from '@openrive/storage';
+import { createObjectStorage, projectRivKey, type ObjectStorage } from '@openrive/storage';
 
 /** Repository root (apps/cli/src -> ../../..), used for bundled fonts and examples. */
 export const PROJECT_ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '../../..');
@@ -22,20 +22,6 @@ export class StoreError extends Error {}
 let objectStorage: Promise<ObjectStorage> | null = null;
 const cloudEdition = () => env().OPENRIVE_EDITION === 'cloud';
 const blobs = () => (objectStorage ??= Promise.resolve().then(() => createObjectStorage()));
-
-async function saveProjectRiv(id: string, bytes: Uint8Array) {
-  if (!cloudEdition()) return { riv: bytes } as const;
-  const previous = await storage.getProjectAsset(id);
-  const key = projectRivKey(id);
-  await (await blobs()).put(key, bytes, 'application/octet-stream');
-  const updated = await storage.updateProject(id, { riv: null, rivStorageKey: key });
-  if (!updated) {
-    await (await blobs()).delete(key);
-    throw new StoreError(`Project "${id}" disappeared while saving its file`);
-  }
-  if (previous?.rivStorageKey && previous.rivStorageKey !== key) await (await blobs()).delete(previous.rivStorageKey);
-  return { rivStorageKey: key } as const;
-}
 
 async function createStoredProject(input: Parameters<typeof storage.createProject>[0], bytes: Uint8Array) {
   const meta = await storage.createProject({ ...input, riv: cloudEdition() ? undefined : bytes });
@@ -57,12 +43,6 @@ async function createStoredProject(input: Parameters<typeof storage.createProjec
 export async function getProjectRiv(id: string): Promise<Uint8Array | null> {
   const asset = await storage.getProjectAsset(id);
   if (!asset) return null;
-  if (asset.riv && cloudEdition()) {
-    const key = legacyProjectRivKey(id);
-    await (await blobs()).put(key, asset.riv, 'application/octet-stream');
-    await storage.updateProject(id, { riv: null, rivStorageKey: key });
-    return asset.riv;
-  }
   if (asset.riv) return asset.riv;
   return asset.rivStorageKey ? (await blobs()).get(asset.rivStorageKey) : null;
 }
@@ -122,7 +102,24 @@ export async function loadDoc(ref: string): Promise<{ meta: ProjectMeta; doc: Ri
 }
 
 export async function saveDoc(id: string, doc: RiveDoc, baseUpdatedAt?: number) {
-  return storage.updateProject(id, { doc: stringifyDoc(doc), ...stats(doc), ...(await saveProjectRiv(id, exportRiv(doc))) }, baseUpdatedAt);
+  const bytes = exportRiv(doc);
+  if (!cloudEdition()) return storage.updateProject(id, { doc: stringifyDoc(doc), riv: bytes, ...stats(doc) }, baseUpdatedAt);
+  // Upload first, then move the row pointer in the same versioned update as the document.
+  const previous = await storage.getProjectAsset(id);
+  const key = projectRivKey(id);
+  await (await blobs()).put(key, bytes, 'application/octet-stream');
+  try {
+    const updated = await storage.updateProject(id, { doc: stringifyDoc(doc), ...stats(doc), riv: null, rivStorageKey: key }, baseUpdatedAt);
+    if (!updated) {
+      await (await blobs()).delete(key).catch(() => {});
+      return null;
+    }
+    if (previous?.rivStorageKey && previous.rivStorageKey !== key) await (await blobs()).delete(previous.rivStorageKey).catch(() => {});
+    return updated;
+  } catch (e) {
+    await (await blobs()).delete(key).catch(() => {});
+    throw e;
+  }
 }
 
 // Serializes read-modify-write edits per project inside this process.

@@ -3,7 +3,7 @@ import { updateProjectSchema } from '@openrive/shared';
 import { fromBase64 } from '@openrive/shared/serialize';
 import { body, fail, handler, json, notFound, routeId } from '@/lib/server/route';
 import { canSeeProject, canTransferProject, requireEdit, requireProjectManager, requireUser } from '@/lib/server/auth';
-import { cloudEdition, pointProjectRiv, removeProjectRiv, uploadProjectRiv } from '@/lib/server/project-storage';
+import { cloudEdition, removeProjectRiv, uploadProjectRiv } from '@/lib/server/project-storage';
 
 export const dynamic = 'force-dynamic';
 
@@ -53,8 +53,15 @@ export const PUT = handler(async (request: Request, ctx: RouteContext<'/api/proj
   const newKey = bytes && cloudEdition() ? await uploadProjectRiv(id, bytes) : undefined;
   let meta: Awaited<ReturnType<typeof updateProject>>;
   try {
-    meta = await updateProject(id, { ...patch, ...(bytes && !cloudEdition() ? { riv: bytes } : {}), ...accessPatch }, baseUpdatedAt);
-    if (meta && newKey) await pointProjectRiv(id, newKey);
+    meta = await updateProject(
+      id,
+      {
+        ...patch,
+        ...(bytes ? (cloudEdition() ? { riv: null, rivStorageKey: newKey } : { riv: bytes }) : {}),
+        ...accessPatch,
+      },
+      baseUpdatedAt,
+    );
   } catch (e) {
     if (newKey) await removeProjectRiv(newKey);
     if (e instanceof ConflictError) return json({ error: 'Conflict', meta: e.meta }, 409);

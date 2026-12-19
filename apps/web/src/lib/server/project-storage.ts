@@ -1,6 +1,6 @@
 import { getProjectAsset, updateProject } from '@openrive/db';
 import { env } from '@openrive/shared/env';
-import { createObjectStorage, legacyProjectRivKey, projectRivKey, type ObjectStorage } from '@openrive/storage';
+import { createObjectStorage, projectRivKey, type ObjectStorage } from '@openrive/storage';
 
 let storageInstance: Promise<ObjectStorage> | null = null;
 
@@ -13,15 +13,8 @@ async function objectStorage(): Promise<ObjectStorage> {
 export async function readProjectRiv(id: string): Promise<Uint8Array | null> {
   const asset = await getProjectAsset(id);
   if (!asset) return null;
-  if (asset.riv) {
-    if (!cloudEdition()) return asset.riv;
-    // Existing self-hosted rows can be adopted by cloud without a separate
-    // operator migration. The deterministic key also makes concurrent reads safe.
-    const key = legacyProjectRivKey(id);
-    await (await objectStorage()).put(key, asset.riv, 'application/octet-stream');
-    await pointProjectRiv(id, key);
-    return asset.riv;
-  }
+  // Legacy rows are served from the database until their next save uploads them.
+  if (asset.riv) return asset.riv;
   if (!asset.rivStorageKey) return null;
   return (await objectStorage()).get(asset.rivStorageKey);
 }
