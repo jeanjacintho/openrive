@@ -8,13 +8,14 @@ import {
   canSeeProject,
   canTransferProject,
   isAdmin,
+  getAccount,
   sessionUser,
   SESSION_COOKIE,
   type Account,
 } from '@openrive/auth';
 import { listUsers } from '@openrive/db';
 import type { ProjectMeta } from '@openrive/shared';
-import { headers } from 'next/headers';
+import { headers as nextHeaders } from 'next/headers';
 import { fail } from './route';
 
 export { auth, authEnabled, canEditProject, canManageProject, canSeeProject, canTransferProject, isAdmin, SESSION_COOKIE };
@@ -28,7 +29,25 @@ export type { Account };
  * user keeps working without signing in.
  */
 export async function currentUser(): Promise<Account | null> {
-  if (authEnabled()) return sessionUser(await headers());
+  return sessionOrLocalUser(await nextHeaders());
+}
+
+/** Resolves a scoped Better Auth API key (only for the MCP endpoint). */
+export async function userFromApiKey(requestHeaders: Headers): Promise<Account | null> {
+  const authorization = requestHeaders.get('authorization');
+  if (!authorization?.startsWith('Bearer ')) return null;
+  const key = authorization.slice('Bearer '.length).trim();
+  if (!key) return null;
+  const result = await (await auth()).api.verifyApiKey({
+    body: { configId: 'mcp', key, permissions: { mcp: ['read', 'write'] } },
+  });
+  if (!result.valid || !result.key) return null;
+  const account = await getAccount(result.key.referenceId);
+  return account && !account.disabled ? account : null;
+}
+
+async function sessionOrLocalUser(requestHeaders: Headers): Promise<Account | null> {
+  if (authEnabled()) return sessionUser(requestHeaders);
   const users = await listUsers();
   const local = users.find((u) => u.role === 'admin') ?? users[0];
   return local ? { ...local, email: null, disabled: false, lastLoginAt: null, hasPassword: false } : null;
@@ -47,6 +66,17 @@ export async function requireAdmin(): Promise<{ user: Account; error?: never } |
   if (result.error) return result;
   if (!isAdmin(result.user)) return { error: fail('Administrators only', 403) };
   return result;
+}
+
+/** Requires an MCP caller: a scoped API key for remote HTTP or a normal session/local user. */
+export async function requireMcpUser(requestHeaders: Headers): Promise<{ user: Account; error?: never } | { user?: never; error: Response }> {
+  const authorization = requestHeaders.get('authorization');
+  if (authorization?.startsWith('Bearer ')) {
+    const user = await userFromApiKey(requestHeaders);
+    return user ? { user } : { error: fail('Invalid MCP API key', 401) };
+  }
+  const user = await sessionOrLocalUser(requestHeaders);
+  return user ? { user } : { error: fail('Sign in to continue', 401) };
 }
 
 /** Requires permission to change a project. */
