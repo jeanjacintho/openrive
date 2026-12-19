@@ -40,8 +40,12 @@ cp .env.example .env
 Edit `.env`:
 
 ```env
-OPENRIVE_ACCESS_TOKEN=a-long-random-password
+OPENRIVE_URL=https://openrive.example.com
+OPENRIVE_SIGNUP=first
+OPENRIVE_AUTH_SECRET=a-long-random-secret-at-least-32-characters
 POSTGRES_PASSWORD=another-long-random-password
+# Optional second gate:
+# OPENRIVE_ACCESS_TOKEN=a-long-random-password
 # OPENRIVE_PORT=3000
 ```
 
