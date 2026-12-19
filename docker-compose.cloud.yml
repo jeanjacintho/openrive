@@ -29,10 +29,12 @@ services:
     volumes:
       - openrive-data:/data
     depends_on:
-      - db
-      - redis
-      - minio
-      - minio-init
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
 
   db:
     image: postgres:17-alpine
@@ -78,9 +80,17 @@ services:
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD}
     volumes:
       - openrive-minio:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/minio/health/live"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
 
   minio-init:
-    image: quay.io/minio/mc:latest
+    # The MinIO server image also contains the matching mc client. Keeping the
+    # initializer on the same first-party image avoids a second registry and
+    # prevents client/server version drift.
+    image: quay.io/minio/minio:latest
     restart: "no"
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:?Set MINIO_ROOT_USER}
@@ -90,9 +100,10 @@ services:
       MINIO_BUCKET: ${OPENRIVE_STORAGE_BUCKET:-openrive}
     entrypoint: ["/bin/sh", "-c"]
     command:
-      - 'until mc alias set local http://minio:9000 "$${MINIO_ROOT_USER}" "$${MINIO_ROOT_PASSWORD}"; do sleep 2; done; mc mb --ignore-existing "local/$${MINIO_BUCKET}"; mc admin user add local "$${OPENRIVE_STORAGE_ACCESS_KEY_ID}" "$${OPENRIVE_STORAGE_SECRET_ACCESS_KEY}" || true; mc admin policy attach local readwrite --user "$${OPENRIVE_STORAGE_ACCESS_KEY_ID}"'
+      - 'if [ "$${#OPENRIVE_STORAGE_ACCESS_KEY_ID}" -gt 20 ] || [ "$${#OPENRIVE_STORAGE_SECRET_ACCESS_KEY}" -gt 40 ]; then echo "MinIO application credentials exceed its compatibility limits"; exit 1; fi; until mc alias set local http://minio:9000 "$${MINIO_ROOT_USER}" "$${MINIO_ROOT_PASSWORD}"; do sleep 2; done; mc mb --ignore-existing "local/$${MINIO_BUCKET}"; if ! mc alias set app http://minio:9000 "$${OPENRIVE_STORAGE_ACCESS_KEY_ID}" "$${OPENRIVE_STORAGE_SECRET_ACCESS_KEY}" || ! mc stat "app/$${MINIO_BUCKET}" >/dev/null 2>&1; then mc admin user remove local "$${OPENRIVE_STORAGE_ACCESS_KEY_ID}" >/dev/null 2>&1 || true; mc admin user add local "$${OPENRIVE_STORAGE_ACCESS_KEY_ID}" "$${OPENRIVE_STORAGE_SECRET_ACCESS_KEY}"; mc admin policy attach local readwrite --user "$${OPENRIVE_STORAGE_ACCESS_KEY_ID}"; mc alias set app http://minio:9000 "$${OPENRIVE_STORAGE_ACCESS_KEY_ID}" "$${OPENRIVE_STORAGE_SECRET_ACCESS_KEY}"; fi; mc stat "app/$${MINIO_BUCKET}" >/dev/null'
     depends_on:
-      - minio
+      minio:
+        condition: service_healthy
 
 volumes:
   openrive-data:
