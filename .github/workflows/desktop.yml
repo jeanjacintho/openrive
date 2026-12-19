@@ -38,7 +38,7 @@ on:
         default: false
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: desktop-${{ github.ref }}
@@ -157,6 +157,9 @@ jobs:
 
   release:
     needs: [version, build]
+    permissions:
+      contents: write
+      actions: write
     if: needs.version.outputs.release == 'true' && (github.ref == 'refs/heads/main' || github.ref_type == 'tag')
     runs-on: ubuntu-latest
     steps:
@@ -213,3 +216,13 @@ jobs:
             `.tar.zst` and `.patch` files attached here are what that uses.
 
             These builds are not code-signed yet, so macOS and Windows will warn on first launch.
+
+      # The release job creates tags with GITHUB_TOKEN. GitHub does not start
+      # push-triggered workflows for those tags, so explicitly dispatch the
+      # container workflow against the published release tag.
+      - name: Publish the matching container image
+        if: github.ref_type != 'tag' && inputs.draft != true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
+        run: gh workflow run image.yml --repo "${GITHUB_REPOSITORY}" --ref "${TAG}"
