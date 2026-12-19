@@ -7,12 +7,35 @@ export const json = (data: unknown, status = 200) => Response.json(data, { statu
 export const fail = (error: string, status = 400) => Response.json({ error }, { status });
 export const notFound = () => fail('Not found', 404);
 
-/** Cookie-authenticated mutations must come from this origin. */
+/**
+ * Cookie-authenticated mutations must come from this origin.
+ *
+ * A reverse proxy can make `request.url` describe the internal HTTP hop while
+ * the browser sees the public HTTPS URL. In production, OPENRIVE_URL is the
+ * canonical public origin; OPENRIVE_TRUSTED_ORIGINS can add explicitly trusted
+ * browser origins. The request URL origin is always allowed, so localhost and
+ * 127.0.0.1 keep working; public proxy origins must be configured.
+ */
 export function requireSameOrigin(request: Request): Response | null {
   const origin = request.headers.get('origin');
   if (origin) {
     try {
-      if (new URL(origin).origin !== new URL(request.url).origin) return fail('Cross-origin request rejected', 403);
+      const requestOrigin = new URL(origin).origin;
+      const configured = [
+        process.env.OPENRIVE_URL,
+        ...(process.env.OPENRIVE_TRUSTED_ORIGINS?.split(',') ?? []),
+      ]
+        .map((value) => {
+          try {
+            return value?.trim() ? new URL(value.trim()).origin : null;
+          } catch {
+            return null;
+          }
+        })
+        .filter((value): value is string => !!value);
+      const allowedOrigins = new Set(configured);
+      allowedOrigins.add(new URL(request.url).origin);
+      if (!allowedOrigins.has(requestOrigin)) return fail('Cross-origin request rejected', 403);
     } catch {
       return fail('Invalid request origin', 403);
     }
