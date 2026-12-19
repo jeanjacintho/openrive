@@ -54,8 +54,13 @@ async function baselineExistingSchema(db: Runner, applied: Set<string>) {
   }
   if (has('rate_limit')) baseline.add('0003_cute_starbolt');
 
-  for (const migration of migrations) {
+  const appliedIndices = migrations.map((m, i) => (applied.has(m.hash) ? i : -1)).filter((i) => i >= 0);
+  const highestApplied = appliedIndices.length ? Math.max(...appliedIndices) : -1;
+  for (const [index, migration] of migrations.entries()) {
     if (!baseline.has(migration.tag) || applied.has(migration.hash)) continue;
+    // only fill gaps before what the journal already records; never mark a later
+    // partially applied migration as done just because one of its tables exists
+    if (highestApplied >= 0 && index > highestApplied) continue;
     await db.execute(sql`INSERT INTO "drizzle"."__drizzle_migrations" (hash, created_at) VALUES (${migration.hash}, ${Date.now()})`);
     applied.add(migration.hash);
   }
