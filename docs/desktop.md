@@ -65,6 +65,19 @@ bundled RPC bridge.
 
 The same Help links are in the editor's own menu (the OpenRive button, top left), so they are there in a browser too.
 
+## Updates
+
+A packaged app updates itself from this project's GitHub releases — `release.baseUrl` in `electrobun.config.ts`
+points at `releases/latest/download`, and the release carries the platform update manifest, compressed bundle and
+optional delta patches used by Electrobun's updater.
+
+The app makes one quiet update check shortly after startup. When a newer version is available, a compact notice
+appears in the bottom-right corner. **Update now** downloads the patch or full bundle and restarts OpenRive to apply
+it; **Skip this version** saves that choice in the app's user data and suppresses its automatic notice on later
+launches. Closing the notice hides it for the current launch. The user menu and editor's **OpenRive menu** also keep
+manual check, download and restart actions. Builds made from source report `Updates are managed outside the app in
+this build`, because only packaged stable builds with a configured release URL can update themselves.
+
 ## How it works
 
 - The main process (Bun, bundled) starts the Next.js standalone server on a free local port and opens a window on it.
@@ -118,7 +131,7 @@ each `@2x` file is the next size up. `icon-win.png` and `icon.png` are exported 
 | Path | What |
 | --- | --- |
 | `apps/desktop/src/bun/index.ts` | Main process: starts the server, opens the window, window controls and updates |
-| `apps/web/src/components/desktop.tsx` | Window buttons, Help links and the update menu, all desktop-only |
+| `apps/web/src/components/desktop.tsx` | Window buttons, Help links, update menu and update notice, all desktop-only |
 | `apps/desktop/assets/` | Application icons |
 | `apps/desktop/src/mainview/` | Fallback view shown if the server does not start |
 | `apps/desktop/electrobun.config.ts` | App name, identifier, bundle contents |
