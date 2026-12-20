@@ -733,7 +733,6 @@ export const isometricHeroStack: Template = {
       addKeyframes(doc, { animation: 'Collapsed', object: 'Middle Offset', property: s, keys: [{ frame: 0, value: 1 }] });
     }
     addKeyframes(doc, { animation: 'Collapsed', object: 'Gauge Trim', property: 'end', keys: [{ frame: 0, value: 0.68 }] });
-    addKeyframes(doc, { animation: 'Collapsed', object: 'Top Shine', property: 'x', keys: [{ frame: 0, value: -180 }] });
 
     addAnimation(doc, { name: 'Expanded', duration: 0.45, loop: 'oneShot' });
     addKeyframes(doc, {
@@ -807,9 +806,7 @@ export const isometricHeroStack: Template = {
     addKeyframes(doc, { animation: 'Pulse Idle', object: 'Pulse Ring', property: 'opacity', keys: [{ frame: 0, value: 0 }] });
     for (const s of ['scaleX', 'scaleY'] as const) {
       addKeyframes(doc, { animation: 'Pulse Idle', object: 'Pulse Ring', property: s, keys: [{ frame: 0, value: 0.5 }] });
-      addKeyframes(doc, { animation: 'Pulse Idle', object: 'Hero Badge', property: s, keys: [{ frame: 0, value: 1 }] });
     }
-    addKeyframes(doc, { animation: 'Pulse Idle', object: 'Hero Badge', property: 'rotationDegrees', keys: [{ frame: 0, value: 0 }] });
 
     addAnimation(doc, { name: 'Pulse Burst', duration: 0.65, loop: 'oneShot' });
     addKeyframes(doc, {
@@ -1736,7 +1733,7 @@ export const heroBotMascot: Template = {
       { frame: 140, value: 1.24, ease: 'easeInOut' },
       { frame: 168, value: 1 },
     ]);
-    kf('GroundShadow' in ab ? 'Ground Shadow' : 'Ground Shadow', 'scaleX', [
+    kf('Ground Shadow', 'scaleX', [
       { frame: 0, value: 1, ease: 'easeInOut' },
       { frame: 84, value: 0.84, ease: 'easeInOut' },
       { frame: 168, value: 1 },
@@ -1794,7 +1791,7 @@ export const heroBotMascot: Template = {
       addKeyframes(doc, { animation: 'Calm', object: `Eye Normal ${side}`, property: 'opacity', keys: [{ frame: 0, value: 1 }] });
       addKeyframes(doc, { animation: 'Calm', object: `Eye Normal ${side}`, property: 'scaleY', keys: [{ frame: 0, value: 1 }] });
       addKeyframes(doc, { animation: 'Calm', object: `Eye Happy ${side}`, property: 'opacity', keys: [{ frame: 0, value: 0 }] });
-      addKeyframes(doc, { animation: 'Calm', object: ` Visor Cheek ${side}`.trim(), property: 'opacity', keys: [{ frame: 0, value: 0.25 }] });
+      addKeyframes(doc, { animation: 'Calm', object: `Visor Cheek ${side}`, property: 'opacity', keys: [{ frame: 0, value: 0.25 }] });
     }
     for (const s of ['scaleX', 'scaleY'] as const) {
       addKeyframes(doc, { animation: 'Calm', object: 'Mouth Smile', property: s, keys: [{ frame: 0, value: 1 }] });
