@@ -63,7 +63,7 @@ async function createStoredProject(input: Parameters<typeof storage.createProjec
     if (!pointed) throw new StoreError(`Project "${meta.id}" disappeared while saving its file`);
     return pointed;
   } catch (error) {
-    await storage.deleteProject(meta.id);
+    await storage.deleteProject(meta.id).catch(() => {});
     if (key) await (await blobs()).delete(key).catch(() => {});
     throw error;
   }
