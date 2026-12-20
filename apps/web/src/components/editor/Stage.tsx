@@ -828,6 +828,8 @@ export function Stage() {
           abId: ab.id,
           id: bone.id,
           parentInverse,
+          // The scene transform currently places child bones at their parent's
+          // origin (local 0,0), so both root and child bones measure from that base.
           baseX: bone.type === 'RootBone' ? prop(bone, 'x') : 0,
           baseY: bone.type === 'RootBone' ? prop(bone, 'y') : 0,
         });

@@ -22,6 +22,11 @@ export const DELETE = handler(async (request: Request, ctx: RouteContext<'/api/w
   if (result.status === 'missing') return fail('Workspace not found', 404);
   if (result.status === 'name-mismatch') return fail('Workspace name changed. Refresh and confirm the current name.', 409);
 
-  if (cloudEdition()) await Promise.all(result.storageKeys.map(removeProjectRiv));
+  if (cloudEdition()) {
+    const removals = await Promise.allSettled(result.storageKeys.map(removeProjectRiv));
+    for (const removal of removals) {
+      if (removal.status === 'rejected') console.error('Could not remove a workspace object', removal.reason);
+    }
+  }
   return json({ ok: true });
 });
