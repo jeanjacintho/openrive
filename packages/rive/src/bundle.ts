@@ -872,6 +872,8 @@ if (-not $NoBrowser) { Start-Process $url }
 try {
   while ($true) {
     $client = $listener.AcceptTcpClient()
+    $client.ReceiveTimeout = 2000
+    $client.SendTimeout = 2000
     try {
       $stream = $client.GetStream()
       $reader = [System.IO.StreamReader]::new($stream, [System.Text.Encoding]::ASCII, $false, 1024, $true)

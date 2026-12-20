@@ -113,3 +113,5 @@ See [data binding](data-binding.md).
 ```bash
 bun run test:mcp        # starts the server, creates a project, animates it and exports it
 ```
+
+API-key rate limits return `429` with a `Retry-After` header; exhausted usage limits return `429` with code `MCP_API_KEY_USAGE_EXCEEDED` and are not retryable until the key limit is reset or a new key is created.

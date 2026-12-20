@@ -73,8 +73,11 @@ async function statelessHandle(request: Request, user: Account): Promise<Respons
 }
 
 async function handle(request: Request): Promise<Response> {
-  const originError = requireSameOrigin(request);
-  if (originError) return originError;
+  const bearer = request.headers.get('authorization')?.startsWith('Bearer ');
+  if (!bearer) {
+    const originError = requireSameOrigin(request);
+    if (originError) return originError;
+  }
   const bounded = await limitedRequest(request, MAX_MCP_BODY_BYTES);
   if (bounded instanceof Response) return bounded;
   request = bounded;

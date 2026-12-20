@@ -81,6 +81,10 @@ try {
   process.env.OPENRIVE_ACCESS_TOKEN = 'shared-server-password';
   const bearerMcp = proxy(new NextRequest('https://openrive.example.com/api/mcp', { headers: { authorization: 'Bearer openrive_mcp_test' } }));
   check(bearerMcp.status === 200, 'MCP bearer credentials must reach the endpoint verifier even when the shared Basic password is enabled');
+  check(
+    (await status(requireSameOrigin(request('https://openrive.example.com/api/mcp/keys', { origin: 'https://attacker.example', authorization: 'Bearer openrive_mcp_test' })))) === 403,
+    'bearer credentials must not bypass same-origin checks on non-MCP routes',
+  );
   const protectedPage = proxy(new NextRequest('https://openrive.example.com/editor/project'));
   check(protectedPage.status === 401, 'the shared Basic password must still protect non-MCP routes');
   const streamedTooLarge = await limitedRequest(new Request('http://openrive:3000/api/projects/import', { method: 'POST', body: '123456789' }), 4);
