@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Added
+
+- Import Rive Markup Language (#17): `openrive rml <folder|file.rml> [out.riv]` compiles RML scenes and Rive CLI project folders to `.riv`, and `openrive import` opens them as projects. Scenes built by the current Rive CLI compile byte-identically (`bun run test:rml-corpus -- <rml-corpus-dir>`). See [docs/rml.md](docs/rml.md).
+- Regenerate the format definitions from the upstream format definitions (adds `TextStyleDecoration` and `ScriptInputComponent`).
+
 ### Fixed
 
 - Address the Linux installer failing with `Installation failed` / `TarUnsupportedFileType` (#15): add `scripts/repack-linux-installer.ts` to repack the Linux payload as ustar and smoke-test the installer manually before publishing. Linux updates download the full bundle instead of a delta patch; desktop/release workflow wiring is not included in this repository yet.
