@@ -42,6 +42,7 @@ MinIO and `false` for AWS S3 or R2:
 | `OPENRIVE_AUTH_SECRET` | generated | Optional 32+ character secret. If omitted, a durable secret is generated in the database. |
 | `OPENRIVE_SIGNUP` | `first` (`open` in cloud Compose) | `open`, `first`, or `off`; cloud Compose defaults to `open`, so set `first` or `off` on public deployments to restrict sign-ups. |
 | `OPENRIVE_ACCESS_TOKEN` | – | When set, every request needs HTTP Basic auth with this password (any user name). `/api/health` stays open. Can be combined with accounts. |
+| `OPENRIVE_MCP_STATELESS` | `auto` | `auto` enables stateless HTTP MCP in cloud deployments so requests can reach any replica; set `false` only when a self-hosted load balancer guarantees session affinity. |
 
 ## Server
 

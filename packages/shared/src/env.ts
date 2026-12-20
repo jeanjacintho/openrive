@@ -46,6 +46,8 @@ const envSchema = z.object({
   OPENRIVE_TRUSTED_ORIGINS: z.string().optional(),
   /** who may use the sign-up page: anyone, only the first (administrator) account, or nobody */
   OPENRIVE_SIGNUP: z.enum(['open', 'first', 'off']).default('first'),
+  /** Cloud defaults to stateless MCP so requests can reach any replica. */
+  OPENRIVE_MCP_STATELESS: z.enum(['auto', 'true', 'false']).default('auto'),
   PORT: z.coerce.number().int().positive().max(65535).default(3000),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
 });
