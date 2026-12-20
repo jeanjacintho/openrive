@@ -869,20 +869,18 @@ export function addState(doc: RiveDoc, s: { artboard?: string; stateMachine?: st
   return addLayerState(layer, st);
 }
 
+const SPECIAL_STATES = ['EntryState', 'AnyState', 'ExitState'];
+
 function addLayerState(layer: CoreObj, state: CoreObj): CoreObj {
-  const children = (layer.children ??= []);
-  const special = ['EntryState', 'AnyState', 'ExitState'];
-  const isFirstState = !children.some((child) => isA(child.type, 'LayerState') && !special.includes(child.type));
-  children.push(state);
-  if (isFirstState) ensureEntryTransition(layer);
+  (layer.children ??= []).push(state);
+  ensureEntryTransition(layer);
   return state;
 }
 
 function ensureEntryTransition(layer: CoreObj) {
   const children = layer.children ?? [];
-  const special = ['EntryState', 'AnyState', 'ExitState'];
   const entry = children.find((child) => child.type === 'EntryState');
-  const start = children.find((child) => isA(child.type, 'LayerState') && !special.includes(child.type));
+  const start = children.find((child) => isA(child.type, 'LayerState') && !SPECIAL_STATES.includes(child.type));
   // A first state whose entry leads nowhere becomes the layer's start state.
   const hasUnconditionalEntry = (entry?.children ?? []).some(
     (child) => isA(child.type, 'StateTransition') && !(child.children ?? []).length,
