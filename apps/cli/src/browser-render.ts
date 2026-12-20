@@ -8,6 +8,9 @@ export async function renderInBrowser(
   bytes: Uint8Array,
   options: { width: number; height: number; artboardIndex: number; animationIndex: number; time: number; scale: number; executablePath?: string },
 ) {
+  if (options.width > 1920 || options.height > 1080) {
+    throw new Error(`Browser rendering supports outputs up to 1920x1080 (requested ${options.width}x${options.height}).`);
+  }
   const runtime = fileURLToPath(import.meta.resolve('@rive-app/canvas-advanced'));
   const resources = new Map([
     ['/runtime.mjs', { body: readFileSync(runtime), type: 'text/javascript' }],

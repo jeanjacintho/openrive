@@ -853,14 +853,16 @@ export function Stage() {
       : null;
     if (boneHit) {
       const bone = findObj(ab, boneHit.id)!;
-      const parent = scene.nodes.get(String(bone.props.parentId))?.world;
-      if (!parent || Math.abs(parent[0] * parent[3] - parent[1] * parent[2]) < 1e-10 || (boneHit.handle === 'tip' && Math.abs(prop(bone, 'scaleX', scene.overrides)) < 1e-10)) {
-        toast('Restore a nonzero bone and parent scale before dragging this handle.');
-        return;
-      }
       s.set('selectionContext', null);
       s.select([boneHit.id]);
+      const parent = scene.nodes.get(String(bone.props.parentId))?.world;
+      const singular = !parent || Math.abs(parent[0] * parent[3] - parent[1] * parent[2]) < 1e-10
+        || (boneHit.handle === 'tip' && Math.abs(prop(bone, 'scaleX', scene.overrides)) < 1e-10);
       if (boneHit.handle !== 'shaft' && !readOnly) {
+        if (singular) {
+          toast('Restore a nonzero bone and parent scale before dragging this handle.');
+          return;
+        }
         const frame = boneDragFrame(scene, bone);
         const grabbed = boneParentPoint(frame, sx, sy, p);
         s.beginGesture();
@@ -870,6 +872,10 @@ export function Stage() {
           setDrag({ kind: 'boneTip', abId: ab.id, id: bone.id, rotation: prop(bone, 'rotation', scene.overrides), frame: { ...frame, offsetX: localTip[0] - grabbed[0], offsetY: localTip[1] - grabbed[1] } });
         } else setDrag({ kind: 'boneBase', abId: ab.id, id: bone.id, frame: { ...frame, offsetX: frame.baseX - grabbed[0], offsetY: frame.baseY - grabbed[1] } });
       } else if (boneHit.handle === 'shaft' && !readOnly) {
+        if (singular) {
+          toast('Restore a nonzero bone and parent scale before dragging this handle.');
+          return;
+        }
         const frame = boneDragFrame(scene, bone);
         const [localX, localY] = boneParentPoint(frame, sx, sy, p);
         const pointerAngle = Math.atan2(localY - frame.baseY, localX - frame.baseX);
