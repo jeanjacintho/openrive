@@ -5,7 +5,7 @@
 import path from 'node:path';
 import { loadRootEnv, resetEnv } from '@openrive/shared/env';
 import * as commands from './commands';
-import { storage, StoreError } from './project-store';
+import { closeProjectStore, StoreError } from './project-store';
 
 loadRootEnv(path.resolve(import.meta.dir, '../../..'));
 
@@ -102,8 +102,7 @@ async function main() {
     case 'serve':
       return commands.serve(options);
     case 'mcp':
-      await import('./mcp-server');
-      return;
+      return (await import('./mcp-server')).startMcpServer();
     case 'list':
       return commands.listProjects();
     case 'templates':
@@ -139,9 +138,9 @@ async function main() {
 }
 
 main()
-  .then(() => storage.closeDatabase())
+  .then(() => closeProjectStore())
   .catch(async (e) => {
     console.error(e instanceof StoreError ? `Error: ${e.message}` : `Error: ${(e as Error).message}`);
-    await storage.closeDatabase().catch(() => {});
+    await closeProjectStore().catch(() => {});
     process.exit(1);
   });

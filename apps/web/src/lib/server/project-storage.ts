@@ -10,6 +10,13 @@ async function objectStorage(): Promise<ObjectStorage> {
   return (storageInstance ??= Promise.resolve().then(() => createObjectStorage()));
 }
 
+export async function closeProjectStorage(): Promise<void> {
+  const current = storageInstance;
+  storageInstance = null;
+  const client = await current?.catch(() => null);
+  client?.close();
+}
+
 export async function readProjectRiv(id: string): Promise<Uint8Array | null> {
   const asset = await getProjectAsset(id);
   if (!asset) return null;
@@ -45,4 +52,11 @@ export async function objectStorageHealth(): Promise<'disabled' | 'ready'> {
   if (!cloudEdition()) return 'disabled';
   await (await objectStorage()).health();
   return 'ready';
+}
+
+if (typeof process !== 'undefined') {
+  process.once('beforeExit', () => void closeProjectStorage());
+  process.once('SIGTERM', () => {
+    void closeProjectStorage().finally(() => process.kill(process.pid, 'SIGTERM'));
+  });
 }

@@ -164,9 +164,13 @@ export function AssetsPanel() {
                 const bytes = assetBytes(asset)!;
                 const ext = assetExtension(asset, bytes);
                 const base = String(asset.props.name || 'asset');
-                a.href = URL.createObjectURL(new Blob([bytes.slice()]));
+                const url = URL.createObjectURL(new Blob([bytes.slice()]));
+                a.href = url;
                 a.download = ext && !base.toLowerCase().endsWith(ext) ? `${base}${ext}` : base;
+                document.body.appendChild(a);
                 a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
               },
             },
           ]

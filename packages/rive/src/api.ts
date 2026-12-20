@@ -161,7 +161,7 @@ export interface ShapeInput {
 export function addShape(doc: RiveDoc, s: ShapeInput): CoreObj {
   const ab = getArtboard(doc, s.artboard);
   const parentId = s.parent ? getObject(doc, s.parent, ab.id).o.id : ab.artboard.id;
-  const objs = newParametricShape(s.kind, parentId, s.x, s.y, s.width, s.height, s.fill ? parseColor(s.fill) : 0xffc4c4c4);
+  const objs = newParametricShape(s.kind, parentId, s.x, s.y, s.width, s.height, s.fill !== undefined && s.fill !== null ? parseColor(s.fill) : 0xffc4c4c4);
   const [shape, path] = objs;
   let out = objs;
   if (s.fill === null) out = objs.slice(0, 2);
@@ -188,7 +188,9 @@ export function addPath(
   const shape = objs[0];
   if (p.name) shape.props.name = p.name;
   if (!defaultPaint) {
-    if (p.fill !== undefined || p.closed !== false) objs.push(...solidFill(shape.id, parseColor(p.fill ?? '#c4c4c4')));
+    if (p.fill !== null && (p.fill !== undefined || p.stroke === undefined)) {
+    objs.push(...solidFill(shape.id, parseColor(p.fill ?? '#c4c4c4')));
+  }
     if (p.stroke !== undefined) objs.push(...solidStroke(shape.id, parseColor(p.stroke), p.strokeWidth ?? 2));
   }
   insertObjects(ab, objs);
@@ -979,7 +981,10 @@ export function addClip(doc: RiveDoc, c: { artboard?: string; object: string; so
   const source = getObject(doc, c.source, ab.id).o;
   if (source.id === o.id) throw new ApiError('An object cannot be its own mask');
   // the mask must live outside what it clips, or the runtime clips it away too
+  const visited = new Set<string>();
   for (let parent: CoreObj | undefined = source; parent; parent = findObj(ab, String(parent.props.parentId ?? ''))) {
+    if (visited.has(parent.id)) throw new ApiError('The object hierarchy contains a parent cycle');
+    visited.add(parent.id);
     if (parent.id === o.id) throw new ApiError('The mask cannot be inside the object it masks');
   }
   const existing = clipsOf(ab, o.id).find((x) => x.props.sourceId === source.id);

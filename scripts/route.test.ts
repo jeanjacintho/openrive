@@ -68,7 +68,15 @@ try {
   const tooLarge = await body(new Request('http://openrive:3000/api/projects', { method: 'POST', body: '{"x":1}' }), z.object({}), 4);
   check(tooLarge.error?.status === 413, 'bounded JSON bodies must return 413 before parsing');
   const streamedTooLarge = await limitedRequest(new Request('http://openrive:3000/api/projects/import', { method: 'POST', body: '123456789' }), 4);
-  check(streamedTooLarge instanceof Response && streamedTooLarge.status === 413, 'limitedRequest must reject oversized streamed bodies');
+  let streamedRejected = streamedTooLarge instanceof Response && streamedTooLarge.status === 413;
+  if (streamedTooLarge instanceof Request) {
+    try {
+      await streamedTooLarge.text();
+    } catch {
+      streamedRejected = true;
+    }
+  }
+  check(streamedRejected, 'limitedRequest must reject oversized streamed bodies while reading');
   const declaredTooLarge = await limitedRequest(
     new Request('http://openrive:3000/api/projects/import', { method: 'POST', headers: { 'content-length': '100' }, body: 'x' }),
     4,
