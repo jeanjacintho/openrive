@@ -96,7 +96,7 @@ try {
     try {
       await multipart.formData();
     } catch (error) {
-      multipartRejected = error instanceof BodyTooLargeError || /too large/i.test(String(error));
+      multipartRejected = error instanceof BodyTooLargeError;
     }
   }
   check(multipartRejected, 'oversized multipart bodies must reject with 413/BodyTooLargeError');

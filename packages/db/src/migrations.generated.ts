@@ -106,10 +106,10 @@ export const migrations: EmbeddedMigration[] = [
   },
   {
     "tag": "0008_black_maddog",
-    "hash": "2dbb447947441cb894ef66f43d84ab03f4b32eb67130cfda4b4a2b265de892e9",
+    "hash": "4305c45299b7b7c6d5279d85a388c6f40df155887008f92904b9ac5b371ca110",
     "statements": [
       "-- Preserve existing files with orphaned local owner IDs before enforcing the FK.\nUPDATE \"projects\" SET \"owner_id\" = 'openrive-legacy-unassigned' WHERE \"owner_id\" = '';",
-      "INSERT INTO \"users\" (\"id\", \"name\", \"color\")\nSELECT DISTINCT p.\"owner_id\", p.\"owner_id\", '#6b7280'\nFROM \"projects\" p\nLEFT JOIN \"users\" u ON u.\"id\" = p.\"owner_id\"\nWHERE u.\"id\" IS NULL;",
+      "-- Placeholder owners are local rows with defaults (role editor, disabled/banned false)\n-- and no password account; first-signup admin uses credential accounts plus the\n-- FIRST_ADMIN_CLAIM settings row, not the raw user count, so these rows are safe.\nINSERT INTO \"users\" (\"id\", \"name\", \"color\")\nSELECT DISTINCT p.\"owner_id\", p.\"owner_id\", '#6b7280'\nFROM \"projects\" p\nLEFT JOIN \"users\" u ON u.\"id\" = p.\"owner_id\"\nWHERE u.\"id\" IS NULL;",
       "ALTER TABLE \"projects\" ADD CONSTRAINT \"projects_owner_id_users_id_fk\" FOREIGN KEY (\"owner_id\") REFERENCES \"public\".\"users\"(\"id\") ON DELETE restrict ON UPDATE no action;",
       "CREATE INDEX \"accounts_user_id_idx\" ON \"accounts\" USING btree (\"user_id\");",
       "CREATE INDEX \"projects_owner_id_idx\" ON \"projects\" USING btree (\"owner_id\");",

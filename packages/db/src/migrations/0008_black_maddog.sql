@@ -1,5 +1,8 @@
 -- Preserve existing files with orphaned local owner IDs before enforcing the FK.
 UPDATE "projects" SET "owner_id" = 'openrive-legacy-unassigned' WHERE "owner_id" = '';--> statement-breakpoint
+-- Placeholder owners are local rows with defaults (role editor, disabled/banned false)
+-- and no password account; first-signup admin uses credential accounts plus the
+-- FIRST_ADMIN_CLAIM settings row, not the raw user count, so these rows are safe.
 INSERT INTO "users" ("id", "name", "color")
 SELECT DISTINCT p."owner_id", p."owner_id", '#6b7280'
 FROM "projects" p
