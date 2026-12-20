@@ -66,7 +66,7 @@ function acquireLock(lockFile: string, where: string): () => void {
       // our own PID can be a leftover lock after a container/process restart
       if (Number.isInteger(pid) && pid > 0 && pid !== process.pid && isProcessAlive(pid)) {
         throw new Error(
-          `The embedded database at ${where} is already open in process ${pid}. Stop that process or set DATABASE_URL to use a shared PostgreSQL server.`,
+          `The embedded database at ${where} is in use by process ${pid}. Stop that process or set DATABASE_URL to use a shared PostgreSQL server.`,
         );
       }
       try {

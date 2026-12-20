@@ -17,7 +17,8 @@ Usage:
 
 Server
   serve [--port 3000] [--host 0.0.0.0] [--dev]     Start the editor
-  mcp                                              Start the MCP server (stdio) for AI assistants
+  mcp                                              Connect stdio MCP to the running editor (starts it if needed)
+  mcp --standalone                                 Start a separate stdio MCP server
 
 Projects
   list                                             List projects
@@ -102,7 +103,9 @@ async function main() {
     case 'serve':
       return commands.serve(options);
     case 'mcp':
-      return (await import('./mcp-server')).startMcpServer();
+      return options.standalone
+        ? (await import('./mcp-server')).startMcpServer()
+        : (await import('./mcp-bridge')).startMcpBridge();
     case 'list':
       return commands.listProjects();
     case 'templates':
