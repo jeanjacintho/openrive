@@ -3,7 +3,7 @@
 import { deleteObjectsByRef, addPath, addShape, parseColor } from '@openrive/rive/api';
 import { exportRiv, importRiv } from '@openrive/rive/document';
 import { newDoc } from '@openrive/rive/factory';
-import { importSvg, parsePathData } from '@openrive/rive/svg';
+import { importSvg, inspectSvg, parsePathData } from '@openrive/rive/svg';
 
 let failures = 0;
 function check(name: string, ok: boolean, detail = '') {
