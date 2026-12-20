@@ -126,7 +126,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.release_version != '' && format('refs/tags/v{0}', inputs.release_version) || github.ref }}
+          ref: ${{ inputs.release_version != '' && format('refs/tags/{0}', needs.version.outputs.tag) || github.ref }}
 
       - uses: oven-sh/setup-bun@v2
         with:

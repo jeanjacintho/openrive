@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { ELECTROBUN_VERSION_PATTERN, PACKAGE_VERSION_PATTERN, stampVersion } from './desktop-version';
 
 const configPattern = ELECTROBUN_VERSION_PATTERN;
@@ -23,11 +24,12 @@ try {
 }
 if (!missingFieldRejected) throw new Error('Version stamping must fail when a version field is missing.');
 
-const realConfig = readFileSync('apps/desktop/electrobun.config.ts', 'utf8');
+const root = path.join(import.meta.dir, '..');
+const realConfig = readFileSync(path.join(root, 'apps/desktop/electrobun.config.ts'), 'utf8');
 if (!stampVersion(realConfig, configPattern, '9.9.9', 'electrobun.config.ts').includes("version: '9.9.9'")) {
   throw new Error('Electrobun config pattern must stamp the real configuration version field.');
 }
-const realPackage = readFileSync('package.json', 'utf8');
+const realPackage = readFileSync(path.join(root, 'package.json'), 'utf8');
 if (!stampVersion(realPackage, packagePattern, '9.9.9', 'package.json').includes('"version": "9.9.9"')) {
   throw new Error('Package pattern must stamp the real package.json root version field.');
 }
