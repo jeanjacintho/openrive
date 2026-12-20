@@ -5,8 +5,8 @@ and fixed before details become public.
 
 ## Supported versions
 
-Security fixes are provided for the latest tagged release and the current `main` branch. Older releases are not
-guaranteed to receive fixes; upgrade to the latest release where possible.
+Security fixes are provided for the current `main` branch and the latest published release (when one exists). Older
+releases are not guaranteed to receive fixes; upgrade to the latest release where possible.
 
 | Version | Supported |
 | --- | --- |
