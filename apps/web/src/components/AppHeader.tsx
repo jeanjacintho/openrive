@@ -132,12 +132,12 @@ export function AppHeader() {
   );
 }
 
-/** The OpenRive logo (public/logo.svg) on a light badge so the dark letterform stays visible. */
+/** The OpenRive mark (public/logo.png) on a light badge. */
 export function AppIcon({ size = 24 }: { size?: number }) {
   return (
     <span className="inline-flex items-center justify-center rounded-md bg-white shrink-0" style={{ width: size, height: size }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/logo.svg" alt="OpenRive" style={{ width: size * 0.72, height: size * 0.72 }} />
+      <img src="/logo.png" alt="OpenRive" style={{ width: size * 0.84, height: size * 0.84 }} />
     </span>
   );
 }

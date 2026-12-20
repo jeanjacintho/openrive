@@ -1,7 +1,6 @@
-// Brand template: the OpenRive logo (interactive eye).
+// Brand template: the OpenRive mark (two interlocking motion arcs).
 import {
   addAnimation,
-  addDistanceConstraint,
   addInput,
   addKeyframes,
   addListener,
@@ -13,13 +12,13 @@ import {
   defineColor,
   getArtboard,
 } from './api';
-import { newLayer, obj } from './factory';
-import { RiveDoc } from './document';
-import { insertObjects, moveBefore, reparent } from './ops';
+import { newLayer } from './factory';
+import { moveBefore } from './ops';
 import { OPENRIVE_LOGO_SVG } from './logo-svg';
 import { importSvg } from './svg';
 import { addTheme, applyTheme, setSwatchColor } from './theme';
 import { base } from './templates-base';
+import type { RiveDoc } from './document';
 import type { Template } from './templates';
 
 /** Adds a layer to a state machine and returns its name. */
@@ -33,34 +32,37 @@ function addLayer(doc: RiveDoc, sm: string, name: string) {
 export const openriveLogo: Template = {
   id: 'openrive-logo',
   name: 'OpenRive Logo',
-  description: 'The OpenRive logo with an eye that follows your cursor, dilates on hover, blinks, and bounces when clicked.',
-  learn: ['SVG import', 'Align-to-pointer listeners', 'Distance constraints', 'Multiple state machine layers'],
+  description: 'The OpenRive mark with gently floating arcs, a hover tilt, and a springy click bounce.',
+  learn: ['SVG import', 'Keyframes', 'State machine layers', 'Hover and click listeners'],
   build() {
     const doc = base('OpenRive Logo', 500, 500, '#f5f5f2');
     const ab = getArtboard(doc);
-    defineColor(doc, 'Ink', '#1d1d1b');
-    defineColor(doc, 'Brand', '#0068ff');
-    defineColor(doc, 'Glint', '#ffffff');
+    defineColor(doc, 'Arc A', '#4f46e5');
+    defineColor(doc, 'Arc B', '#06b6d4');
 
-    const { group, shapes } = importSvg(OPENRIVE_LOGO_SVG, { artboard: ab, x: 250, y: 250, width: 300, name: 'Logo', names: ['Letter', 'Eye', 'Iris', 'Glint'] });
-    const [, eye, iris, glint] = shapes;
-    // group the eye parts around the eye's center so it can blink and act as the constraint anchor
-    const eyeGroup = obj('Node', { name: 'Eye Group', parentId: group.id, x: eye.props.x, y: eye.props.y });
-    insertObjects(ab, [eyeGroup], glint.id);
-    for (const s of [glint, iris, eye]) reparent(ab, s.id, eyeGroup.id);
+    const { group, shapes } = importSvg(OPENRIVE_LOGO_SVG, {
+      artboard: ab,
+      x: 250,
+      y: 250,
+      width: 300,
+      name: 'Logo',
+      names: ['Upper Arc', 'Lower Arc'],
+    });
+    const [upper, lower] = shapes;
+    applyThemeColor(doc, 'Upper Arc', 'Arc A');
+    applyThemeColor(doc, 'Lower Arc', 'Arc B');
 
-    applyThemeColor(doc, 'Letter', 'Ink');
-    applyThemeColor(doc, 'Eye', 'Ink');
-    applyThemeColor(doc, 'Iris', 'Brand');
-    applyThemeColor(doc, 'Glint', 'Glint');
-
-    // the iris stays inside the eye, the glint inside the iris
-    addDistanceConstraint(doc, { object: 'Iris', target: 'Eye Group', distance: 11.5 });
-    addDistanceConstraint(doc, { object: 'Glint', target: 'Iris', distance: 9 });
-
-    // timelines
+    // Intro: fade and spring the mark in, then stay at rest.
     addAnimation(doc, { name: 'Intro', duration: 0.9, loop: 'oneShot' });
-    addKeyframes(doc, { animation: 'Intro', object: 'Logo', property: 'opacity', keys: [{ frame: 0, value: 0, ease: 'easeOut' }, { frame: 24, value: 1 }] });
+    addKeyframes(doc, {
+      animation: 'Intro',
+      object: 'Logo',
+      property: 'opacity',
+      keys: [
+        { frame: 0, value: 0, ease: 'easeOut' },
+        { frame: 24, value: 1 },
+      ],
+    });
     // the Logo group's scale fits the SVG to 300px; keep that as the rest value
     const rest = group.props.scaleX as number;
     for (const p of ['scaleX', 'scaleY'])
@@ -69,35 +71,56 @@ export const openriveLogo: Template = {
         object: 'Logo',
         property: p,
         keys: [
-          { frame: 0, value: rest * 0.6, ease: 'easeOutBack' },
+          { frame: 0, value: rest * 0.66, ease: 'easeOutBack' },
           { frame: 42, value: rest },
         ],
       });
 
-    addAnimation(doc, { name: 'Blink', duration: 3.6, loop: 'loop' });
+    // Float: a calm upward drift on the two arcs, independent from the logo group.
+    addAnimation(doc, { name: 'Float', duration: 3.2, loop: 'loop' });
+    const upperY = Number(upper.props.y ?? 0);
+    const lowerY = Number(lower.props.y ?? 0);
     addKeyframes(doc, {
-      animation: 'Blink',
-      object: 'Eye Group',
-      property: 'scaleY',
+      animation: 'Float',
+      object: 'Upper Arc',
+      property: 'y',
       keys: [
-        { frame: 0, value: 1 },
-        { frame: 196, value: 1, ease: 'easeIn' },
-        { frame: 202, value: 0.08, ease: 'easeOut' },
-        { frame: 210, value: 1 },
-        { frame: 216, value: 1 },
+        { frame: 0, value: upperY + 4, ease: 'easeInOut' },
+        { frame: 96, value: upperY - 4, ease: 'easeInOut' },
+        { frame: 192, value: upperY + 4 },
+      ],
+    });
+    addKeyframes(doc, {
+      animation: 'Float',
+      object: 'Lower Arc',
+      property: 'y',
+      keys: [
+        { frame: 0, value: lowerY - 4, ease: 'easeInOut' },
+        { frame: 96, value: lowerY + 4, ease: 'easeInOut' },
+        { frame: 192, value: lowerY - 4 },
       ],
     });
 
+    // Hover: tilt the two arcs slightly away from each other.
     addAnimation(doc, { name: 'Calm', duration: 0.25, loop: 'oneShot' });
-    for (const o of ['Iris', 'Glint']) for (const p of ['scaleX', 'scaleY']) addKeyframes(doc, { animation: 'Calm', object: o, property: p, keys: [{ frame: 0, value: 1 }] });
-    addAnimation(doc, { name: 'Dilate', duration: 0.35, loop: 'oneShot' });
-    for (const [o, v] of [
-      ['Iris', 1.28],
-      ['Glint', 1.4],
-    ] as const)
-      for (const p of ['scaleX', 'scaleY'])
-        addKeyframes(doc, { animation: 'Dilate', object: o, property: p, keys: [{ frame: 0, value: 1, ease: 'easeOutBack' }, { frame: 18, value: v }] });
+    addAnimation(doc, { name: 'Dilate', duration: 0.4, loop: 'oneShot' });
+    for (const [name, turn] of [
+      ['Upper Arc', 6],
+      ['Lower Arc', -6],
+    ] as const) {
+      addKeyframes(doc, { animation: 'Calm', object: name, property: 'rotationDegrees', keys: [{ frame: 0, value: 0 }] });
+      addKeyframes(doc, {
+        animation: 'Dilate',
+        object: name,
+        property: 'rotationDegrees',
+        keys: [
+          { frame: 0, value: 0, ease: 'easeOutBack' },
+          { frame: 24, value: turn },
+        ],
+      });
+    }
 
+    // Click: spring the whole mark when poked.
     addAnimation(doc, { name: 'Still', duration: 0.1, loop: 'oneShot' });
     addAnimation(doc, { name: 'Poke', duration: 0.6, loop: 'oneShot' });
     for (const p of ['scaleX', 'scaleY'])
@@ -114,7 +137,7 @@ export const openriveLogo: Template = {
       });
     addKeyframes(doc, {
       animation: 'Poke',
-      object: 'Letter',
+      object: 'Logo',
       property: 'rotationDegrees',
       keys: [
         { frame: 0, value: 0, ease: 'easeOut' },
@@ -138,9 +161,9 @@ export const openriveLogo: Template = {
     addTransition(doc, { layer: 'Click', from: 'Still', to: 'Poke', conditions: [{ input: 'poke' }] });
     addTransition(doc, { layer: 'Click', from: 'Poke', to: 'Still', exitTimeMs: 600 });
 
-    addLayer(doc, 'Logo', 'Blink');
-    addState(doc, { layer: 'Blink', animation: 'Blink', x: 200, y: 20 });
-    addTransition(doc, { layer: 'Blink', from: 'entry', to: 'Blink' });
+    addLayer(doc, 'Logo', 'Motion');
+    addState(doc, { layer: 'Motion', animation: 'Float', x: 200, y: 20 });
+    addTransition(doc, { layer: 'Motion', from: 'entry', to: 'Float' });
 
     addLayer(doc, 'Logo', 'Hover');
     addState(doc, { layer: 'Hover', animation: 'Calm', x: 200, y: 20 });
@@ -149,23 +172,20 @@ export const openriveLogo: Template = {
     addTransition(doc, { layer: 'Hover', from: 'Calm', to: 'Dilate', conditions: [{ input: 'hover', value: true }] });
     addTransition(doc, { layer: 'Hover', from: 'Dilate', to: 'Calm', durationMs: 200, conditions: [{ input: 'hover', value: false }] });
 
-    // a transparent full-artboard shape catches pointer moves anywhere (drawn behind everything)
+    // a transparent full-artboard shape catches pointer events anywhere (drawn behind everything)
     const hit = addShape(doc, { kind: 'rectangle', name: 'Hit Area', x: 250, y: 250, width: 500, height: 500, fill: '#ffffff00' });
     moveBefore(ab, hit.id, null, ab.artboard.id); // last = drawn at the back
-    addListener(doc, { target: 'Hit Area', event: 'move', name: 'Look at pointer', actions: [{ alignTarget: 'Iris' }, { alignTarget: 'Glint' }] });
-    addListener(doc, { target: 'Eye', event: 'enter', name: 'Hover eye', actions: [{ input: 'hover', value: true }] });
-    addListener(doc, { target: 'Eye', event: 'exit', name: 'Leave eye', actions: [{ input: 'hover', value: false }] });
-    addListener(doc, { target: 'Eye', event: 'click', name: 'Poke eye', actions: [{ input: 'poke' }] });
-    addListener(doc, { target: 'Letter', event: 'click', name: 'Poke letter', actions: [{ input: 'poke' }] });
+    addListener(doc, { target: 'Hit Area', event: 'enter', name: 'Hover mark', actions: [{ input: 'hover', value: true }] });
+    addListener(doc, { target: 'Hit Area', event: 'exit', name: 'Leave mark', actions: [{ input: 'hover', value: false }] });
+    addListener(doc, { target: 'Hit Area', event: 'click', name: 'Poke mark', actions: [{ input: 'poke' }] });
 
     // light + dark themes
     doc.editor!.themes[0].name = 'Light';
     const dark = addTheme(doc, 'Dark');
     const id = (n: string) => doc.editor!.swatches.find((s) => s.name === n)!.id;
     setSwatchColor(doc, id('Background'), 0xff121316, dark.id);
-    setSwatchColor(doc, id('Ink'), 0xfff5f5f2, dark.id);
-    setSwatchColor(doc, id('Brand'), 0xff3d8bff, dark.id);
-    setSwatchColor(doc, id('Glint'), 0xff121316, dark.id);
+    setSwatchColor(doc, id('Arc A'), 0xff818cf8, dark.id);
+    setSwatchColor(doc, id('Arc B'), 0xff22d3ee, dark.id);
     applyTheme(doc, doc.editor!.themes[0].id);
     return doc;
   },
