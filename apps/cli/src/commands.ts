@@ -11,7 +11,7 @@ import { buildBundle, bundleFileName, type BundleFile } from '@openrive/rive/bun
 import { diagnoseRiv } from '@openrive/rive/diagnostics';
 import { exportRiv, importRiv, type RiveDoc } from '@openrive/rive/document';
 import { exportSource, exportSourceFiles, importSource, importSourceFiles, isOpenRiveSource } from '@openrive/rive/source';
-import { roleSchema } from '@openrive/shared';
+import { isAdministratorRole, roleSchema } from '@openrive/shared';
 import { env } from '@openrive/shared/env';
 import {
   createProject,
@@ -439,8 +439,8 @@ export async function users(args: string[], opts: Options) {
     if (!user) throw new StoreError(`User "${ref}" not found`);
     const disabled = 'disabled' in user && user.disabled;
     const active = list.filter((u) => !('disabled' in u && u.disabled));
-    const activeAdmins = active.filter((u) => u.role === 'admin');
-    if (user.role === 'admin' && !disabled && activeAdmins.length === 1) throw new StoreError('Cannot remove the last admin');
+    const activeAdmins = active.filter((u) => isAdministratorRole(u.role));
+    if (isAdministratorRole(user.role) && !disabled && activeAdmins.length === 1) throw new StoreError('Cannot remove the last admin');
     const heir = activeAdmins.find((u) => u.id !== user.id) ?? active.find((u) => u.id !== user.id);
     if (!heir) throw new StoreError('No active account can receive the files');
     if (authEnabled()) {
