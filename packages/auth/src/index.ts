@@ -14,6 +14,8 @@ import { APIError } from 'better-auth/api';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { hashPassword as hashScrypt, verifyPassword as verifyScrypt } from 'better-auth/crypto';
 import { db, schema } from '@openrive/db';
+
+export { deleteUserAndTransferProjects as deleteAccountAndTransferProjects } from '@openrive/db';
 import { createRedisInfrastructure, type RedisInfrastructure } from '@openrive/redis';
 import { authRequired, env } from '@openrive/shared/env';
 import type { ProjectMeta, Role, User } from '@openrive/shared';
@@ -44,6 +46,7 @@ export function passwordProblem(password: string): string | null {
 // that until a request actually needs an account.
 
 const SECRET_KEY = 'auth.secret';
+const FIRST_ADMIN_CLAIM = 'auth.first-admin-claim';
 
 let redisInstance: Promise<RedisInfrastructure | undefined> | null = null;
 
@@ -176,11 +179,24 @@ async function build() {
                 message: hasPassword ? 'An administrator creates the accounts on this server' : 'Accounts on this server are created with the openrive command',
               });
             }
+            // Claim the first administrator through a unique database row. A
+            // read-then-insert count lets two simultaneous signups both become
+            // administrators; the conflict-safe claim makes the decision once
+            // across every application replica.
+            let firstAdmin = false;
+            if (!hasPassword) {
+              const [claim] = await conn
+                .insert(schema.settings)
+                .values({ key: FIRST_ADMIN_CLAIM, value: crypto.randomUUID() })
+                .onConflictDoNothing()
+                .returning();
+              firstAdmin = !!claim;
+            }
             const count = await conn.$count(schema.users);
             return {
               data: {
                 ...user,
-                role: hasPassword ? 'editor' : 'admin',
+                role: firstAdmin ? 'admin' : 'editor',
                 color: COLORS[count % COLORS.length]!,
                 position: count,
               },

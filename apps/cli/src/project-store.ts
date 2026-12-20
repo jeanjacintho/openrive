@@ -6,7 +6,7 @@ import * as storage from '@openrive/db';
 import { exportRiv, importRiv, type RiveDoc } from '@openrive/rive/document';
 import { EXAMPLES, getExample } from '@openrive/rive/examples';
 import { getTemplate, TEMPLATES } from '@openrive/rive/templates';
-import type { ProjectMeta } from '@openrive/shared';
+import { MAX_RIV_BYTES, type ProjectMeta } from '@openrive/shared';
 import { env } from '@openrive/shared/env';
 import { parseDoc, stringifyDoc } from '@openrive/shared/serialize';
 import { createObjectStorage, projectRivKey, type ObjectStorage } from '@openrive/storage';
@@ -55,8 +55,10 @@ export async function getProjectRiv(id: string): Promise<Uint8Array | null> {
 
 export async function deleteProject(id: string) {
   const asset = await storage.getProjectAsset(id);
-  await storage.deleteProject(id);
-  if (cloudEdition() && asset?.rivStorageKey) await (await blobs()).delete(asset.rivStorageKey);
+  if (!asset) return;
+  const deleted = await storage.deleteProject(id, { expectedUpdatedAt: asset.updatedAt });
+  if (!deleted) throw new StoreError(`Project "${id}" changed while it was being deleted; try again`);
+  if (cloudEdition() && asset.rivStorageKey) await (await blobs()).delete(asset.rivStorageKey);
 }
 
 export function loadFont(name = 'Inter') {
@@ -120,7 +122,13 @@ export async function saveDoc(id: string, doc: RiveDoc, baseUpdatedAt?: number) 
       await (await blobs()).delete(key).catch(() => {});
       return null;
     }
-    if (previous?.rivStorageKey && previous.rivStorageKey !== key) await (await blobs()).delete(previous.rivStorageKey).catch(() => {});
+    if (previous?.rivStorageKey && previous.rivStorageKey !== key) {
+      try {
+        await (await blobs()).delete(previous.rivStorageKey);
+      } catch (error) {
+        console.error('Could not remove an old OpenRive object', error instanceof Error ? error.message : error);
+      }
+    }
     return updated;
   } catch (e) {
     await (await blobs()).delete(key).catch(() => {});
@@ -187,6 +195,7 @@ export async function importFile(file: string, name?: string, ownerId?: string) 
 
 /** Imports already-uploaded bytes; used by the HTTP MCP transport as well as the CLI. */
 export async function importBytes(bytes: Uint8Array, name?: string, ownerId?: string) {
+  if (bytes.byteLength > MAX_RIV_BYTES) throw new StoreError('The .riv file is larger than the 100 MB upload limit');
   const doc = importRiv(bytes);
   const riv = exportRiv(doc);
   return createStoredProject({

@@ -85,7 +85,8 @@ export const DELETE = handler(async (_request: Request, ctx: RouteContext<'/api/
   const denied = requireProjectManager(guard.user, existing);
   if (denied) return denied;
   const asset = await getProjectAsset(id);
-  await deleteProject(id);
+  const deleted = await deleteProject(id, { expectedUpdatedAt: existing.updatedAt });
+  if (!deleted) return fail('Project changed while it was being deleted; reload and try again', 409);
   if (cloudEdition()) await removeProjectRiv(asset?.rivStorageKey);
   return json({ ok: true });
 });

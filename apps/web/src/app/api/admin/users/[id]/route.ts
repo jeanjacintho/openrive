@@ -1,5 +1,5 @@
-import { deleteAccount, getAccount, listAccounts, revokeUserSessions, updateAccount } from '@openrive/auth';
-import { listProjects, updateProject } from '@openrive/db';
+import { deleteAccountAndTransferProjects, getAccount, listAccounts, revokeUserSessions, updateAccount } from '@openrive/auth';
+import { CannotDeleteLastAdminError, TransferHeirError, listProjects } from '@openrive/db';
 import { adminUpdateUserSchema } from '@openrive/shared';
 import { requireAdmin } from '@/lib/server/auth';
 import { body, fail, handler, json, notFound, routeId } from '@/lib/server/route';
@@ -55,17 +55,19 @@ export const DELETE = handler(async (request: Request, ctx: RouteContext<'/api/a
 
   // the removed account's files move to an active user, so nothing is orphaned
   const transferTo = new URL(request.url).searchParams.get('transferTo');
-  const heir =
-    accounts.find((a) => a.id === transferTo && a.id !== id && !a.disabled) ??
-    active.find((a) => a.id !== id) ??
-    accounts.find((a) => a.id !== id && !a.disabled);
-  if (!heir) return fail('No active account can receive the files');
-  for (const project of await listProjects()) {
-    if (project.ownerId === id) await updateProject(project.id, { ownerId: heir.id });
-  }
+  const heir = accounts.find((a) => a.id === transferTo && a.id !== id && !a.disabled) ?? active.find((a) => a.id !== id);
+  const hasOwnedProjects = (await listProjects()).some((project) => project.ownerId === id);
+  if (hasOwnedProjects && !heir) return fail('An active user is required to receive the account files', 409);
   await revokeUserSessions(id);
-  await deleteAccount(id);
-  return json({ ok: true, transferredTo: heir.id });
+  try {
+    const deleted = await deleteAccountAndTransferProjects(id, heir?.id);
+    if (!deleted) return notFound();
+    return json({ ok: true, transferredTo: heir?.id ?? null });
+  } catch (e) {
+    if (e instanceof CannotDeleteLastAdminError) return fail(e.message, 409);
+    if (e instanceof TransferHeirError) return fail(e.message, 409);
+    throw e;
+  }
 });
 
 export const GET = handler(async (_request: Request, ctx: RouteContext<'/api/admin/users/[id]'>) => {

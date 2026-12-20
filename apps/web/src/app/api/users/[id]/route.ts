@@ -1,4 +1,4 @@
-import { listProjects, listUsers, saveUsers, updateProject } from '@openrive/db';
+import { CannotDeleteLastAdminError, TransferHeirError, deleteLocalUserAndTransferProjects, listUsers, updateLocalUser } from '@openrive/db';
 import { updateUserSchema } from '@openrive/shared';
 import { body, fail, handler, json, notFound, routeId } from '@/lib/server/route';
 import { requireAdmin } from '@/lib/server/auth';
@@ -13,13 +13,13 @@ export const PUT = handler(async (request: Request, ctx: RouteContext<'/api/user
   const users = await listUsers();
   const user = users.find((u) => u.id === id);
   if (!user) return notFound();
-  const admins = users.filter((u) => u.role === 'admin').length;
-  if (parsed.data.role && parsed.data.role !== 'admin' && user.role === 'admin' && admins === 1) {
-    return fail('At least one admin is required');
+  try {
+    const updated = await updateLocalUser(id, parsed.data);
+    return updated ? json(updated) : notFound();
+  } catch (e) {
+    if ((e as Error).message === 'At least one admin is required') return fail((e as Error).message);
+    throw e;
   }
-  Object.assign(user, parsed.data);
-  await saveUsers(users);
-  return json(user);
 });
 
 export const DELETE = handler(async (request: Request, ctx: RouteContext<'/api/users/[id]'>) => {
@@ -33,11 +33,15 @@ export const DELETE = handler(async (request: Request, ctx: RouteContext<'/api/u
   if (user.role === 'admin' && users.filter((u) => u.role === 'admin').length === 1) return fail('Cannot delete the last admin');
   const remaining = users.filter((u) => u.id !== id);
   const transferTo = new URL(request.url).searchParams.get('transferTo');
-  const heir = remaining.find((u) => u.id === transferTo) ?? remaining.find((u) => u.role === 'admin')!;
-  // the removed user's files move to another user, so nothing becomes unreachable
-  for (const project of await listProjects()) {
-    if (project.ownerId === id) await updateProject(project.id, { ownerId: heir.id });
+  const heir = remaining.find((u) => u.id === transferTo) ?? remaining.find((u) => u.role === 'admin');
+  if (!heir) return fail('A remaining user is required to receive the files', 409);
+  try {
+    const deleted = await deleteLocalUserAndTransferProjects(id, heir.id);
+    if (!deleted) return notFound();
+    return json({ ok: true });
+  } catch (e) {
+    if (e instanceof CannotDeleteLastAdminError) return fail('Cannot delete the last admin', 409);
+    if (e instanceof TransferHeirError) return fail(e.message, 409);
+    throw e;
   }
-  await saveUsers(remaining);
-  return json({ ok: true });
 });
