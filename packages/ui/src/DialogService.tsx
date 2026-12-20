@@ -71,6 +71,7 @@ function registerDialogRequestHandler(handler: DialogRequestHandler) {
 export function confirmDialog(options: ConfirmDialogOptions): Promise<boolean> {
   return new Promise((resolve, reject) => {
     if (!requestHandler) {
+      // DialogProvider is mounted once at the root layout; callers do not need a catch for this.
       reject(new Error('DialogProvider is not mounted.'));
       return;
     }
@@ -81,6 +82,7 @@ export function confirmDialog(options: ConfirmDialogOptions): Promise<boolean> {
 export function promptDialog(options: PromptDialogOptions): Promise<string | null> {
   return new Promise((resolve, reject) => {
     if (!requestHandler) {
+      // DialogProvider is mounted once at the root layout; callers do not need a catch for this.
       reject(new Error('DialogProvider is not mounted.'));
       return;
     }
