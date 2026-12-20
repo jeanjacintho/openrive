@@ -1,11 +1,14 @@
 // Small helpers shared by every route handler: zod-validated bodies, consistent
 // error shapes, and id validation.
-import { formatIssues, idSchema } from '@openrive/shared';
+import { formatIssues, idSchema, MAX_RIV_BYTES } from '@openrive/shared';
 import type { z } from 'zod';
 
 export const MAX_STANDARD_JSON_BODY_BYTES = 2 * 1024 * 1024;
-export const MAX_PROJECT_JSON_BODY_BYTES = 192 * 1024 * 1024;
+// Must accommodate MAX_DOC_CHARS + MAX_RIV_BASE64_CHARS + MAX_THUMBNAIL_CHARS
+// plus JSON metadata/escaping in one project save.
+export const MAX_PROJECT_JSON_BODY_BYTES = 224 * 1024 * 1024;
 export const MAX_MCP_BODY_BYTES = 192 * 1024 * 1024;
+export const MAX_IMPORT_BODY_BYTES = MAX_RIV_BYTES + 2 * 1024 * 1024;
 
 export const json = (data: unknown, status = 200) => Response.json(data, { status });
 export const fail = (error: string, status = 400) => Response.json({ error }, { status });

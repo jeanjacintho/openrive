@@ -1,4 +1,4 @@
-import { body, requireSameOrigin } from '../apps/web/src/lib/server/route';
+import { body, limitedRequest, requireSameOrigin } from '../apps/web/src/lib/server/route';
 import { z } from 'zod';
 
 function check(condition: unknown, message: string) {
@@ -67,6 +67,16 @@ try {
   );
   const tooLarge = await body(new Request('http://openrive:3000/api/projects', { method: 'POST', body: '{"x":1}' }), z.object({}), 4);
   check(tooLarge.error?.status === 413, 'bounded JSON bodies must return 413 before parsing');
+  const streamedTooLarge = await limitedRequest(new Request('http://openrive:3000/api/projects/import', { method: 'POST', body: '123456789' }), 4);
+  check(streamedTooLarge instanceof Response && streamedTooLarge.status === 413, 'limitedRequest must reject oversized streamed bodies');
+  const declaredTooLarge = await limitedRequest(
+    new Request('http://openrive:3000/api/projects/import', { method: 'POST', headers: { 'content-length': '100' }, body: 'x' }),
+    4,
+  );
+  check(declaredTooLarge instanceof Response && declaredTooLarge.status === 413, 'limitedRequest must reject oversized content-length before reading');
+  const bounded = await limitedRequest(new Request('http://openrive:3000/api/projects/import', { method: 'POST', body: '1234' }), 4);
+  check(bounded instanceof Request, 'limitedRequest must return a readable Request within the limit');
+  check(bounded instanceof Request && (await bounded.text()) === '1234', 'limitedRequest must preserve the request body');
   console.log('Route origin and body-limit checks passed');
 } finally {
   for (const [name, value] of Object.entries(saved)) {

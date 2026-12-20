@@ -1,6 +1,6 @@
 import { canCreateProjects } from '@openrive/auth';
 import { MAX_RIV_BYTES } from '@openrive/shared';
-import { fail, handler, json, limitedRequest, requireSameOrigin } from '@/lib/server/route';
+import { fail, handler, json, limitedRequest, MAX_IMPORT_BODY_BYTES } from '@/lib/server/route';
 import { requireUser } from '@/lib/server/auth';
 import { importProjectBytes, InvalidRivError } from '@/lib/server/project-import';
 
@@ -8,9 +8,7 @@ export const dynamic = 'force-dynamic';
 
 /** Multipart upload endpoint used by the dashboard and the desktop build. */
 export const POST = handler(async (request: Request) => {
-  const originError = requireSameOrigin(request);
-  if (originError) return originError;
-  const bounded = await limitedRequest(request, MAX_RIV_BYTES + 2 * 1024 * 1024);
+  const bounded = await limitedRequest(request, MAX_IMPORT_BODY_BYTES);
   if (bounded instanceof Response) return bounded;
   request = bounded;
   const guard = await requireUser();
