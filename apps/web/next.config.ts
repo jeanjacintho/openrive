@@ -17,7 +17,7 @@ const nextConfig: NextConfig = {
   // workspace packages ship TypeScript sources
   transpilePackages: ['@openrive/cli', '@openrive/rive', '@openrive/shared', '@openrive/ui', '@openrive/db'],
   // native/optional server dependencies must not be bundled
-  serverExternalPackages: ['pg', '@electric-sql/pglite'],
+  serverExternalPackages: ['pg', '@electric-sql/pglite', '@napi-rs/canvas'],
   poweredByHeader: false,
   env: {
     NEXT_PUBLIC_APP_VERSION: appVersion,
