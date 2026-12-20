@@ -11,7 +11,16 @@ const rivPath = path.join(temp, 'fixture.riv');
 const sourcePath = path.join(temp, 'fixture.oriv');
 const sourceDir = path.join(temp, 'fixture-source');
 const pngPath = path.join(temp, 'fixture.png');
+const mismatchPath = path.join(temp, 'mismatch.riv');
 writeFileSync(rivPath, exportRiv(newDoc('CLI fixture')));
+const validBytes = readFileSync(rivPath);
+// Re-encode fileId 0 as an overlong varuint: the reader accepts it, the writer emits the canonical byte.
+const mismatchBytes = new Uint8Array(validBytes.length + 1);
+mismatchBytes.set(validBytes.subarray(0, 6), 0);
+mismatchBytes[6] = 0x80;
+mismatchBytes[7] = 0x00;
+mismatchBytes.set(validBytes.subarray(7), 8);
+writeFileSync(mismatchPath, mismatchBytes);
 
 function run(...args: string[]) {
   const result = Bun.spawnSync([process.execPath, 'apps/cli/src/index.ts', ...args], {
@@ -47,6 +56,7 @@ try {
   if (!expectFailure('render', rivPath, pngPath, '--time', '-1').includes('--time must be a finite')) throw new Error('CLI render should reject negative time values');
   if (!expectFailure('render', rivPath, pngPath, '--scale').includes('--scale requires')) throw new Error('CLI render should reject missing scale values');
   if (!expectFailure('render', rivPath, pngPath, '--scale', '5').includes('no greater than 4')) throw new Error('CLI render should reject unsafe scale values instead of silently clamping them');
+  if (!expectFailure('validate', mismatchPath).includes('re-encoded differently')) throw new Error('CLI validate must fail when a .riv re-encodes differently');
   run('source', 'export', rivPath, sourcePath);
   run('validate', sourcePath);
   const sourceOutline = run('info', sourcePath, '--json');

@@ -113,3 +113,5 @@ openrive --db postgres://localhost/openrive list
 > With the embedded database, stop the web app first (one process at a time), or give the CLI its own `--data` folder.
 
 See [Git-friendly sources and backups](source-format.md) for the folder layout, safety limits and CI examples.
+
+When a command accepts both a project name and a file path, an existing filesystem path (`.riv`, `.oriv`, or source folder) takes precedence over a project with the same name.

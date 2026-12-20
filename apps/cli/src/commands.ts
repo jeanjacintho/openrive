@@ -9,7 +9,7 @@ import { deleteLocalUserAndTransferProjects, importLegacyDataDir } from '@openri
 import { outline } from '@openrive/rive/api';
 import { buildBundle, bundleFileName, type BundleFile } from '@openrive/rive/bundle';
 import { diagnoseRiv } from '@openrive/rive/diagnostics';
-import { exportRiv, importRiv } from '@openrive/rive/document';
+import { exportRiv, importRiv, type RiveDoc } from '@openrive/rive/document';
 import { exportSource, exportSourceFiles, importSource, importSourceFiles, isOpenRiveSource } from '@openrive/rive/source';
 import { roleSchema } from '@openrive/shared';
 import { env } from '@openrive/shared/env';
@@ -85,13 +85,12 @@ function printOutline(o: ReturnType<typeof outline>) {
   if (o.themeColors.length) console.log(`\nTheme colors (${o.themes.find((t) => t.active)?.name}): ${o.themeColors.map((c) => `${c.name} ${c.color}`).join(', ')}`);
 }
 
-/** Loads a document from a project reference or a .riv path. */
+/** Loads a document from a project reference, a .riv file, or an editable source archive/folder. Existing filesystem paths take precedence over project names. */
 async function docFrom(ref: string) {
-  if (existsSync(ref) && statSync(ref).isDirectory()) return importSourceFiles(readSourceDirectory(ref));
-  if (existsSync(ref) && /\.(riv|oriv)$/i.test(ref)) {
-    const bytes = new Uint8Array(readFileSync(ref));
-    return isOpenRiveSource(bytes) ? importSource(bytes) : importRiv(bytes);
-  }
+  const input = loadSourceInput(ref);
+  if (input) return importSourceInput(input);
+  if (existsSync(ref) && /\.riv$/i.test(ref)) return importRiv(new Uint8Array(readFileSync(ref)));
+  if (existsSync(ref) && /\.oriv$/i.test(ref)) throw new StoreError(`${ref} is not a valid OpenRive source archive`);
   return (await loadDoc(ref)).doc;
 }
 
@@ -174,11 +173,11 @@ function runtimeDir() {
 
 function runtimeVersion() {
   const file = path.join(PROJECT_ROOT, 'apps', 'web', 'public', 'rive', 'runtime.json');
-  if (!existsSync(file)) return '2.42.2';
+  if (!existsSync(file)) return '2.44.2';
   try {
-    return (JSON.parse(readFileSync(file, 'utf8')) as { version?: string }).version ?? '2.42.2';
+    return (JSON.parse(readFileSync(file, 'utf8')) as { version?: string }).version ?? '2.44.2';
   } catch {
-    return '2.42.2';
+    return '2.44.2';
   }
 }
 
@@ -208,16 +207,17 @@ export function validate(args: string[]) {
   let failed = 0;
   for (const file of args) {
     try {
-      const isFolder = existsSync(file) && statSync(file).isDirectory();
-      const bytes = isFolder ? null : new Uint8Array(readFileSync(file));
-      if (isFolder || isOpenRiveSource(bytes!)) {
-        const sourceReport = isFolder ? diagnoseSourceFiles(readSourceDirectory(file)) : diagnoseSource(bytes!);
-        if (!sourceReport.valid) throw new Error(sourceReport.diagnostics.map((d) => d.message).join('; '));
+      const input = loadSourceInput(file);
+      if (input) {
+        const report = diagnoseDoc(() => importSourceInput(input));
+        if (!report.valid) throw new Error(report.diagnostics.map((d) => d.message).join('; '));
         console.log(`✓ ${file} (editable source)`);
         continue;
       }
-      const out = exportRiv(importRiv(bytes!));
-      const same = Buffer.from(out).equals(Buffer.from(bytes!));
+      const bytes = new Uint8Array(readFileSync(file));
+      const out = exportRiv(importRiv(bytes));
+      const same = Buffer.from(out).equals(Buffer.from(bytes));
+      if (!same) failed++;
       console.log(`${same ? '✓' : '≈'} ${file}${same ? ' (byte-identical)' : ' (re-encoded differently)'}`);
     } catch (e) {
       failed++;
@@ -251,6 +251,20 @@ function readSourceDirectory(dir: string): Record<string, Uint8Array> {
   return files;
 }
 
+type SourceInput = Uint8Array | Record<string, Uint8Array>;
+
+/** Returns editable source bytes/files for an existing source path, or null for other paths. */
+function loadSourceInput(file: string): SourceInput | null {
+  if (!existsSync(file)) return null;
+  if (statSync(file).isDirectory()) return readSourceDirectory(file);
+  const bytes = new Uint8Array(readFileSync(file));
+  return isOpenRiveSource(bytes) ? bytes : null;
+}
+
+function importSourceInput(input: SourceInput): RiveDoc {
+  return input instanceof Uint8Array ? importSource(input) : importSourceFiles(input);
+}
+
 export async function sourceCommand(args: string[]) {
   const [sub, ...values] = args;
   if (sub === 'export') {
@@ -275,11 +289,10 @@ export async function sourceCommand(args: string[]) {
   if (sub === 'import') {
     const file = values[0];
     if (!file) throw new StoreError('Usage: source import <file.oriv> [project name]');
-    const isFolder = existsSync(file) && statSync(file).isDirectory();
-    const bytes = isFolder ? null : new Uint8Array(readFileSync(file));
-    if (!isFolder && !isOpenRiveSource(bytes!)) throw new StoreError(`${file} is not an OpenRive source folder or .oriv archive`);
+    const input = loadSourceInput(file);
+    if (!input) throw new StoreError(`${file} is not an OpenRive source folder or .oriv archive`);
     const name = values.slice(1).join(' ') || path.basename(file).replace(/\.oriv$/i, '');
-    const doc = isFolder ? importSourceFiles(readSourceDirectory(file)) : importSource(bytes!);
+    const doc = importSourceInput(input);
     const meta = await importDoc(doc, name);
     console.log(`Imported ${file} → "${meta.name}" (${meta.id})\nOpen: ${editorUrl(meta.id)}`);
     return;
@@ -294,9 +307,8 @@ function safeFileName(value: string) {
 export function diagnose(args: string[], opts: Options) {
   if (!args.length) throw new StoreError('Usage: diagnose <file.riv|file.oriv|source-folder...> [--json]');
   const results = args.map((file) => {
-    const isFolder = existsSync(file) && statSync(file).isDirectory();
-    const bytes = isFolder ? null : new Uint8Array(readFileSync(file));
-    const report = isFolder ? diagnoseSourceFiles(readSourceDirectory(file)) : isOpenRiveSource(bytes!) ? diagnoseSource(bytes!) : diagnoseRiv(bytes!);
+    const input = loadSourceInput(file);
+    const report = input ? diagnoseDoc(() => importSourceInput(input)) : diagnoseRiv(new Uint8Array(readFileSync(file)));
     return { file, ...report };
   });
   if (opts.json) console.log(JSON.stringify(results, null, 2));
@@ -308,10 +320,9 @@ export function diagnose(args: string[], opts: Options) {
   if (results.some((r) => !r.valid)) process.exitCode = 1;
 }
 
-function diagnoseSourceFiles(files: Record<string, Uint8Array>) {
+function diagnoseDoc(load: () => RiveDoc) {
   try {
-    const doc = importSourceFiles(files);
-    const report = diagnoseRiv(exportRiv(doc));
+    const report = diagnoseRiv(exportRiv(load()));
     return { ...report, roundTripsByteIdentically: null };
   } catch (error) {
     return {
@@ -375,22 +386,6 @@ export async function render(args: string[], opts: Options) {
     artboard.delete();
     (renderer as { delete?: () => void }).delete?.();
     file.unref?.();
-  }
-}
-
-function diagnoseSource(bytes: Uint8Array) {
-  try {
-    const doc = importSource(bytes);
-    const report = diagnoseRiv(exportRiv(doc));
-    return { ...report, roundTripsByteIdentically: null };
-  } catch (error) {
-    return {
-      valid: false,
-      fileVersion: null,
-      roundTripsByteIdentically: null,
-      counts: { artboards: 0, objects: 0, timelines: 0, stateMachines: 0, assets: 0 },
-      diagnostics: [{ code: 'invalid-source', severity: 'error' as const, title: 'Could not read this editable source', message: (error as Error).message }],
-    };
   }
 }
 
