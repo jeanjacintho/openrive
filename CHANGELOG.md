@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.13 - 2026-11-18
+
+### Security
+
+- Upgrade Next.js and `eslint-config-next` to 16.4.6, fixing the two Dependabot alerts for cross-root-parameter cache data disclosure.
+
+### Runtime
+
+- Update Rive runtime assets and format definitions to 2.50.0.
+
 ## 0.2.6 - 2026-11-05
 
 ### Editor, animation and MCP reliability
