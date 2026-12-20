@@ -81,12 +81,9 @@ log(api.outline(doc));`,
 function runScript(code: string, doc: RiveDoc, artboard: string, log: (...a: unknown[]) => void): RiveDoc {
   const draft = deepClone(doc);
   const api = { ...openriveApi, ...assetsApi, ...themeApi, importSvg };
-  const blocked = ['window', 'document', 'globalThis', 'self', 'fetch', 'XMLHttpRequest', 'WebSocket', 'localStorage', 'sessionStorage', 'indexedDB', 'cookieStore', 'navigator', 'location', 'parent', 'top', 'opener', 'Function', 'eval'];
-  // Keep the script body strict while shadowing browser globals in a sloppy
-  // outer function: `eval` cannot be a parameter of a strict-mode function.
-  const createRunner = new Function('doc', 'api', 'artboard', 'log', ...blocked, `return function() { "use strict";\n${code}\n};`);
-  const fn = createRunner(draft, api, artboard, log);
-  const result = fn();
+  // Scripts are user-authored editor code, not a security sandbox boundary.
+  const fn = new Function('doc', 'api', 'artboard', 'log', `"use strict";\n${code}`);
+  const result = fn(draft, api, artboard, log);
   if (result && typeof (result as Promise<unknown>).then === 'function') throw new Error('Scripts run synchronously; async code is not supported.');
   return draft;
 }

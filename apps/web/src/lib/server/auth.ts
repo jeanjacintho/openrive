@@ -16,6 +16,7 @@ import {
   type Account,
 } from '@openrive/auth';
 import { getOrganizationMemberRole, listUsers } from '@openrive/db';
+import { env } from '@openrive/shared/env';
 import type { ProjectMeta } from '@openrive/shared';
 import { headers as nextHeaders } from 'next/headers';
 import { apiKeyVerificationFailure, fail } from './route';
@@ -71,7 +72,9 @@ async function sessionOrLocalUser(requestHeaders: Headers): Promise<Account | nu
       // Ignore a malformed local-user cookie and fall back to the default user.
     }
   }
-  const requestedUserId = requestHeaders.get('x-openrive-user-id') ?? cookieUserId;
+  // With a server-wide Basic password configured, let every request act only as
+  // the default admin; per-user local selection is for login-free local use.
+  const requestedUserId = env().OPENRIVE_ACCESS_TOKEN ? null : (requestHeaders.get('x-openrive-user-id') ?? cookieUserId);
   const local =
     (requestedUserId ? users.find((u) => u.id === requestedUserId) : undefined) ??
     users.find((u) => isAdmin(u)) ??

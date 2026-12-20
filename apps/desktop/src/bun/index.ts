@@ -193,10 +193,21 @@ const control = Bun.serve({
       case '/update/download':
         await downloadUpdate();
         return Response.json(updates, { headers });
-      case '/update/apply':
-        // quits, swaps the app in place and starts the new version
-        if (server && server.exitCode === null) { server.kill('SIGTERM'); await Promise.race([server.exited, Bun.sleep(2000)]); } await control.stop(true); void Updater.applyUpdate();
+      case '/update/apply': {
+        // Return the response first; force-stopping the control server closes
+        // active connections, so shutdown happens just after the reply.
+        setTimeout(() => {
+          void (async () => {
+            if (server && server.exitCode === null) {
+              server.kill('SIGTERM');
+              await Promise.race([server.exited, Bun.sleep(2000)]);
+            }
+            await control.stop(true);
+            void Updater.applyUpdate();
+          })();
+        }, 100);
         return Response.json({ ok: true }, { headers });
+      }
       default:
         return new Response('not found', { status: 404, headers });
     }

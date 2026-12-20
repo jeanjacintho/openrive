@@ -141,7 +141,7 @@ export async function saveDoc(id: string, doc: RiveDoc, expectedUpdatedAt?: numb
     updated = await storage.updateProject(id, { doc: stringifyDoc(doc), ...stats(doc), ...prepared.patch }, { expectedUpdatedAt: effectiveExpectedUpdatedAt });
     if (!updated) throw new StoreError(`Project "${id}" changed while it was being saved; reload and try again`);
   } catch (error) {
-    if (prepared.key) await (await blobs()).delete(prepared.key);
+    if (prepared.key) await (await blobs()).delete(prepared.key).catch(() => {});
     throw error;
   }
   if (prepared.previousKey && prepared.previousKey !== prepared.key) {
@@ -176,17 +176,17 @@ export async function edit<T>(ref: string | ProjectMeta, fn: (doc: RiveDoc) => T
   const resolved = typeof ref === 'string' ? await resolveProject(ref, filter) : ref;
   return withEditQueue(resolved.id, async () => {
     const project = await storage.getProject(resolved.id);
-    if (!project?.doc) throw new StoreError(`Project "${ref}" has no document`);
+    if (!project?.doc) throw new StoreError(`Project "${resolved.id}" has no document`);
     const doc = parseDoc<RiveDoc>(project.doc);
     const result = fn(doc);
     let next: ProjectMeta | null;
     try {
       next = await saveDoc(resolved.id, doc, project.meta.updatedAt);
     } catch (e) {
-      if (e instanceof storage.ConflictError) throw new StoreError(`Project "${ref}" changed while editing; try again`);
+      if (e instanceof storage.ConflictError) throw new StoreError(`Project "${resolved.id}" changed while editing; try again`);
       throw e;
     }
-    if (!next) throw new StoreError(`Project "${ref}" was deleted`);
+    if (!next) throw new StoreError(`Project "${resolved.id}" was deleted`);
     return { meta: next, result };
   });
 }
