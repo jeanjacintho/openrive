@@ -33,15 +33,11 @@ export default {
       codesign: developerId,
       notarize: developerId,
       // the hardened runtime Apple requires for notarization blocks what the bundled Bun runtime does at start-up
-      ...(developerId
-        ? {
-            entitlements: {
-              'com.apple.security.cs.allow-jit': true,
-              'com.apple.security.cs.allow-unsigned-executable-memory': true,
-              'com.apple.security.cs.disable-library-validation': true,
-            },
-          }
-        : {}),
+      entitlements: {
+        'com.apple.security.cs.allow-jit': true,
+        'com.apple.security.cs.allow-unsigned-executable-memory': true,
+        'com.apple.security.cs.disable-library-validation': true,
+      },
     },
     win: { bundleCEF: false, icon: 'assets/icon-win.png' },
     linux: { bundleCEF: false, icon: 'assets/icon.png' },

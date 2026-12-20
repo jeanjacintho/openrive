@@ -67,8 +67,9 @@ process is using the same data folder.
 Running `./installer` from `linux-x64-OpenRive-Setup.tar.gz` printed `Extracting application files...`, then
 `Installation failed.` and `error: TarUnsupportedFileType`. Installers up to 0.2.13 carried the app as a GNU tar whose
 long-path records the installer's extractor cannot read ([issue #15](https://github.com/jeanjacintho/openrive/issues/15)).
-It is not specific to a distribution or version. Newer installers are repacked as a plain POSIX tar and checked by the
-release workflow, so use the installer from the next release. Until then, run OpenRive from source
+It is not specific to a distribution or version. Newer installers are repacked as a plain POSIX tar with
+`bun scripts/repack-linux-installer.ts repack apps/desktop/artifacts` and checked with
+`bun scripts/repack-linux-installer.ts smoke apps/desktop/artifacts` before publishing. Until a fixed build is available, run OpenRive from source
 ([Running locally](running-locally.md)) or with Docker ([Self-hosting](self-hosting.md)).
 
 ### Keyboard shortcuts don't work

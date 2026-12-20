@@ -37,20 +37,19 @@ the one that is checked. Please report it if an update ever shows the damaged-ap
 When SmartScreen says "Windows protected your PC": **More info → Run anyway**. Unzip `win-x64-OpenRive-Setup.zip`
 first; running it from inside the zip can fail.
 
-## How the release is signed
+## How a build is signed
 
-The **Desktop** workflow ([`.github/workflows/desktop.yml`](../.github/workflows/desktop.yml)) picks a macOS mode on
-every build:
+Set `OPENRIVE_MAC_SIGNING` in the build environment to choose the macOS mode:
 
 | Mode | When | What happens |
 | --- | --- | --- |
-| `adhoc` | No Apple secrets in the repository (the default) | [`apps/desktop/scripts/sign-macos.ts`](../apps/desktop/scripts/sign-macos.ts) runs as Electrobun's `postWrap` hook and seals the whole `.app` that goes into the DMG with an ad-hoc signature (`codesign --force --deep --sign -`), then verifies it. |
-| `developer-id` | All the secrets below are set | Electrobun signs with your Developer ID certificate (hardened runtime, entitlements from `electrobun.config.ts`) and notarizes with Apple. |
+| `adhoc` | Default when the variable is unset | [`apps/desktop/scripts/sign-macos.ts`](../apps/desktop/scripts/sign-macos.ts) runs as Electrobun's `postWrap` hook and seals the `.app` named by `ELECTROBUN_WRAPPER_BUNDLE_PATH` with an ad-hoc signature (`codesign --force --deep --sign -`), then verifies it. |
+| `developer-id` | `OPENRIVE_MAC_SIGNING=developer-id` and Apple credentials are present | Electrobun signs with your Developer ID certificate (hardened runtime, entitlements from `electrobun.config.ts`) and notarizes with Apple. |
 
-Every macOS build then runs **Verify the macOS signature**, which mounts the produced DMG and runs
+Automated release pipelines should verify the macOS signature before publishing by mounting the produced DMG and running
 `codesign --verify --deep --strict` on the app inside it. A bundle that fails that check is exactly what macOS reports
-as damaged, so the workflow fails instead of publishing it. In `developer-id` mode it also checks the update archive's
-app and runs `spctl --assess`, the same check Gatekeeper makes.
+as damaged, so such a pipeline should fail instead of publishing it. In `developer-id` mode, also check the update
+archive's app and run `spctl --assess`, the same check Gatekeeper makes.
 
 The app inside the **update archive** is not sealed in `adhoc` mode. Electrobun rewrites its `version.json` after the
 hook point that could sign it, so a seal made earlier would be invalid, which is worse than none. That app is installed by
@@ -77,34 +76,30 @@ You need an [Apple Developer Program](https://developer.apple.com/programs/) mem
    is the ten characters in brackets.
 4. **Create an app-specific password** at [appleid.apple.com](https://appleid.apple.com) → Sign-In and Security →
    App-Specific Passwords. Notarization uses it instead of your Apple ID password.
-5. **Add repository secrets** (Settings → Secrets and variables → Actions):
+5. **Provide the credentials** to the build environment (for example as CI repository secrets):
 
-   | Secret | Value |
+   | Variable | Value |
    | --- | --- |
-   | `MACOS_CERTIFICATE` | The base64 text of the `.p12` |
+   | `MACOS_CERTIFICATE` | The base64 text of the `.p12` (import it into the runner keychain before building) |
    | `MACOS_CERTIFICATE_PASSWORD` | The `.p12` password |
    | `MACOS_DEVELOPER_ID` | `Developer ID Application: Your Name (ABCDE12345)` |
    | `APPLE_TEAM_ID` | `ABCDE12345` |
    | `APPLE_ID` | The Apple ID e-mail of the developer account |
    | `APPLE_APP_PASSWORD` | The app-specific password |
 
-6. **Run the Desktop workflow.** The "Import the Developer ID certificate" step reports `mode=developer-id`, notarization
-   adds a few minutes to the macOS job, and the verification step ends with `spctl ... accepted`.
+6. **Run the build** with `OPENRIVE_MAC_SIGNING=developer-id` and the Electrobun variables it reads:
+   `ELECTROBUN_DEVELOPER_ID`, `ELECTROBUN_TEAMID`, `ELECTROBUN_APPLEID` and `ELECTROBUN_APPLEIDPASS`. Those are the
+   names Electrobun has used for signing, but they could not be confirmed against Electrobun 2.x (the Hutch toolchain)
+   from a non-macOS machine, so treat the first signed run as the test: if the build reports a missing identity or
+   credentials, compare them with the signing page of the Electrobun version in `apps/desktop/package.json`.
 
-The workflow maps these secrets to the variables Electrobun reads: `ELECTROBUN_DEVELOPER_ID`, `ELECTROBUN_TEAMID`,
-`ELECTROBUN_APPLEID` and `ELECTROBUN_APPLEIDPASS`. Those are the names Electrobun has used for signing, but they could
-not be confirmed against Electrobun 2.x (the Hutch toolchain) from a non-macOS machine, so treat the first signed run as
-the test: if the build reports a missing identity or credentials, compare them with the signing page of the Electrobun
-version in `apps/desktop/package.json` and adjust the `env:` block of **Build the desktop app**. Nothing is sent to Apple
-unless all six secrets exist.
-
-Keep the secrets in the repository, never in files. Fork pull requests do not receive them, so their builds always use
-the ad-hoc seal.
+Keep credentials in the build environment or repository secrets, never in files. Unsigned local builds use the ad-hoc
+seal.
 
 ## Windows
 
-The Windows build is not signed yet and the workflow does not sign it, so SmartScreen warns on first launch. Signing is a
-separate step on the Windows runner, after `electrobun build` and before the artifacts are uploaded:
+The Windows build is not signed yet, so SmartScreen warns on first launch. Signing is a separate step on a Windows
+machine or CI runner after `electrobun build` and before artifacts are published:
 
 - **Azure Trusted Signing** (about 10 USD a month, no hardware token, works from CI) with the
   [`azure/trusted-signing-action`](https://github.com/Azure/trusted-signing-action), or
