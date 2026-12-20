@@ -62,7 +62,7 @@ Scripts and pipes still get plain commands: with no TTY, `openrive` prints its h
 | `diagnose <file.riv\|file.oriv\|source-folder…> [--json]` | Explain missing assets, unknown objects, uneditable features and compatibility risks |
 | `source export <project\|file.riv> [out.oriv\|folder]` | Export a portable `.oriv` backup or a Git-friendly source folder |
 | `source import <file.oriv\|folder> [name]` | Import an editable source archive or folder as a project |
-| `render <project\|file.riv\|file.oriv\|source-folder> [out.png] [options]` | Render a still frame locally with the Rive runtime |
+| `render <project\|file.riv\|file.oriv\|source-folder> [out.png] [options]` | Render a still frame locally with the Rive runtime (images, meshes and feathers need local Chromium/playwright-core; use `--browser` or `--renderer software`) |
 
 Projects can be referenced by id or name.
 
