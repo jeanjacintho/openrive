@@ -273,8 +273,25 @@ export function setPropertyValue(doc: RiveDoc, ab: ArtboardDoc, ref: string, val
 
 export function renameProperty(doc: RiveDoc, ab: ArtboardDoc, ref: string, name: string) {
   const p = findProperty(doc, ab, ref);
-  if (p) p.obj.props.name = name;
+  const trimmed = name.trim();
+  if (!p || !trimmed) return undefined;
+  if (properties(doc, ab).some((other) => other.obj.id !== p.obj.id && other.name.toLocaleLowerCase() === trimmed.toLocaleLowerCase())) {
+    throw new Error(`A property named "${trimmed}" already exists`);
+  }
+  p.obj.props.name = trimmed;
   return p;
+}
+
+/** Renames the view model exposed by an artboard. */
+export function renameViewModel(doc: RiveDoc, ab: ArtboardDoc, name: string) {
+  const model = artboardViewModel(doc, ab);
+  const trimmed = name.trim();
+  if (!model || !trimmed) return undefined;
+  if (viewModels(doc).some((other) => other.obj.id !== model.obj.id && other.name.toLocaleLowerCase() === trimmed.toLocaleLowerCase())) {
+    throw new Error(`A view model named "${trimmed}" already exists`);
+  }
+  model.obj.props.name = trimmed;
+  return model;
 }
 
 // ---------------------------------------------------------------------------
@@ -373,6 +390,21 @@ function dropBindingGroup(doc: RiveDoc, owner: CoreObj, bind: CoreObj) {
   while (to + 1 < kids.length && kids[to + 1]!.type === 'DataBindContext') to++;
   if (kids[to + 1]?.type === 'ListenerViewModelChange') to++;
   owner.children = kids.filter((_, i) => i < from || i > to);
+}
+
+/** Removes one listener action, including its BindableProperty/DataBindContext group for property actions. */
+export function removeListenerAction(listener: CoreObj, action: CoreObj) {
+  const kids = listener.children ?? [];
+  const at = kids.indexOf(action);
+  if (at < 0) return;
+  if (action.type === 'ListenerViewModelChange') {
+    let from = at;
+    while (from > 0 && kids[from - 1]!.type === 'DataBindContext') from--;
+    if (from > 0 && isA(kids[from - 1]!.type, 'BindableProperty')) from--;
+    listener.children = kids.filter((_, i) => i < from || i > at);
+    return;
+  }
+  listener.children = kids.filter((x) => x.id !== action.id);
 }
 
 /**
