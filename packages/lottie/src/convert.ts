@@ -120,6 +120,9 @@ export function convertLottie(input: Uint8Array, fileName = 'animation.json', op
   }
 
   const animation = asObject(parsed, 'animation');
+  if (!Array.isArray(animation.layers) || animation.w === undefined || animation.h === undefined) {
+    throw new Error(`${fileName} is not a Lottie animation (expected width, height, and layers)`);
+  }
   const width = positiveNumber(animation.w, 'animation.w', MAX_ARTBOARD_DIMENSION);
   const height = positiveNumber(animation.h, 'animation.h', MAX_ARTBOARD_DIMENSION);
   const sourceFps = positiveNumber(animation.fr, 'animation.fr', 240);
@@ -267,16 +270,15 @@ function createLayerNodes(
     return contentParentId;
   }
 
-  for (const [position, source] of sourceLayers.entries()) {
+  for (const source of sourceLayers) {
     if (source.layer.hd === true) continue;
-    const index = optionalNumber(source.layer.ind, position + 1, `${source.path}.ind`);
-    buildLayer(index);
+    buildLayer(source.index!);
   }
-  return [...sourceLayers.entries()]
-    .filter(([, source]) => source.layer.hd !== true)
-    .map(([position, source]) => ({
-      ...built.get(optionalNumber(source.layer.ind, position + 1, `${source.path}.ind`))!,
-      index: optionalNumber(source.layer.ind, position + 1, `${source.path}.ind`),
+  return sourceLayers
+    .filter((source) => source.layer.hd !== true)
+    .map((source) => ({
+      ...built.get(source.index!)!,
+      index: source.index!,
     }));
 }
 
