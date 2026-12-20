@@ -62,6 +62,18 @@ const envSchema = z.object({
 export type Edition = 'local' | 'self_hosted' | 'cloud';
 export type Env = Omit<z.infer<typeof envSchema>, 'OPENRIVE_EDITION'> & { OPENRIVE_EDITION: Edition };
 
+/** True when PostgreSQL TLS is requested by config or by the URL sslmode parameter. */
+export function databaseTlsRequested(databaseUrl: string | undefined, dbSsl: boolean | undefined): boolean {
+  if (dbSsl) return true;
+  if (!databaseUrl) return false;
+  try {
+    const sslmode = new URL(databaseUrl).searchParams.get('sslmode');
+    return sslmode !== null && ['require', 'verify-ca', 'verify-full'].includes(sslmode);
+  } catch {
+    return /[?&]sslmode=(require|verify(?:-ca|-full)?)(?:&|$)/.test(databaseUrl);
+  }
+}
+
 function read(): Env {
   const source: Record<string, string | undefined> = typeof process === 'undefined' ? {} : process.env;
   const optional = (value: string | undefined) => (value?.trim() ? value : undefined);
@@ -98,8 +110,15 @@ function read(): Env {
     if (!data.OPENRIVE_STORAGE_BUCKET) errors.push('OPENRIVE_STORAGE_BUCKET is required for the cloud edition');
     if (!data.OPENRIVE_STORAGE_ACCESS_KEY_ID) errors.push('OPENRIVE_STORAGE_ACCESS_KEY_ID is required for the cloud edition');
     if (!data.OPENRIVE_STORAGE_SECRET_ACCESS_KEY) errors.push('OPENRIVE_STORAGE_SECRET_ACCESS_KEY is required for the cloud edition');
-    const databaseUrl = data.DATABASE_URL ? new URL(data.DATABASE_URL) : null;
-    const databaseTls = data.OPENRIVE_DB_SSL || ['require', 'verify-ca', 'verify-full'].includes(databaseUrl?.searchParams.get('sslmode') ?? '');
+    let databaseUrl: URL | null = null;
+    if (data.DATABASE_URL) {
+      try {
+        databaseUrl = new URL(data.DATABASE_URL);
+      } catch {
+        errors.push('DATABASE_URL is not a valid URL');
+      }
+    }
+    const databaseTls = databaseTlsRequested(databaseUrl?.toString() ?? data.DATABASE_URL, data.OPENRIVE_DB_SSL);
     const internalServicesAreExplicit = data.OPENRIVE_ALLOW_INSECURE_INTERNAL_SERVICES;
     if (data.NODE_ENV === 'production' && !databaseTls && !internalServicesAreExplicit) {
       errors.push('Cloud production requires PostgreSQL TLS or OPENRIVE_ALLOW_INSECURE_INTERNAL_SERVICES=true for an isolated private network');
