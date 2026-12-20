@@ -24,7 +24,7 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     // project saves carry the JSON document plus base64 .riv; the Next 16 default is 10 MB
-    proxyClientMaxBodySize: '64mb',
+    proxyClientMaxBodySize: '192mb',
   },
 };
 
