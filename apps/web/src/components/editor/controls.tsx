@@ -41,6 +41,7 @@ export function NumberField({
   const [text, setText] = useState(String(shown));
   const [focused, setFocused] = useState(false);
   const dirty = useRef(false);
+  const cancelCommit = useRef(false);
   const clamp = (v: number) => Math.min(max ?? Infinity, Math.max(min ?? -Infinity, v));
   const commit = () => {
     if (!dirty.current) return;
@@ -97,12 +98,18 @@ export function NumberField({
         disabled={disabled}
         onFocus={(e) => {
           dirty.current = false;
+          cancelCommit.current = false;
           setFocused(true);
           setText(String(shown));
           requestAnimationFrame(() => e.target.select());
         }}
         onBlur={() => {
           setFocused(false);
+          if (cancelCommit.current) {
+            cancelCommit.current = false;
+            setText(String(shown));
+            return;
+          }
           commit();
         }}
         onChange={(e) => {
@@ -113,6 +120,7 @@ export function NumberField({
           if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
           if (e.key === 'Escape') {
             dirty.current = false;
+            cancelCommit.current = true;
             setText(String(shown));
             setFocused(false);
             (e.target as HTMLInputElement).blur();
@@ -148,6 +156,7 @@ export function TextField({
 }) {
   const [text, setText] = useState(value);
   const [prevValue, setPrevValue] = useState(value);
+  const cancelCommit = useRef(false);
   if (prevValue !== value) {
     setPrevValue(value);
     setText(value);
@@ -158,13 +167,19 @@ export function TextField({
       value={text}
       placeholder={placeholder}
       disabled={disabled}
+      onFocus={() => { cancelCommit.current = false; }}
       onChange={(e) => setText(e.target.value)}
       onBlur={() => {
+        if (cancelCommit.current) {
+          cancelCommit.current = false;
+          setText(value);
+          return;
+        }
         if (text !== value && onChange(text) === false) setText(value);
       }}
       onKeyDown={(e) => {
         if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-        if (e.key === 'Escape') setText(value);
+        if (e.key === 'Escape') { cancelCommit.current = true; setText(value); (e.target as HTMLInputElement).blur(); }
         e.stopPropagation();
       }}
     />

@@ -184,9 +184,11 @@ export const useEditor = create<EditorState>((set, get) => ({
       selectedKeyframes: [],
       smSelection: null,
       editPathId: null,
+      editTextId: null,
+      hoverId: null,
       selectionContext: null,
-      guides: loadGuides(projectId),
       gestureStart: null,
+      guides: loadGuides(projectId),
     });
   },
 
@@ -332,6 +334,10 @@ export const useEditor = create<EditorState>((set, get) => ({
       selectedKeyframes: [],
       smSelection: null,
       editPathId: null,
+      editTextId: null,
+      hoverId: null,
+      selectionContext: null,
+      gestureStart: null,
     });
   },
   setAnimation(id) {

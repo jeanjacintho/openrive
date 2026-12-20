@@ -34,7 +34,7 @@ export const PUT = handler(async (request: Request, ctx: RouteContext<'/api/proj
   if (denied) return denied;
   const parsed = await body(request, updateProjectSchema, MAX_PROJECT_JSON_BODY_BYTES);
   if (parsed.error) return parsed.error;
-  const { riv, ownerId, sharedWith, baseUpdatedAt, ...patch } = parsed.data;
+  const { riv, ownerId, sharedWith, expectedUpdatedAt, ...patch } = parsed.data;
   if (existing.organizationId && (ownerId !== undefined || sharedWith !== undefined)) {
     return fail('Manage workspace access from Workspace settings; workspace projects cannot be shared outside their workspace', 400);
   }
@@ -53,6 +53,7 @@ export const PUT = handler(async (request: Request, ctx: RouteContext<'/api/proj
   };
   const bytes = riv ? fromBase64(riv) : undefined;
   const oldAsset = bytes && cloudEdition() ? await getProjectAsset(id) : null;
+  const effectiveExpectedUpdatedAt = expectedUpdatedAt ?? oldAsset?.updatedAt;
   const newKey = bytes && cloudEdition() ? await uploadProjectRiv(id, bytes) : undefined;
   let meta: Awaited<ReturnType<typeof updateProject>>;
   try {
@@ -63,7 +64,7 @@ export const PUT = handler(async (request: Request, ctx: RouteContext<'/api/proj
         ...(bytes ? (cloudEdition() ? { riv: null, rivStorageKey: newKey } : { riv: bytes }) : {}),
         ...accessPatch,
       },
-      baseUpdatedAt,
+      { expectedUpdatedAt: effectiveExpectedUpdatedAt },
     );
   } catch (e) {
     if (newKey) await removeProjectRiv(newKey);

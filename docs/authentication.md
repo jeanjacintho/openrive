@@ -162,3 +162,5 @@ the whole instance, so nothing is reachable at all without the shared password. 
 ## Upgrading existing cloud deployments
 
 Email verification is enforced for every cloud account after this change. Accounts created before the upgrade whose email is still unverified, including existing sessions and MCP/API keys, must verify their address from `/verify-email` (or the sign-in flow) before they can access OpenRive.
+
+In login-free local mode, the `x-openrive-user-id` header or `openrive:user` cookie can select a local user; local mode has no per-user boundary and is not a security isolation mechanism. When `OPENRIVE_ACCESS_TOKEN` is set, local-user selection is ignored and requests act as the default admin.

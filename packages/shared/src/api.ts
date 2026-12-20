@@ -41,7 +41,7 @@ export const updateProjectSchema = projectStatsSchema.extend({
   ownerId: z.string().optional(),
   sharedWith: z.array(z.string().max(100)).max(1000).optional(),
   /** updatedAt of the version the client last read or saved; rejects stale writes with 409 */
-  baseUpdatedAt: z.number().int().nonnegative().optional(),
+  expectedUpdatedAt: z.number().int().nonnegative().optional(),
 });
 export type UpdateProjectInput = z.infer<typeof updateProjectSchema>;
 
