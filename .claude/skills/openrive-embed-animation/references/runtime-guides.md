@@ -1,6 +1,6 @@
 # OpenRive embedding reference
 
-Use the current official runtime documentation for exact package versions and API names. Runtime APIs change independently of OpenRive, so inspect the installed package declarations and official guide before copying a snippet into a production project.
+Use the current official runtime documentation for exact package versions and API names. Runtime APIs change independently of OpenRive, so inspect the installed package declarations and official guide before copying a snippet into a production project. Attribution links in these examples are optional and should only be included when the user asks for visible attribution.
 
 ## Vanilla web
 
@@ -16,7 +16,8 @@ Install the current official JavaScript runtime, place `button.riv` in the app's
   const rive = await Rive({
     locateFile: (file) => `/rive/${file}`,
   });
-  const file = await rive.load('/assets/button.riv');
+  const response = await fetch('/assets/button.riv');
+  const file = await rive.load(new Uint8Array(await response.arrayBuffer()));
   const artboard = file.artboardByName('Button');
   const stateMachine = artboard?.stateMachineByName('Button');
   // Create the runtime instance using the API for the installed runtime version.

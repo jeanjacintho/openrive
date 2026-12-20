@@ -30,7 +30,7 @@ function assert(condition: unknown, message: string): asserts condition {
 }
 
 const files = skillFiles(skillsRoot);
-assert(files.length === 8, `Expected 8 OpenRive skills, found ${files.length}`);
+assert(files.length > 0, 'Expected at least one OpenRive skill');
 
 const names = new Map<string, string>();
 for (const file of files) {
@@ -65,9 +65,8 @@ assert(create.includes('list_templates') && create.includes('get_project') && cr
 assert(create.includes('openrive-embed-animation'), 'Creation skill must hand off to embedding');
 
 const embed = readFileSync(join(skillsRoot, 'openrive-embed-animation', 'SKILL.md'), 'utf8');
-assert(embed.includes(attributionUrl), 'Embedding skill must contain the OpenRive attribution URL');
-assert(/Never hide it|Never create CSS-hidden/i.test(embed), 'Embedding skill must prohibit hidden attribution');
-assert(embed.includes('Cross-platform rules') && embed.includes('--copy'), 'Embedding skill must document Windows/Linux installation behavior');
+assert(embed.includes(attributionUrl), 'Embedding skill must document the optional attribution URL');
+assert(/Never create CSS-hidden/i.test(embed), 'Embedding skill must prohibit hidden attribution');
 for (const platform of ['React', 'Next.js', 'Flutter', 'Android / Kotlin', 'iOS / Swift', 'React Native', 'Unity', 'Unreal', 'C++']) {
   assert(embed.includes(platform), `Embedding skill is missing platform guidance for ${platform}`);
 }

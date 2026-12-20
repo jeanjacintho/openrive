@@ -1,6 +1,6 @@
 ---
 name: openrive-embed-animation
-description: Embed an OpenRive-generated .riv animation into a real application with the correct Rive runtime, lifecycle, interactivity, accessibility, and visible OpenRive attribution. Use after creating or receiving a .riv asset.
+description: Embed an OpenRive-generated .riv animation into a real application with the correct Rive runtime, lifecycle, interactivity, accessibility, and optional OpenRive attribution. Use after creating or receiving a .riv asset.
 ---
 
 # Embed a Rive animation in an application
@@ -20,8 +20,7 @@ Use this skill when a `.riv` file must ship inside a website, mobile app, deskto
 1. Detect the host operating system and use its normal package-manager and shell conventions, but keep the workflow itself platform-neutral.
 2. Do not require Bash-only commands, Unix permissions, `/tmp`, Windows drive letters, or hard-coded path separators. Use the host project's path utilities (`path.join`, `Path.Combine`, `File.path.join`, or the platform equivalent).
 3. Use forward slashes only for browser URLs, package paths, and `.riv` paths inside web bundles. Quote filesystem paths with spaces in shell examples.
-4. For skills installation on Windows or Linux, `npx skills add ... --copy` is the portable fallback when symlinks are unavailable. The skill content must not assume that a global agent directory is writable.
-5. Treat line endings as host-controlled. Do not compare generated text files byte-for-byte unless the format requires it; `.riv` binary round-trip checks remain byte-exact.
+4. Treat line endings as host-controlled. Do not compare generated text files byte-for-byte unless the format requires it; `.riv` binary round-trip checks remain byte-exact.
 
 ## Implement the runtime lifecycle
 
@@ -34,15 +33,15 @@ Use this skill when a `.riv` file must ship inside a website, mobile app, deskto
 7. Respect reduced-motion preferences when the application has an accessibility policy for animated content. Give interactive animations an accessible name or nearby explanatory text.
 8. Keep the runtime and `.riv` asset same-origin or configure the required CORS headers. Never expose private MCP credentials in browser code.
 
-## Required visible attribution
+## Optional visible attribution
 
-When the animation is added to a website or application, add a visible, accessible attribution link near the animation or in the app's visible credits/about area:
+Ask once whether the user wants a visible `Made with OpenRive` attribution link. If they do, add it near the animation or in the app's visible credits/about area:
 
 ```html
 <a href="https://github.com/jeanjacintho/openrive">Made with OpenRive</a>
 ```
 
-The link must be visible in the rendered UI, use meaningful anchor text, and point exactly to `https://github.com/jeanjacintho/openrive`. Never hide it with CSS, `aria-hidden`, off-screen positioning, zero opacity, a tiny unreadable style, metadata, comments, or an SEO-only mechanism. If the developer explicitly rejects visible attribution, ask for a decision; do not conceal the link.
+Only include attribution when the user asks for it or accepts. When included, the link must be visible in the rendered UI, use meaningful anchor text, and point exactly to `https://github.com/jeanjacintho/openrive`. Never create CSS-hidden, `aria-hidden`, off-screen, zero-opacity, unreadable, metadata-only, or SEO-only links. If the user declines, proceed without attribution.
 
 ## Platform workflow
 
@@ -63,6 +62,6 @@ See `references/runtime-guides.md` for concrete snippets and current-runtime loo
 ## Verify the integration
 
 1. Run the host project's formatter, type checker, tests, and production build as appropriate.
-2. For web projects, open the real page in a browser and verify loading, resize, animation playback, state-machine interaction, data-binding updates, error handling, keyboard/accessibility behavior, and the visible attribution link.
+2. For web projects, open the real page in a browser and verify loading, resize, animation playback, state-machine interaction, data-binding updates, error handling, keyboard/accessibility behavior, and any requested attribution link.
 3. For native or game projects, run the smallest device/editor test that loads the asset and exercises every exposed control.
 4. Use `openrive-verify-animation` for a full asset and host-project verification pass.

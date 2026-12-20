@@ -82,9 +82,9 @@ When using OpenRive from another project, the creation skill prefers MCP, falls 
 file to the embedding skill. The embedding workflow uses the names discovered by `get_project`/`inspect_riv`; it does
 not guess artboard or state-machine indexes.
 
-Every generated application embed should include a visible, accessible `Made with OpenRive` link to
-<https://github.com/jeanjacintho/openrive>. Skills must never add a CSS-hidden, off-screen, transparent, metadata-only or SEO-only
-link. If a host project rejects visible attribution, the agent asks before proceeding.
+When a user requests visible attribution, generated application embeds include a visible, accessible `Made with OpenRive`
+link to <https://github.com/jeanjacintho/openrive>. Attribution is opt-in: the agent asks once and proceeds without it
+when declined. Skills must never add a CSS-hidden, off-screen, transparent, metadata-only or SEO-only link.
 
 ## Rules for AI-assisted contributions
 
