@@ -1,4 +1,5 @@
 import { databaseTlsRequested, env, resetEnv } from '@openrive/shared/env';
+import { emailVerificationRequired } from '@openrive/auth';
 
 const names = [
   'OPENRIVE_EDITION',
@@ -73,6 +74,16 @@ try {
   process.env.OPENRIVE_STORAGE_ENDPOINT = 'https://s3.example.com';
   resetEnv();
   check(env().OPENRIVE_EDITION === 'cloud', 'cloud production must accept TLS database, rediss Redis and HTTPS storage');
+  check(emailVerificationRequired(), 'cloud edition must require verified email addresses');
+  delete process.env.RESEND_API_KEY;
+  resetEnv();
+  check(rejectedEnv(), 'cloud must require RESEND_API_KEY for account email delivery');
+  process.env.RESEND_API_KEY = 're_test_key';
+  delete process.env.OPENRIVE_EMAIL_FROM;
+  resetEnv();
+  check(rejectedEnv(), 'cloud must require OPENRIVE_EMAIL_FROM with RESEND_API_KEY');
+  process.env.OPENRIVE_EMAIL_FROM = 'noreply@example.com';
+  resetEnv();
 
   process.env.DATABASE_URL = 'postgres://openrive:openrive@localhost:5432/openrive';
   process.env.OPENRIVE_REDIS_URL = 'redis://localhost:6379';
@@ -88,6 +99,7 @@ try {
   delete process.env.DATABASE_URL;
   resetEnv();
   check(env().OPENRIVE_EDITION === 'local', 'no database must infer local edition');
+  check(!emailVerificationRequired(), 'local edition must not require verified email addresses');
   console.log('Edition configuration tests passed');
 } finally {
   for (const name of names) {

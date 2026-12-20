@@ -158,3 +158,7 @@ With the embedded database, stop the server first — it allows one process at a
 
 `OPENRIVE_ACCESS_TOKEN` is a different thing and can be combined with accounts: it puts HTTP Basic auth in front of
 the whole instance, so nothing is reachable at all without the shared password. Accounts then decide who may do what.
+
+## Upgrading existing cloud deployments
+
+Email verification is enforced for every cloud account after this change. Accounts created before the upgrade whose email is still unverified, including existing sessions and MCP/API keys, must verify their address from `/verify-email` (or the sign-in flow) before they can access OpenRive.

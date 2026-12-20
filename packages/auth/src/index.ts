@@ -248,7 +248,7 @@ async function build() {
     }),
     emailAndPassword: {
       enabled: true,
-      requireEmailVerification: settings.OPENRIVE_EDITION === 'cloud',
+      requireEmailVerification: emailVerificationRequired(),
       autoSignIn: true,
       minPasswordLength: 8,
       maxPasswordLength: 200,
@@ -611,7 +611,15 @@ export async function createAccount(input: NewAccount): Promise<Account> {
     })
     .returning();
   if (input.password) await setPassword(id, input.password);
-  if (input.password && emailVerificationRequired() && email) await sendAccountVerification(email);
+  if (input.password && emailVerificationRequired() && email) {
+    try {
+      await sendAccountVerification(email);
+    } catch (error) {
+      // The account exists; keep the admin operation successful and let the
+      // public verification page re-send the link.
+      console.error('Could not send account verification email', error instanceof Error ? error.message : error);
+    }
+  }
   return toAccount(row!, !!input.password);
 }
 
@@ -670,10 +678,15 @@ export async function updateAccount(id: string, patch: AccountPatch): Promise<Ac
   // Credential, address or access changes invalidate every existing session.
   if (patch.password !== undefined || emailChanged || patch.disabled) await revokeUserSessions(id);
   const updated = await getAccount(id);
-  if (emailChanged && emailVerificationRequired() && updated?.email && !updated.emailVerified && updated.hasPassword) {
-    await sendAccountVerification(updated.email);
-  } else if (patch.password !== undefined && emailVerificationRequired() && updated?.email && !updated.emailVerified) {
-    await sendAccountVerification(updated.email);
+  if (emailVerificationRequired() && updated?.email && !updated.emailVerified
+    && (emailChanged ? updated.hasPassword : patch.password !== undefined)) {
+    try {
+      await sendAccountVerification(updated.email);
+    } catch (error) {
+      // Email/credential changes are already committed; verification can be
+      // requested again from the public verification page.
+      console.error('Could not send account verification email', error instanceof Error ? error.message : error);
+    }
   }
   return updated;
 }
