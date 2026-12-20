@@ -137,7 +137,7 @@ export function AppIcon({ size = 24 }: { size?: number }) {
   return (
     <span className="inline-flex items-center justify-center rounded-md bg-white shrink-0" style={{ width: size, height: size }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/logo.png" alt="OpenRive" style={{ width: size * 0.84, height: size * 0.84 }} />
+      <img src="/logo.png" alt="OpenRive" style={{ width: size * 0.88, height: size * 0.88 }} />
     </span>
   );
 }

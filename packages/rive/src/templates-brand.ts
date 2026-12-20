@@ -4,7 +4,6 @@ import {
   addInput,
   addKeyframes,
   addListener,
-  addShape,
   addState,
   addStateMachine,
   addTransition,
@@ -13,7 +12,6 @@ import {
   getArtboard,
 } from './api';
 import { newLayer } from './factory';
-import { moveBefore } from './ops';
 import { OPENRIVE_LOGO_SVG } from './logo-svg';
 import { importSvg } from './svg';
 import { addTheme, applyTheme, setSwatchColor } from './theme';
@@ -172,12 +170,12 @@ export const openriveLogo: Template = {
     addTransition(doc, { layer: 'Hover', from: 'Calm', to: 'Dilate', conditions: [{ input: 'hover', value: true }] });
     addTransition(doc, { layer: 'Hover', from: 'Dilate', to: 'Calm', durationMs: 200, conditions: [{ input: 'hover', value: false }] });
 
-    // a transparent full-artboard shape catches pointer events anywhere (drawn behind everything)
-    const hit = addShape(doc, { kind: 'rectangle', name: 'Hit Area', x: 250, y: 250, width: 500, height: 500, fill: '#ffffff00' });
-    moveBefore(ab, hit.id, null, ab.artboard.id); // last = drawn at the back
-    addListener(doc, { target: 'Hit Area', event: 'enter', name: 'Hover mark', actions: [{ input: 'hover', value: true }] });
-    addListener(doc, { target: 'Hit Area', event: 'exit', name: 'Leave mark', actions: [{ input: 'hover', value: false }] });
-    addListener(doc, { target: 'Hit Area', event: 'click', name: 'Poke mark', actions: [{ input: 'poke' }] });
+    // pointer listeners cover both arcs, so the mark reacts only when the logo itself is hovered or clicked
+    for (const target of ['Upper Arc', 'Lower Arc'] as const) {
+      addListener(doc, { target, event: 'enter', name: `Hover ${target}`, actions: [{ input: 'hover', value: true }] });
+      addListener(doc, { target, event: 'exit', name: `Leave ${target}`, actions: [{ input: 'hover', value: false }] });
+      addListener(doc, { target, event: 'click', name: `Poke ${target}`, actions: [{ input: 'poke' }] });
+    }
 
     // light + dark themes
     doc.editor!.themes[0].name = 'Light';
