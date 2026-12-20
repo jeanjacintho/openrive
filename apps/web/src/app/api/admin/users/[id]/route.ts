@@ -1,13 +1,13 @@
-import { deleteAccountAndTransferProjects, getAccount, listAccounts, revokeUserSessions, updateAccount } from '@openrive/auth';
+import { deleteAccountAndTransferProjects, getAccount, listAccounts, updateAccount } from '@openrive/auth';
 import { CannotDeleteLastAdminError, TransferHeirError, listProjects } from '@openrive/db';
-import { adminUpdateUserSchema } from '@openrive/shared';
+import { adminUpdateUserSchema, isActiveAdministrator, isAdministratorRole } from '@openrive/shared';
 import { requireAdmin } from '@/lib/server/auth';
 import { body, fail, handler, json, notFound, routeId } from '@/lib/server/route';
 
 export const dynamic = 'force-dynamic';
 
-const activeAdmins = (accounts: { id: string; role: string; disabled: boolean }[]) =>
-  accounts.filter((a) => a.role === 'admin' && !a.disabled);
+const activeAdmins = (accounts: { id: string; role: string; disabled: boolean; banned?: boolean }[]) =>
+  accounts.filter(isActiveAdministrator);
 
 export const PATCH = handler(async (request: Request, ctx: RouteContext<'/api/admin/users/[id]'>) => {
   const guard = await requireAdmin();
@@ -21,11 +21,8 @@ export const PATCH = handler(async (request: Request, ctx: RouteContext<'/api/ad
   const target = accounts.find((a) => a.id === id);
   if (!target) return notFound();
   const admins = activeAdmins(accounts);
-  const targetIsActiveAdmin = target.role === 'admin' && !target.disabled;
-  const losingLastAdmin =
-    targetIsActiveAdmin &&
-    admins.length === 1 &&
-    (parsed.data.role === 'editor' || parsed.data.role === 'viewer' || parsed.data.disabled);
+  const losingLastAdmin = isActiveAdministrator(target) && admins.length === 1
+    && (!isAdministratorRole(parsed.data.role ?? target.role) || parsed.data.disabled === true);
   if (losingLastAdmin) return fail('At least one administrator is required');
 
   try {
@@ -49,7 +46,7 @@ export const DELETE = handler(async (request: Request, ctx: RouteContext<'/api/a
   const target = accounts.find((a) => a.id === id);
   if (!target) return notFound();
   const active = activeAdmins(accounts);
-  if (target.role === 'admin' && !target.disabled && active.length === 1) {
+  if (isActiveAdministrator(target) && active.length === 1) {
     return fail('Cannot delete the last administrator');
   }
 
@@ -58,7 +55,8 @@ export const DELETE = handler(async (request: Request, ctx: RouteContext<'/api/a
   const heir = accounts.find((a) => a.id === transferTo && a.id !== id && !a.disabled) ?? active.find((a) => a.id !== id);
   const hasOwnedProjects = (await listProjects()).some((project) => project.ownerId === id);
   if (hasOwnedProjects && !heir) return fail('An active user is required to receive the account files', 409);
-  await revokeUserSessions(id);
+  // Deleting the user cascades sessions/accounts/memberships; API keys and MCP
+  // requests resolve the user on every request, so they stop authorizing too.
   try {
     const deleted = await deleteAccountAndTransferProjects(id, heir?.id);
     if (!deleted) return notFound();
