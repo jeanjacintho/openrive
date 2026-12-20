@@ -110,13 +110,19 @@ const close = (a: number, b: number, eps = 1e-3) => Math.abs(a - b) < eps;
   check('rgb rejects non-finite channels', threw);
 }
 
-// deleteObjectsByRef skips artboards and cleans up like deleteObjects
+// deleteObjectsByRef rejects deleting the only artboard and cleans up like deleteObjects
 {
   const doc = newDoc('delete');
   const ab = doc.artboards[0];
   const shape = addShape(doc, { kind: 'rectangle', x: 0, y: 0, width: 10, height: 10, name: 'Box' });
-  deleteObjectsByRef(doc, [ab.artboard.id]);
-  check('deleting artboard ref keeps components', ab.objects.some((o) => o.id === shape.id));
+  let artboardError = false;
+  try {
+    deleteObjectsByRef(doc, [ab.artboard.id]);
+  } catch {
+    artboardError = true;
+  }
+  check('deleting the only artboard is rejected', artboardError);
+  check('rejected artboard delete keeps components', ab.objects.some((o) => o.id === shape.id));
   deleteObjectsByRef(doc, ['Box']);
   check('deleting shape ref removes component', !ab.objects.some((o) => o.id === shape.id));
 }

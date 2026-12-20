@@ -87,7 +87,8 @@ still started by the stack.
 The web MCP endpoint is `POST/GET/DELETE /api/mcp`. Authenticated self-hosted and cloud instances use Better Auth
 MCP API keys; create one with `POST /api/mcp/keys` from a signed-in browser session and pass it as a Bearer token.
 The local desktop app exposes the same endpoint on its per-run `127.0.0.1` origin and does not require a key by
-default. Remote `.riv` imports use base64 bytes over MCP, while local stdio MCP may use file paths.
+default. The editor-backed stdio bridge uses the MCP HTTP request limits and base64 file transport; standalone local
+stdio MCP can use file paths when the editor is closed.
 
 The CLI also accepts `--data <dir>` and `--db <url>` on any command. With the embedded database, only one process at a
 time can open a data folder; stop the web app before using the CLI/MCP on the same folder, or use `DATABASE_URL`.

@@ -1,9 +1,12 @@
 {
   "name": "openrive",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "private": true,
   "type": "module",
   "packageManager": "bun@1.4.2",
+  "overrides": {
+    "@better-auth/core": "1.7.7"
+  },
   "workspaces": {
     "packages": [
       "apps/*",
@@ -44,10 +47,11 @@
     "db:up": "docker compose -f docker-compose.dev.yml up -d",
     "db:down": "docker compose -f docker-compose.dev.yml down",
     "cli": "bun apps/cli/src/index.ts",
-    "mcp": "bun apps/cli/src/mcp-server.ts",
+    "mcp": "bun apps/cli/src/index.ts mcp",
+    "mcp:standalone": "bun apps/cli/src/index.ts mcp --standalone",
     "desktop": "bun run --cwd apps/desktop dev",
     "wiki": "bun scripts/build-wiki.mjs",
-    "test:mcp": "bun scripts/mcp-smoke.test.ts",
+    "test:mcp": "bun scripts/mcp-smoke.test.ts && bun scripts/mcp-bridge-smoke.test.ts",
     "test:browser": "bun scripts/bone-browser.test.ts",
     "build:desktop": "bun run --cwd apps/desktop build"
   },
