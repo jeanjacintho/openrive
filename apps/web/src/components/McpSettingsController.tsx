@@ -5,6 +5,7 @@ import { McpSettingsView, type McpConnectionMode } from './McpSettingsView';
 import { useDesktop } from './desktop';
 import { useMcpSettings } from '@/lib/client/useMcpSettings';
 import { useSession } from '@/lib/client/session';
+import { confirmDialog } from '@openrive/ui';
 
 const subscribe = () => () => {};
 
@@ -27,8 +28,14 @@ export function McpSettingsController() {
 
   if (!loaded) return <div className="p-6 text-t2 text-[12px]">Loading…</div>;
 
-  const revoke = (key: Parameters<typeof settings.revoke>[0]) => {
-    if (window.confirm(`Revoke “${key.name || 'this API key'}”? Connected AI tools will stop working immediately.`)) void settings.revoke(key);
+  const revoke = async (key: Parameters<typeof settings.revoke>[0]) => {
+    const confirmed = await confirmDialog({
+      title: 'Revoke API key?',
+      description: `Revoke “${key.name || 'this API key'}”? Connected AI tools will stop working immediately.`,
+      confirmLabel: 'Revoke key',
+      destructive: true,
+    });
+    if (confirmed) await settings.revoke(key);
   };
 
   return (
