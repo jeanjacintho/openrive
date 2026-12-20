@@ -51,15 +51,6 @@ export function boneRotationFromPointer(
   return initialRotation + shortestTurn;
 }
 
-export function boneRootPositionFromPointer(
-  frame: BoneDragFrame,
-  stageX: number,
-  stageY: number,
-  artboardOffset: { x: number; y: number },
-) {
-  return boneParentPoint(frame, stageX, stageY, artboardOffset);
-}
-
 export function boneCreationFromDrag(
   ab: ArtboardDoc,
   scene: Scene,

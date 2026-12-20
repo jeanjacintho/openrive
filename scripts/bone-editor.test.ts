@@ -2,7 +2,7 @@ import { strict as assert } from 'node:assert';
 import { addBone } from '@openrive/rive/api';
 import { newDoc } from '@openrive/rive/factory';
 import { apply, buildScene, prop } from '@openrive/rive/scene';
-import { boneCreationFromDrag, boneDragFrame, boneParentPoint, boneRootPositionFromPointer, boneRotationFromPointer, boneTipProps, hitBone } from '../apps/web/src/components/editor/boneEditing';
+import { boneCreationFromDrag, boneDragFrame, boneParentPoint, boneRotationFromPointer, boneTipProps, hitBone } from '../apps/web/src/components/editor/boneEditing';
 
 const close = (actual: number, expected: number, message: string) => assert.ok(Math.abs(actual - expected) < 1e-6, `${message}: expected ${expected}, received ${actual}`);
 const doc = newDoc('Bone editor scenarios');
@@ -50,7 +50,7 @@ assert.deepEqual(hitBone(ab, scene, ...rootTipScreen, offset, toScreen, root.id)
 const rootFrame = boneDragFrame(scene, root);
 const desiredRoot = [70, 90] as const;
 const desiredRootStage = [offset.x + desiredRoot[0], offset.y + desiredRoot[1]] as const;
-assert.deepEqual(boneRootPositionFromPointer(rootFrame, ...desiredRootStage, offset), desiredRoot);
+assert.deepEqual(boneParentPoint(rootFrame, ...desiredRootStage, offset), desiredRoot);
 // 10. Root tip dragging uses the root origin, changing angle and length together.
 const rootTipProps = boneTipProps(rootFrame, offset.x + 30, offset.y + 130, offset, prop(root, 'rotation'));
 close(rootTipProps.length, 90, 'root tip drag length');

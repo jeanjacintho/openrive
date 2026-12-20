@@ -43,7 +43,7 @@ import { importSvgMarkup } from '@/lib/client/svgImport';
 import { hasClipboard, runAction } from './actions';
 import { toast } from '@/lib/client/toast';
 import { addBone } from '@openrive/rive/api';
-import { boneCreationFromDrag, boneDragFrame, boneParentPoint, boneRootPositionFromPointer, boneRotationFromPointer, boneTipProps, hitBone } from './boneEditing';
+import { boneCreationFromDrag, boneDragFrame, boneParentPoint, boneRotationFromPointer, boneTipProps, hitBone } from './boneEditing';
 
 type Handle = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw';
 
@@ -83,7 +83,7 @@ type Drag =
     }
   | { kind: 'resizeArtboard'; abId: string; handle: Handle; x: number; y: number; w: number; h: number; sx: number; sy: number }
   | { kind: 'rotate'; abId: string; id: string; cx: number; cy: number; a0: number; rot0: number }
-  | { kind: 'boneTip'; abId: string; id: string; parentInverse: Mat; baseX: number; baseY: number }
+  | { kind: 'boneTip'; abId: string; id: string; frame: ReturnType<typeof boneDragFrame> }
   | { kind: 'boneBase'; abId: string; id: string; frame: ReturnType<typeof boneDragFrame> }
   | { kind: 'boneRotate'; abId: string; id: string; frame: ReturnType<typeof boneDragFrame>; pointerAngle: number; rotation: number }
   | {
@@ -824,7 +824,7 @@ export function Stage() {
         const bone = findObj(ab, boneHit.id)!;
         const frame = boneDragFrame(scene, bone);
         s.beginGesture();
-        if (boneHit.handle === 'tip') setDrag({ kind: 'boneTip', abId: ab.id, id: bone.id, ...frame });
+        if (boneHit.handle === 'tip') setDrag({ kind: 'boneTip', abId: ab.id, id: bone.id, frame });
         else setDrag({ kind: 'boneBase', abId: ab.id, id: bone.id, frame });
       } else if (boneHit.handle === 'shaft' && !readOnly) {
         const bone = findObj(ab, boneHit.id)!;
@@ -975,14 +975,14 @@ export function Stage() {
         const bone = ab && findObj(ab, drag.id);
         if (!ab || !bone) break;
         const p = abPos(ab);
-        s.setProps(drag.id, boneTipProps(drag, sx, sy, p, prop(bone, 'rotation')), true);
+        s.setProps(drag.id, boneTipProps(drag.frame, sx, sy, p, prop(bone, 'rotation')), true);
         break;
       }
       case 'boneBase': {
         const ab = findArtboard(doc!, drag.abId);
         const bone = ab && findObj(ab, drag.id);
         if (!ab || !bone || bone.type !== 'RootBone') break;
-        const position = boneRootPositionFromPointer(drag.frame, sx, sy, abPos(ab));
+        const position = boneParentPoint(drag.frame, sx, sy, abPos(ab));
         s.setProps(drag.id, { x: round2(position[0]), y: round2(position[1]) }, true);
         break;
       }

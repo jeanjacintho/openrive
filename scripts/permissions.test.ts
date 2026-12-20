@@ -5,11 +5,11 @@ import {
   canCreateProject,
   canCreateWorkspace,
   canDeleteWorkspace,
-  canManageAccounts,
   canManageWorkspace,
   canRenameWorkspace,
   canTransferProject,
   hasWorkspaceCapability,
+  isAdministratorRole,
   userSchema,
   workspaceRoleSchema,
   type ProjectMeta,
@@ -75,7 +75,7 @@ check(canCreateProject(workspaceOwnerViewer), 'workspace owner can create in the
 deny(canCreateProject(workspaceOwnerViewer, null), 'global viewer cannot create personal files while a workspace is selected');
 check(canDeleteWorkspace('owner'), 'workspace owner can delete a workspace');
 check(canRenameWorkspace('owner'), 'workspace owner can rename a workspace');
-deny(canManageAccounts('viewer'), 'workspace ownership does not grant global account administration');
+deny(isAdministratorRole('viewer'), 'workspace ownership does not grant global account administration');
 deny(canTransferProject(workspaceOwnerViewer), 'workspace ownership does not grant global project transfer');
 
 const workspaceAdmin = account('team-admin', 'viewer', 'org-a', 'admin');

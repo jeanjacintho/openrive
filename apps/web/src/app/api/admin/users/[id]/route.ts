@@ -55,6 +55,8 @@ export const DELETE = handler(async (request: Request, ctx: RouteContext<'/api/a
   const heir = accounts.find((a) => a.id === transferTo && a.id !== id && !a.disabled) ?? active.find((a) => a.id !== id);
   const hasOwnedProjects = (await listProjects()).some((project) => project.ownerId === id);
   if (hasOwnedProjects && !heir) return fail('An active user is required to receive the account files', 409);
+  // Deleting the user cascades sessions/accounts/memberships; API keys and MCP
+  // requests resolve the user on every request, so they stop authorizing too.
   try {
     const deleted = await deleteAccountAndTransferProjects(id, heir?.id);
     if (!deleted) return notFound();

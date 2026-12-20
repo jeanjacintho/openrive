@@ -112,12 +112,8 @@ export function canTransferProject(user: Principal | null | undefined): boolean 
   return !!user && hasAccountCapability(user.role, 'transferProjects');
 }
 
-export function canManageAccounts(role: Role): boolean {
-  return hasAccountCapability(role, 'manageAccounts');
-}
-
 export function isAdministratorRole(role: string): boolean {
-  return isAccountRole(role) && canManageAccounts(role);
+  return isAccountRole(role) && hasAccountCapability(role, 'manageAccounts');
 }
 
 export function isActiveAdministrator(user: { role: string; disabled?: boolean; banned?: boolean }): boolean {

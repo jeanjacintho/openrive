@@ -24,7 +24,6 @@ import {
   canAssignWorkspaceRole,
   canCreateProject,
   canCreateWorkspace,
-  canManageAccounts,
   canTransferProject as canTransferProjectPermission,
   hasWorkspaceCapability,
   isAdministratorRole,
@@ -714,5 +713,5 @@ export const canTransferProject = canTransferProjectPermission;
 export { canCreateProject };
 // Retain the plural helper name for existing callers/tests alongside the shared policy.
 export const canCreateProjects = (user: Account | User, organizationId?: string | null) => canCreateProject(user, organizationId);
-export const isAdmin = (user: Account | User) => canManageAccounts(user.role);
+export const isAdmin = (user: Account | User) => isAdministratorRole(user.role);
 export { canCreateWorkspace };

@@ -211,7 +211,7 @@ export default function Dashboard() {
             className="hidden"
             onChange={(e) => e.target.files && importFiles(e.target.files)}
           />
-            <button className="btn" disabled={busy || !canCreate} onClick={() => fileInput.current?.click()}>
+          <button className="btn" disabled={busy || !canCreate} onClick={() => fileInput.current?.click()}>
             <FileUp size={14} /> Import file
           </button>
           <button className="btn btn-primary" disabled={busy || !canCreate} onClick={newFile}>
