@@ -35,8 +35,6 @@ export const toUser = (row: UserRow): User => ({
 
 async function readOrCreateAdmin(): Promise<User[]> {
   const conn = await db();
-  const rows = await conn.select().from(users).orderBy(asc(users.position), asc(users.id));
-  if (rows.length) return rows.map(toUser);
   return conn.transaction(async (tx) => {
     const current = await tx.select().from(users).orderBy(asc(users.position), asc(users.id));
     if (current.length) return current.map(toUser);
@@ -46,12 +44,10 @@ async function readOrCreateAdmin(): Promise<User[]> {
       .values({ key: 'local.initial-admin', value: generatedAdmin.id })
       .onConflictDoNothing()
       .returning();
-    const [storedClaim] = await tx.select().from(settings).where(eq(settings.key, 'local.initial-admin'));
-    const claimedId = typeof storedClaim?.value === 'string' ? storedClaim.value : generatedAdmin.id;
-    const admin = { ...generatedAdmin, id: claimedId };
+    let admin = generatedAdmin;
     if (!claim) {
-      const afterClaim = await tx.select().from(users).orderBy(asc(users.position), asc(users.id));
-      if (afterClaim.length) return afterClaim.map(toUser);
+      const [storedClaim] = await tx.select().from(settings).where(eq(settings.key, 'local.initial-admin'));
+      if (typeof storedClaim?.value === 'string') admin = { ...generatedAdmin, id: storedClaim.value };
     }
     const [row] = await tx
       .insert(users)
@@ -197,11 +193,14 @@ export async function updateProject(id: string, patch: UpdateProject, baseUpdate
 /** Creates one local user without replacing a concurrently edited user list. */
 export async function createLocalUser(user: User): Promise<User> {
   const conn = await db();
-  const [row] = await conn
-    .insert(users)
-    .values({ ...user, createdAt: new Date(user.createdAt), position: user.createdAt })
-    .returning();
-  return toUser(row!);
+  return conn.transaction(async (tx) => {
+    const [last] = await tx.select({ position: users.position }).from(users).orderBy(desc(users.position)).limit(1);
+    const [row] = await tx
+      .insert(users)
+      .values({ ...user, createdAt: new Date(user.createdAt), position: (last?.position ?? -1) + 1 })
+      .returning();
+    return toUser(row!);
+  });
 }
 
 /** Updates one local user while serializing administrator-role checks. */
@@ -219,17 +218,56 @@ export async function updateLocalUser(id: string, patch: Partial<Pick<User, 'nam
   });
 }
 
-/** Transfers owned projects and removes one local user in one transaction. */
-export async function deleteLocalUserAndTransferProjects(id: string, heirId: string): Promise<boolean> {
+export class CannotDeleteLastAdminError extends Error {
+  constructor() {
+    super('Cannot delete the last administrator');
+  }
+}
+
+export class TransferHeirError extends Error {
+  constructor() {
+    super('An active user is required to receive the files');
+  }
+}
+
+/**
+ * Transfers owned projects and deletes a user in one transaction. Admin rows
+ * and the heir are locked so concurrent deletions cannot remove every admin or
+ * leave projects pointing at a concurrently deleted heir.
+ */
+export async function deleteUserAndTransferProjects(id: string, heirId?: string): Promise<boolean> {
   const conn = await db();
   return conn.transaction(async (tx) => {
-    await tx
-      .update(projects)
-      .set({ ownerId: safeId(heirId), updatedAt: sql<number>`GREATEST(${projects.updatedAt} + 1, ${Date.now()})` })
-      .where(eq(projects.ownerId, safeId(id)));
-    const deleted = await tx.delete(users).where(eq(users.id, safeId(id))).returning();
+    const admins = await tx.execute(sql`SELECT id, disabled FROM users WHERE role = 'admin' FOR UPDATE`);
+    const adminRows = ((admins as unknown as { rows?: { id: string; disabled: boolean }[] }).rows ?? []);
+    const targetId = safeId(id);
+    const [target] = await tx.select().from(users).where(eq(users.id, targetId));
+    if (!target) return false;
+    if (target.role === 'admin' && !target.disabled && adminRows.filter((row) => !row.disabled).length <= 1) {
+      throw new CannotDeleteLastAdminError();
+    }
+    if (heirId !== undefined) {
+      const heir = safeId(heirId);
+      if (heir === targetId) throw new TransferHeirError();
+      await tx.execute(sql`SELECT id FROM users WHERE id = ${heir} FOR UPDATE`);
+      const [heirRow] = await tx.select().from(users).where(eq(users.id, heir));
+      if (!heirRow || heirRow.disabled) throw new TransferHeirError();
+      await tx
+        .update(projects)
+        .set({ ownerId: heir, updatedAt: sql<number>`GREATEST(${projects.updatedAt} + 1, ${Date.now()})` })
+        .where(eq(projects.ownerId, targetId));
+    } else {
+      const [owned] = await tx.select({ id: projects.id }).from(projects).where(eq(projects.ownerId, targetId)).limit(1);
+      if (owned) throw new TransferHeirError();
+    }
+    const deleted = await tx.delete(users).where(eq(users.id, targetId)).returning();
     return deleted.length > 0;
   });
+}
+
+/** Transfers owned projects and removes one local user in one transaction. */
+export async function deleteLocalUserAndTransferProjects(id: string, heirId: string): Promise<boolean> {
+  return deleteUserAndTransferProjects(id, heirId);
 }
 
 export async function deleteProject(id: string, options: { expectedUpdatedAt?: number } = {}): Promise<boolean> {

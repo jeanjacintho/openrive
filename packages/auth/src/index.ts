@@ -14,6 +14,8 @@ import { APIError } from 'better-auth/api';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { hashPassword as hashScrypt, verifyPassword as verifyScrypt } from 'better-auth/crypto';
 import { db, schema } from '@openrive/db';
+
+export { deleteUserAndTransferProjects as deleteAccountAndTransferProjects } from '@openrive/db';
 import { createRedisInfrastructure, type RedisInfrastructure } from '@openrive/redis';
 import { authRequired, env } from '@openrive/shared/env';
 import type { ProjectMeta, Role, User } from '@openrive/shared';
@@ -181,16 +183,20 @@ async function build() {
             // read-then-insert count lets two simultaneous signups both become
             // administrators; the conflict-safe claim makes the decision once
             // across every application replica.
-            const [claim] = await conn
-              .insert(schema.settings)
-              .values({ key: FIRST_ADMIN_CLAIM, value: crypto.randomUUID() })
-              .onConflictDoNothing()
-              .returning();
+            let firstAdmin = false;
+            if (!hasPassword) {
+              const [claim] = await conn
+                .insert(schema.settings)
+                .values({ key: FIRST_ADMIN_CLAIM, value: crypto.randomUUID() })
+                .onConflictDoNothing()
+                .returning();
+              firstAdmin = !!claim;
+            }
             const count = await conn.$count(schema.users);
             return {
               data: {
                 ...user,
-                role: hasPassword || !claim ? 'editor' : 'admin',
+                role: firstAdmin ? 'admin' : 'editor',
                 color: COLORS[count % COLORS.length]!,
                 position: count,
               },
@@ -465,24 +471,6 @@ export async function deleteAccount(userId: string): Promise<boolean> {
   const conn = await db();
   const rows = await conn.delete(schema.users).where(eq(schema.users.id, userId)).returning();
   return rows.length > 0;
-}
-
-/** Transfers owned projects and deletes an account atomically. */
-export async function deleteAccountAndTransferProjects(userId: string, heirId?: string) {
-  const conn = await db();
-  return conn.transaction(async (tx) => {
-    if (heirId) {
-      await tx
-        .update(schema.projects)
-        .set({ ownerId: heirId, updatedAt: Date.now() })
-        .where(eq(schema.projects.ownerId, userId));
-    } else {
-      const [owned] = await tx.select({ id: schema.projects.id }).from(schema.projects).where(eq(schema.projects.ownerId, userId)).limit(1);
-      if (owned) throw new Error('A remaining user is required to receive the account files');
-    }
-    const deleted = await tx.delete(schema.users).where(eq(schema.users.id, userId)).returning();
-    return deleted.length > 0;
-  });
 }
 
 /** Housekeeping: drops sessions that expired. */

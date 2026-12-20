@@ -111,11 +111,7 @@ export async function loadDoc(ref: string): Promise<{ meta: ProjectMeta; doc: Ri
 
 export async function saveDoc(id: string, doc: RiveDoc, baseUpdatedAt?: number) {
   const bytes = exportRiv(doc);
-  if (!cloudEdition()) {
-    const updated = await storage.updateProject(id, { doc: stringifyDoc(doc), riv: bytes, ...stats(doc) }, baseUpdatedAt);
-    if (!updated) throw new StoreError(`Project "${id}" changed while it was being saved; reload and try again`);
-    return updated;
-  }
+  if (!cloudEdition()) return storage.updateProject(id, { doc: stringifyDoc(doc), riv: bytes, ...stats(doc) }, baseUpdatedAt);
   // Upload first, then move the row pointer in the same versioned update as the document.
   const previous = await storage.getProjectAsset(id);
   const key = projectRivKey(id);
@@ -124,7 +120,7 @@ export async function saveDoc(id: string, doc: RiveDoc, baseUpdatedAt?: number) 
     const updated = await storage.updateProject(id, { doc: stringifyDoc(doc), ...stats(doc), riv: null, rivStorageKey: key }, baseUpdatedAt);
     if (!updated) {
       await (await blobs()).delete(key).catch(() => {});
-      throw new StoreError(`Project "${id}" changed while it was being saved; reload and try again`);
+      return null;
     }
     if (previous?.rivStorageKey && previous.rivStorageKey !== key) {
       try {

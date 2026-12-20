@@ -1,5 +1,5 @@
 import { deleteAccountAndTransferProjects, getAccount, listAccounts, revokeUserSessions, updateAccount } from '@openrive/auth';
-import { listProjects } from '@openrive/db';
+import { CannotDeleteLastAdminError, TransferHeirError, listProjects } from '@openrive/db';
 import { adminUpdateUserSchema } from '@openrive/shared';
 import { requireAdmin } from '@/lib/server/auth';
 import { body, fail, handler, json, notFound, routeId } from '@/lib/server/route';
@@ -59,9 +59,15 @@ export const DELETE = handler(async (request: Request, ctx: RouteContext<'/api/a
   const hasOwnedProjects = (await listProjects()).some((project) => project.ownerId === id);
   if (hasOwnedProjects && !heir) return fail('An active user is required to receive the account files', 409);
   await revokeUserSessions(id);
-  const deleted = await deleteAccountAndTransferProjects(id, heir?.id);
-  if (!deleted) return notFound();
-  return json({ ok: true, transferredTo: heir?.id ?? null });
+  try {
+    const deleted = await deleteAccountAndTransferProjects(id, heir?.id);
+    if (!deleted) return notFound();
+    return json({ ok: true, transferredTo: heir?.id ?? null });
+  } catch (e) {
+    if (e instanceof CannotDeleteLastAdminError) return fail(e.message, 409);
+    if (e instanceof TransferHeirError) return fail(e.message, 409);
+    throw e;
+  }
 });
 
 export const GET = handler(async (_request: Request, ctx: RouteContext<'/api/admin/users/[id]'>) => {
