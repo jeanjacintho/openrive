@@ -32,6 +32,14 @@
 - Add the **Interactive Drone Companion** (`hero-bot-mascot`) starter template with a 7-layer 2.5D head-and-visor cursor tracking rig, autonomous eye blinks, happy hover expression morphing, and a 360° click boost jump.
 - Allow `fill: null` in `addPath` TypeScript typings to match runtime stroke-only path creation.
 
+## 0.2.8 - 2026-11-09
+
+### Shared UI and editor interactions
+
+- Adopt the shadcn base-luma preset and shared dark OKLCH theme, with the shared component set exported from `@openrive/ui`.
+- Migrate shared dialogs, tabs, list rows, panel headers, popovers and notifications to shadcn primitives.
+- Replace browser-native alerts, confirmations and prompts with accessible shared Dialog and AlertDialog flows.
+
 ## 0.2.6 - 2026-11-05
 
 ### Editor, animation and MCP reliability
