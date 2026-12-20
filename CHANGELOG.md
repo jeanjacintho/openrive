@@ -21,6 +21,10 @@
 - Pin migration locks to one PostgreSQL connection, baseline legacy schemas, and add database indexes and owner references while preserving orphaned legacy files.
 - Validate desktop control origins, retry local server port collisions, and shut down the bundled server and storage client cleanly.
 
+### Upgrade notes
+
+- `OPENRIVE_TRUST_PROXY_HEADERS` now defaults to `false`. Set it to `true` only behind a trusted reverse proxy that strips client-supplied forwarded headers; reverse-proxy installs that rely on forwarded host/protocol headers must set it to keep auth redirects and cookies on the public origin.
+
 ## 0.1.7 - 2026-10-12
 
 ### Import

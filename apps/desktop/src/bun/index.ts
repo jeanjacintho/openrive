@@ -60,7 +60,7 @@ for (let attempt = 0; attempt < 5; attempt++) {
       OPENRIVE_URL: url,
     },
   });
-  ready = await waitForServer(url, 5000);
+  ready = await waitForServer(url, 20000);
   if (ready || server.exitCode !== null) {
     if (ready) break;
     await server.exited;
@@ -220,5 +220,6 @@ const shutdown = async () => {
 };
 process.once('SIGINT', () => void shutdown());
 process.once('SIGTERM', () => void shutdown());
+process.once('exit', () => { server?.kill(); });
 
 void window;

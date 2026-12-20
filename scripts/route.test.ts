@@ -1,4 +1,4 @@
-import { body, limitedRequest, requireSameOrigin } from '../apps/web/src/lib/server/route';
+import { BodyTooLargeError, body, limitedRequest, requireSameOrigin } from '../apps/web/src/lib/server/route';
 import { z } from 'zod';
 
 function check(condition: unknown, message: string) {
@@ -85,6 +85,21 @@ try {
   const bounded = await limitedRequest(new Request('http://openrive:3000/api/projects/import', { method: 'POST', body: '1234' }), 4);
   check(bounded instanceof Request, 'limitedRequest must return a readable Request within the limit');
   check(bounded instanceof Request && (await bounded.text()) === '1234', 'limitedRequest must preserve the request body');
+  const multipartBody = '--x\r\nContent-Disposition: form-data; name="file"; filename="a.riv"\r\n\r\n0123456789\r\n--x--\r\n';
+  const multipart = await limitedRequest(new Request('http://openrive:3000/api/projects/import', {
+    method: 'POST',
+    headers: { 'content-type': 'multipart/form-data; boundary=x' },
+    body: multipartBody,
+  }), 20);
+  let multipartRejected = multipart instanceof Response && multipart.status === 413;
+  if (multipart instanceof Request) {
+    try {
+      await multipart.formData();
+    } catch (error) {
+      multipartRejected = error instanceof BodyTooLargeError || /too large/i.test(String(error));
+    }
+  }
+  check(multipartRejected, 'oversized multipart bodies must reject with 413/BodyTooLargeError');
   console.log('Route origin and body-limit checks passed');
 } finally {
   for (const [name, value] of Object.entries(saved)) {

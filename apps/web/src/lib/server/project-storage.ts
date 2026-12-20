@@ -56,7 +56,4 @@ export async function objectStorageHealth(): Promise<'disabled' | 'ready'> {
 
 if (typeof process !== 'undefined') {
   process.once('beforeExit', () => void closeProjectStorage());
-  process.once('SIGTERM', () => {
-    void closeProjectStorage().finally(() => process.kill(process.pid, 'SIGTERM'));
-  });
 }
