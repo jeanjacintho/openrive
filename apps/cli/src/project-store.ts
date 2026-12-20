@@ -31,6 +31,13 @@ let objectStorage: Promise<ObjectStorage> | null = null;
 const cloudEdition = () => env().OPENRIVE_EDITION === 'cloud';
 const blobs = () => (objectStorage ??= Promise.resolve().then(() => createObjectStorage()));
 
+export async function closeProjectStore() {
+  const client = await objectStorage?.catch(() => null);
+  objectStorage = null;
+  client?.close();
+  await storage.closeDatabase();
+}
+
 async function createStoredProject(input: Parameters<typeof storage.createProject>[0], bytes: Uint8Array) {
   const meta = await storage.createProject({ ...input, riv: cloudEdition() ? undefined : bytes });
   if (!cloudEdition()) return meta;
