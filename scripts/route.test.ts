@@ -1,4 +1,5 @@
-import { requireSameOrigin } from '../apps/web/src/lib/server/route';
+import { body, limitedRequest, requireSameOrigin } from '../apps/web/src/lib/server/route';
+import { z } from 'zod';
 
 function check(condition: unknown, message: string) {
   if (!condition) throw new Error(`Route origin test failed: ${message}`);
@@ -48,7 +49,35 @@ try {
     (await status(requireSameOrigin(request('https://openrive.example.com/api/mcp/keys', { 'sec-fetch-site': 'cross-site' })))) === 403,
     'cross-site requests without an Origin header must be rejected',
   );
-  console.log('Route origin checks passed');
+  check(
+    (await status(
+      requireSameOrigin(
+        request('http://openrive:3000/api/mcp/keys', {
+          origin: 'https://attacker.example',
+          'x-forwarded-host': 'openrive.example.com',
+          'x-forwarded-proto': 'https',
+        }),
+      ),
+    )) === 403,
+    'client-supplied forwarded headers must not widen the allowed origin',
+  );
+  check(
+    (await status(requireSameOrigin(request('http://openrive:3000/api/mcp/keys', {})))) === 200,
+    'same-origin requests without Origin remain allowed',
+  );
+  const tooLarge = await body(new Request('http://openrive:3000/api/projects', { method: 'POST', body: '{"x":1}' }), z.object({}), 4);
+  check(tooLarge.error?.status === 413, 'bounded JSON bodies must return 413 before parsing');
+  const streamedTooLarge = await limitedRequest(new Request('http://openrive:3000/api/projects/import', { method: 'POST', body: '123456789' }), 4);
+  check(streamedTooLarge instanceof Response && streamedTooLarge.status === 413, 'limitedRequest must reject oversized streamed bodies');
+  const declaredTooLarge = await limitedRequest(
+    new Request('http://openrive:3000/api/projects/import', { method: 'POST', headers: { 'content-length': '100' }, body: 'x' }),
+    4,
+  );
+  check(declaredTooLarge instanceof Response && declaredTooLarge.status === 413, 'limitedRequest must reject oversized content-length before reading');
+  const bounded = await limitedRequest(new Request('http://openrive:3000/api/projects/import', { method: 'POST', body: '1234' }), 4);
+  check(bounded instanceof Request, 'limitedRequest must return a readable Request within the limit');
+  check(bounded instanceof Request && (await bounded.text()) === '1234', 'limitedRequest must preserve the request body');
+  console.log('Route origin and body-limit checks passed');
 } finally {
   for (const [name, value] of Object.entries(saved)) {
     if (value === undefined) delete process.env[name as keyof typeof saved];

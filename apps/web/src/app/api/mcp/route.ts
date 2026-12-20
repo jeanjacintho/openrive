@@ -3,6 +3,7 @@ import { canCreateProjects, canEditProject, canManageProject, canSeeProject } fr
 import { createMcpServer } from '@openrive/cli/mcp-server';
 import { env } from '@openrive/shared/env';
 import { requireMcpUser } from '@/lib/server/auth';
+import { limitedRequest, MAX_MCP_BODY_BYTES, requireSameOrigin } from '@/lib/server/route';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -44,6 +45,11 @@ async function userForRequest(request: Request) {
 }
 
 async function handle(request: Request): Promise<Response> {
+  const originError = requireSameOrigin(request);
+  if (originError) return originError;
+  const bounded = await limitedRequest(request, MAX_MCP_BODY_BYTES);
+  if (bounded instanceof Response) return bounded;
+  request = bounded;
   reapSessions();
   const guard = await userForRequest(request);
   if (guard.response) return guard.response;

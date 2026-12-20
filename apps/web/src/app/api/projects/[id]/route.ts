@@ -1,7 +1,7 @@
 import { ConflictError, deleteProject, getProject, getProjectAsset, getProjectMeta, listUsers, updateProject } from '@openrive/db';
 import { updateProjectSchema } from '@openrive/shared';
 import { fromBase64 } from '@openrive/shared/serialize';
-import { body, fail, handler, json, notFound, routeId } from '@/lib/server/route';
+import { body, fail, handler, json, notFound, routeId, MAX_PROJECT_JSON_BODY_BYTES } from '@/lib/server/route';
 import { canSeeProject, canTransferProject, requireEdit, requireProjectManager, requireUser } from '@/lib/server/auth';
 import { cloudEdition, removeProjectRiv, uploadProjectRiv } from '@/lib/server/project-storage';
 
@@ -32,7 +32,7 @@ export const PUT = handler(async (request: Request, ctx: RouteContext<'/api/proj
   if (!existing) return notFound();
   const denied = requireEdit(guard.user, existing);
   if (denied) return denied;
-  const parsed = await body(request, updateProjectSchema);
+  const parsed = await body(request, updateProjectSchema, MAX_PROJECT_JSON_BODY_BYTES);
   if (parsed.error) return parsed.error;
   const { riv, ownerId, sharedWith, baseUpdatedAt, ...patch } = parsed.data;
   if (ownerId !== undefined || sharedWith !== undefined) {
