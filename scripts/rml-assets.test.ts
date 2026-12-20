@@ -43,6 +43,15 @@ try {
     console.log('skipping the symlink check: symbolic links are not available here');
   }
   if (linked) assert(missing(load(['assets/link.png']).warnings, 'assets/link.png'), 'a symlink that leaves the project is out of bounds');
+
+  // rive.yaml: quoted names, comments and CRLF line endings
+  const yamlProject = path.join(base, 'yaml-project');
+  mkdirSync(yamlProject, { recursive: true });
+  writeFileSync(path.join(yamlProject, 'scene.rml'), '<Rive version="1" kind="fragment"><Artboard width="10" height="10" name="A" id="0:1"/><Artboard width="10" height="10" name="B" id="1:1"/></Rive>');
+  writeFileSync(path.join(yamlProject, 'rive.yaml'), 'name: "Quoted Name" # header\r\nmain: B # main artboard\r\n');
+  const yamlResult = loadRml(yamlProject);
+  assert(yamlResult.name === 'Quoted Name', `quoted rive.yaml name parsed (${yamlResult.name})`);
+  assert(yamlResult.doc.artboards[0]?.artboard.props.name === 'B', 'CRLF rive.yaml main artboard selected');
 } finally {
   rmSync(base, { recursive: true, force: true });
 }

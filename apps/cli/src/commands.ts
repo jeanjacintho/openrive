@@ -209,7 +209,7 @@ export function rmlCommand(args: string[], opts: Options = {}) {
   if (!args[0]) throw new StoreError('Usage: rml <project-folder|file.rml> [out.riv] [--json]');
   const { doc, warnings, name } = loadRml(args[0]);
   const riv = exportRiv(doc);
-  const out = args[1] ?? `${name}.riv`;
+  const out = args[1] ?? `${path.basename(name)}.riv`;
   writeFileSync(out, riv);
   if (opts.json) return console.log(JSON.stringify({ out, bytes: riv.length, artboards: doc.artboards.length, warnings }, null, 2));
   for (const w of warnings) console.warn(`warning: ${w}`);

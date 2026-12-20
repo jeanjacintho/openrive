@@ -214,7 +214,7 @@ function readRiveYaml(dir: string): { name?: string; main?: string } {
   const file = path.join(dir, 'rive.yaml');
   if (!existsSync(file)) return {};
   const out: Record<string, string> = {};
-  for (const line of readFileSync(file, 'utf8').split('\n')) {
+  for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
     const m = /^(name|main):\s*["']?([^"'#]*?)["']?\s*(#.*)?$/.exec(line);
     if (m) out[m[1]] = m[2];
   }
@@ -237,7 +237,7 @@ export function loadRml(target: string, { keepAnimationNames = false } = {}): Rm
   const files: string[] = [];
   const walk = (dir: string) => {
     for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
-      if (entry.name.startsWith('.') || entry.name === 'build' || entry.name === 'node_modules') continue;
+      if (entry.name.startsWith('.') || entry.name === 'build' || entry.name === 'node_modules' || entry.isSymbolicLink()) continue;
       const p = path.join(dir, entry.name);
       if (entry.isDirectory()) walk(p);
       else if (entry.name.endsWith('.rml')) files.push(p);
@@ -264,9 +264,19 @@ export function loadRml(target: string, { keepAnimationNames = false } = {}): Rm
   return { ...result, name: yaml.name ?? path.basename(isDir ? path.resolve(target) : target, '.rml') };
 }
 
+function hasRmlFiles(dir: string): boolean {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name.startsWith('.') || entry.name === 'build' || entry.name === 'node_modules' || entry.isSymbolicLink()) continue;
+    if (entry.isDirectory()) {
+      if (hasRmlFiles(path.join(dir, entry.name))) return true;
+    } else if (entry.name.endsWith('.rml')) return true;
+  }
+  return false;
+}
+
 export async function importFile(file: string, name?: string, ownerId?: string, organizationId?: string) {
   const extension = path.extname(file).toLowerCase();
-  if (extension === '.rml' || (statSync(file).isDirectory() && existsSync(path.join(file, 'rive.yaml')))) {
+  if (extension === '.rml' || (statSync(file).isDirectory() && (existsSync(path.join(file, 'rive.yaml')) || hasRmlFiles(file)))) {
     // the editor shows animation and layer names, so keep them in projects
     const rml = loadRml(file, { keepAnimationNames: true });
     for (const w of rml.warnings) console.warn(`warning: ${w}`);
