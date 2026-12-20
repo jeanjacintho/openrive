@@ -21,6 +21,13 @@ const envSchema = z.object({
     .enum(['true', 'false'])
     .transform((v) => v === 'true')
     .optional(),
+  /** Inline PEM CA used to verify a private PostgreSQL certificate. */
+  OPENRIVE_DB_SSL_CA: z.string().min(1).optional(),
+  /** Explicit escape hatch for private, isolated compose networks. */
+  OPENRIVE_ALLOW_INSECURE_INTERNAL_SERVICES: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
   OPENRIVE_DB_POOL: z.coerce.number().int().positive().max(100).default(10),
   /** how long to wait for a PostgreSQL server that is still starting */
   OPENRIVE_DB_WAIT_SECONDS: z.coerce.number().int().nonnegative().max(600).default(60),
@@ -55,6 +62,18 @@ const envSchema = z.object({
 export type Edition = 'local' | 'self_hosted' | 'cloud';
 export type Env = Omit<z.infer<typeof envSchema>, 'OPENRIVE_EDITION'> & { OPENRIVE_EDITION: Edition };
 
+/** True when PostgreSQL TLS is requested by config or by the URL sslmode parameter. */
+export function databaseTlsRequested(databaseUrl: string | undefined, dbSsl: boolean | undefined): boolean {
+  if (dbSsl) return true;
+  if (!databaseUrl) return false;
+  try {
+    const sslmode = new URL(databaseUrl).searchParams.get('sslmode');
+    return sslmode !== null && ['require', 'verify-ca', 'verify-full'].includes(sslmode);
+  } catch {
+    return /[?&]sslmode=(require|verify(?:-ca|-full)?)(?:&|$)/.test(databaseUrl);
+  }
+}
+
 function read(): Env {
   const source: Record<string, string | undefined> = typeof process === 'undefined' ? {} : process.env;
   const optional = (value: string | undefined) => (value?.trim() ? value : undefined);
@@ -65,6 +84,7 @@ function read(): Env {
     OPENRIVE_DATA_DIR: source.OPENRIVE_DATA_DIR || source.RIVE_EDITOR_DATA_DIR || undefined,
     OPENRIVE_ACCESS_TOKEN: optional(source.OPENRIVE_ACCESS_TOKEN || source.RIVE_EDITOR_ACCESS_TOKEN),
     OPENRIVE_AUTH_SECRET: optional(source.OPENRIVE_AUTH_SECRET),
+    OPENRIVE_DB_SSL_CA: optional(source.OPENRIVE_DB_SSL_CA),
     OPENRIVE_TRUSTED_ORIGINS: optional(source.OPENRIVE_TRUSTED_ORIGINS),
     OPENRIVE_REDIS_URL: optional(source.OPENRIVE_REDIS_URL),
     OPENRIVE_STORAGE_ENDPOINT: optional(source.OPENRIVE_STORAGE_ENDPOINT),
@@ -90,6 +110,25 @@ function read(): Env {
     if (!data.OPENRIVE_STORAGE_BUCKET) errors.push('OPENRIVE_STORAGE_BUCKET is required for the cloud edition');
     if (!data.OPENRIVE_STORAGE_ACCESS_KEY_ID) errors.push('OPENRIVE_STORAGE_ACCESS_KEY_ID is required for the cloud edition');
     if (!data.OPENRIVE_STORAGE_SECRET_ACCESS_KEY) errors.push('OPENRIVE_STORAGE_SECRET_ACCESS_KEY is required for the cloud edition');
+    let databaseUrl: URL | null = null;
+    if (data.DATABASE_URL) {
+      try {
+        databaseUrl = new URL(data.DATABASE_URL);
+      } catch {
+        errors.push('DATABASE_URL is not a valid URL');
+      }
+    }
+    const databaseTls = databaseTlsRequested(databaseUrl?.toString() ?? data.DATABASE_URL, data.OPENRIVE_DB_SSL);
+    const internalServicesAreExplicit = data.OPENRIVE_ALLOW_INSECURE_INTERNAL_SERVICES;
+    if (data.NODE_ENV === 'production' && !databaseTls && !internalServicesAreExplicit) {
+      errors.push('Cloud production requires PostgreSQL TLS or OPENRIVE_ALLOW_INSECURE_INTERNAL_SERVICES=true for an isolated private network');
+    }
+    if (data.NODE_ENV === 'production' && data.OPENRIVE_REDIS_URL && !data.OPENRIVE_REDIS_URL.startsWith('rediss://') && !internalServicesAreExplicit) {
+      errors.push('Cloud production requires a rediss:// Redis URL or OPENRIVE_ALLOW_INSECURE_INTERNAL_SERVICES=true for an isolated private network');
+    }
+    if (data.NODE_ENV === 'production' && data.OPENRIVE_STORAGE_ENDPOINT && !data.OPENRIVE_STORAGE_ENDPOINT.startsWith('https://') && !internalServicesAreExplicit) {
+      errors.push('Cloud production requires an https:// object-storage endpoint or OPENRIVE_ALLOW_INSECURE_INTERNAL_SERVICES=true for an isolated private network');
+    }
     if (data.NODE_ENV === 'production' && !data.OPENRIVE_URL.startsWith('https://')) {
       errors.push('OPENRIVE_URL must use https:// in cloud production');
     }

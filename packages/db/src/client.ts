@@ -3,7 +3,7 @@
 // `bun dev` needs no database server, and self-hosting uses a real one.
 import { closeSync, mkdirSync, openSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { dataDir as resolveDataDir, env } from '@openrive/shared/env';
+import { dataDir as resolveDataDir, databaseTlsRequested, env } from '@openrive/shared/env';
 import { sql } from 'drizzle-orm';
 import { applyMigrations } from './migrate';
 import * as schema from './schema';
@@ -94,10 +94,18 @@ export function isStarting(error: unknown): boolean {
 }
 
 async function connect() {
-  const { DATABASE_URL, OPENRIVE_DB_SSL, OPENRIVE_DB_POOL, OPENRIVE_DB_WAIT_SECONDS } = env();
+  const { DATABASE_URL, OPENRIVE_DB_SSL, OPENRIVE_DB_SSL_CA, OPENRIVE_DB_POOL, OPENRIVE_DB_WAIT_SECONDS } = env();
   if (DATABASE_URL) {
     const [{ drizzle }, pg] = await Promise.all([import('drizzle-orm/node-postgres'), import('pg')]);
-    const ssl = OPENRIVE_DB_SSL || /[?&]sslmode=(require|verify)/.test(DATABASE_URL) ? { rejectUnauthorized: false } : undefined;
+    const sslRequested = databaseTlsRequested(DATABASE_URL, OPENRIVE_DB_SSL);
+    const ssl = sslRequested
+      ? {
+          // Certificates are always verified. Private CAs must be supplied
+          // explicitly instead of silently accepting any certificate.
+          rejectUnauthorized: true,
+          ...(OPENRIVE_DB_SSL_CA ? { ca: OPENRIVE_DB_SSL_CA } : {}),
+        }
+      : undefined;
     const pool = new pg.default.Pool({ connectionString: DATABASE_URL, ssl, max: OPENRIVE_DB_POOL });
     const db = drizzle(pool, { schema });
     // compose starts the app beside PostgreSQL, so the first connection often
@@ -117,7 +125,14 @@ async function connect() {
         await new Promise((resolve) => setTimeout(resolve, Math.min(2000, 250 * attempt)));
       }
     }
-    await applyMigrations(db);
+    // Session advisory locks are connection-scoped, so keep lock, migration
+    // and unlock on one dedicated pooled client instead of arbitrary queries.
+    const migrationClient = await pool.connect();
+    try {
+      await applyMigrations(drizzle(migrationClient, { schema }), { lock: true });
+    } finally {
+      migrationClient.release();
+    }
     return {
       db,
       backend: 'postgres' as const,

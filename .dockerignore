@@ -18,3 +18,5 @@ contribution
 # never bake local env files into the image
 .env*
 !.env.example
+output
+.playwright-cli
