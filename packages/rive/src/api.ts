@@ -471,9 +471,14 @@ export function addBlendState(
   const sm = getStateMachine(ab, s.stateMachine);
   const layer = layerOf(sm, s.layer);
   if (!s.animations.length) throw new ApiError('A 1D blend state needs at least one timeline');
-  let input = (sm.children ?? []).find((child) => isA(child.type, 'StateMachineNumber') && (child.id === s.parameter || child.props.name === s.parameter));
+  const wanted = s.parameter?.trim();
+  let input = (sm.children ?? []).find(
+    (child) =>
+      isA(child.type, 'StateMachineNumber') &&
+      (wanted ? child.id === wanted || child.props.name === wanted : child.props.name === 'Blend 1D'),
+  );
   if (!input) {
-    const name = s.parameter?.trim() || 'Blend 1D';
+    const name = wanted || 'Blend 1D';
     input = obj('StateMachineNumber', { name });
     sm.children ??= [];
     const firstLayer = sm.children.findIndex((child) => isA(child.type, 'StateMachineLayer'));

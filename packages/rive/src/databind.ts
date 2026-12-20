@@ -392,6 +392,21 @@ function dropBindingGroup(doc: RiveDoc, owner: CoreObj, bind: CoreObj) {
   owner.children = kids.filter((_, i) => i < from || i > to);
 }
 
+/** Removes one listener action, including its BindableProperty/DataBindContext group for property actions. */
+export function removeListenerAction(listener: CoreObj, action: CoreObj) {
+  const kids = listener.children ?? [];
+  const at = kids.indexOf(action);
+  if (at < 0) return;
+  if (action.type === 'ListenerViewModelChange') {
+    let from = at;
+    while (from > 0 && kids[from - 1]!.type === 'DataBindContext') from--;
+    if (from > 0 && isA(kids[from - 1]!.type, 'BindableProperty')) from--;
+    listener.children = kids.filter((_, i) => i < from || i > at);
+    return;
+  }
+  listener.children = kids.filter((x) => x.id !== action.id);
+}
+
 /**
  * A transition condition that reads a property:
  *   TransitionViewModelCondition > BindableProperty<T> + DataBindContext +

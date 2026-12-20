@@ -17,6 +17,7 @@ import {
   propertyValue,
   propertyCondition,
   propertyListenerAction,
+  removeListenerAction,
   removeProperty,
   renameProperty,
   renameViewModel,
@@ -850,6 +851,7 @@ export function StateMachineInspector() {
   const s = useEditor.getState();
   const inputs = (sm.children ?? []).filter((c) => isA(c.type, 'StateMachineInput'));
   const events = ab.objects.filter((o) => o.type === 'Event');
+  const listenerTypes = events.length ? LISTENER_TYPES : LISTENER_TYPES.filter((t) => t.value !== 5);
   const dataProps = s.doc ? dataProperties(s.doc, ab) : [];
 
   // locate selected object anywhere in the SM tree
@@ -1161,7 +1163,7 @@ export function StateMachineInspector() {
           />
         </Row>
         <Row label="Event">
-          <Select value={prop(t, 'listenerTypeValue')} options={LISTENER_TYPES} onChange={(v) => set({ listenerTypeValue: v, ...(v === 5 && events[0] ? { eventId: events[0].id } : v !== 5 ? { eventId: undefined } : {}) })} />
+          <Select value={prop(t, 'listenerTypeValue')} options={listenerTypes} onChange={(v) => set({ listenerTypeValue: v, ...(v === 5 && events[0] ? { eventId: events[0].id } : v !== 5 ? { eventId: undefined } : {}) })} />
         </Row>
         {prop(t, 'listenerTypeValue') === 5 && (
           <Row label="Rive event">
@@ -1211,16 +1213,7 @@ export function StateMachineInspector() {
               )}
               {a.type === 'ListenerTriggerChange' && <span className="text-t2">fire</span>}
               {!readOnly && (
-                <button className="icon-btn w-5 h-5" onClick={() => mutate((o) => {
-                  const kids = o.children ?? [];
-                  const index = kids.findIndex((x) => x.id === a.id);
-                  if (a.type === 'ListenerViewModelChange') {
-                    let from = index - 1;
-                    while (from > 0 && !isA(kids[from - 1]!.type, 'BindableProperty')) from--;
-                    from = Math.max(0, from - 1);
-                    o.children = kids.filter((_, i) => i < from || i > index);
-                  } else o.children = kids.filter((x) => x.id !== a.id);
-                })}>
+                <button className="icon-btn w-5 h-5" onClick={() => mutate((o) => removeListenerAction(o, a))}>
                   <Trash2 size={11} />
                 </button>
               )}

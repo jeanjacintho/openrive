@@ -85,6 +85,12 @@ addListener(doc, { artboard: ab.id, stateMachine: sm.id, target: shape.id, event
 addListener(doc, { artboard: ab.id, stateMachine: sm.id, target: shape.id, event: 'rive', eventName: event.props.name as string, name: 'onActivation', actions: [{ property: 'isHover', value: true }] });
 addDistanceConstraint(doc, { artboard: ab.id, object: shape.id, target: targetShape.id, distance: 42, mode: 'exact', strength: 0.75 });
 addBlendState(doc, { artboard: ab.id, stateMachine: sm.id, parameter: 'Blend amount', animations: [{ animation: 'Idle', value: 0 }, { animation: 'Hover', value: 1 }] });
+const blendA = addBlendState(doc, { artboard: ab.id, stateMachine: sm.id, animations: [{ animation: 'Idle', value: 0 }] });
+const blendB = addBlendState(doc, { artboard: ab.id, stateMachine: sm.id, animations: [{ animation: 'Hover', value: 1 }] });
+const blendInputs = (sm.children ?? []).filter((child) => child.type === 'StateMachineNumber' && child.props.name === 'Blend 1D');
+if (blendInputs.length !== 1 || blendA.props.inputId !== blendInputs[0]!.id || blendB.props.inputId !== blendInputs[0]!.id) {
+  throw new Error('Blend states without an explicit parameter must reuse the existing Blend 1D input');
+}
 renameViewModel(doc, ab, 'Button data');
 renameEvent(doc, event.id, 'button activated', ab.id);
 
