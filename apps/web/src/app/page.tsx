@@ -10,11 +10,27 @@ import { createProjectFromDoc, importRivFile } from '@/lib/client/projects';
 import { NewFileDialog, TemplateGallery } from '@/components/TemplateGallery';
 import type { RiveDoc } from '@openrive/rive/document';
 import { importSource, isOpenRiveSource } from '@openrive/rive/source';
+import { convertLottie, MAX_LOTTIE_INPUT_BYTES, MAX_TGS_COMPRESSED_BYTES } from '@openrive/lottie';
 import { canAccessProject, canCreateProject, type ProjectMeta } from '@openrive/shared';
 import { Modal } from '@openrive/ui';
 import { getProjectActivity, setProjectFavorite } from '@/lib/client/projectActivity';
 
 type Filter = 'mine' | 'shared' | 'workspace' | 'all' | 'recent' | 'favorites';
+
+let lottieFontPromise: Promise<Uint8Array> | undefined;
+
+function loadLottieFallbackFont(): Promise<Uint8Array> {
+  lottieFontPromise ??= fetch('/fonts/Inter-Regular.ttf').then(async (response) => {
+    if (!response.ok) throw new Error('Could not load the bundled fallback font for Lottie text');
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (bytes.byteLength === 0 || bytes.byteLength > 20 * 1024 * 1024) throw new Error('The bundled fallback font is invalid or too large');
+    return bytes;
+  }).catch((error: unknown) => {
+    lottieFontPromise = undefined;
+    throw error;
+  });
+  return lottieFontPromise;
+}
 
 function timeAgo(t: number) {
   const s = (Date.now() - t) / 1000;
@@ -121,11 +137,20 @@ export default function Dashboard() {
           if (firstOwnFile && !onboardingMarked) { markOnboardingPending(); onboardingMarked = true; }
           continue;
         }
+        if (/\.(json|tgs)$/i.test(f.name)) {
+          const maxBytes = f.name.toLowerCase().endsWith('.tgs') ? MAX_TGS_COMPRESSED_BYTES : MAX_LOTTIE_INPUT_BYTES;
+          if (f.size > maxBytes) throw new Error(`${f.name} exceeds the ${Math.round(maxBytes / (1024 * 1024))} MB import limit`);
+          const font = await loadLottieFallbackFont();
+          const converted = convertLottie(new Uint8Array(await f.arrayBuffer()), f.name, { font: { name: 'Inter', bytes: font } });
+          last = await createProjectFromDoc(f.name.replace(/\.(json|tgs)$/i, ''), user.id, converted.doc);
+          if (firstOwnFile && !onboardingMarked) { markOnboardingPending(); onboardingMarked = true; }
+          continue;
+        }
         if (!f.name.toLowerCase().endsWith('.riv')) {
           throw new Error(
             f.name.toLowerCase().endsWith('.rev')
               ? '.rev files are Rive’s private editor backup format and cannot be opened outside the Rive editor. Export a .riv from the Rive editor and import that.'
-              : `${f.name} is not a .riv or .oriv file`,
+              : `${f.name} is not a .riv, .oriv, Lottie .json, or Telegram .tgs file`,
           );
         }
         last = await importRivFile(f);
@@ -206,7 +231,7 @@ export default function Dashboard() {
           <input
             ref={fileInput}
             type="file"
-            accept=".riv,.oriv"
+            accept=".riv,.oriv,.json,.tgs"
             multiple
             className="hidden"
             onChange={(e) => e.target.files && importFiles(e.target.files)}
@@ -248,7 +273,7 @@ export default function Dashboard() {
               >
                 <Plus size={28} />
                 <span className="font-medium">New file</span>
-                <span className="text-t2 text-[11px]">or drop .riv and .oriv files anywhere</span>
+                <span className="text-t2 text-[11px]">or drop .riv, .oriv, .json, and .tgs files anywhere</span>
               </button>
             )}
             {visible.map((p) => {
@@ -371,7 +396,7 @@ export default function Dashboard() {
 
       {dragOver && (
         <div className="fixed inset-0 z-50 bg-[#57a5e0]/10 border-2 border-dashed border-accent flex items-center justify-center pointer-events-none">
-          <div className="text-[16px] font-medium bg-bg2 px-5 py-3 rounded-lg">Drop .riv or .oriv files to import</div>
+          <div className="text-[16px] font-medium bg-bg2 px-5 py-3 rounded-lg">Drop .riv, .oriv, .json, or .tgs files to import</div>
         </div>
       )}
       {busy && (
