@@ -4,6 +4,7 @@ import { createMcpServer } from '@openrive/cli/mcp-server';
 import { env } from '@openrive/shared/env';
 import { requireMcpUser } from '@/lib/server/auth';
 import { limitedRequest, MAX_MCP_BODY_BYTES, requireSameOrigin } from '@/lib/server/route';
+import { isMcpStateless, statelessMethodError } from '@/lib/server/mcp-mode';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -43,9 +44,8 @@ async function userForRequest(request: Request) {
   return guard.error ? { response: guard.error } : { user: guard.user };
 }
 
-async function statelessHandle(request: Request, user: Account): Promise<Response> {
-  const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
-  const server = createMcpServer({
+function serverFor(user: Account) {
+  return createMcpServer({
     ownerId: user.id,
     canCreateProjects: canCreateProjects(user),
     canSeeProject: (project) => canSeeProject(user, project),
@@ -54,6 +54,11 @@ async function statelessHandle(request: Request, user: Account): Promise<Respons
     allowFilePaths: false,
     editorUrlBase: env().OPENRIVE_URL,
   });
+}
+
+async function statelessHandle(request: Request, user: Account): Promise<Response> {
+  const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
+  const server = serverFor(user);
   await server.connect(transport);
   try {
     return await transport.handleRequest(request);
@@ -73,9 +78,9 @@ async function handle(request: Request): Promise<Response> {
   const guard = await userForRequest(request);
   if (guard.response) return guard.response;
   const user = guard.user;
-  const settings = env();
-  if (settings.OPENRIVE_MCP_STATELESS === 'true' || (settings.OPENRIVE_MCP_STATELESS === 'auto' && settings.OPENRIVE_EDITION === 'cloud')) {
-    if (request.method !== 'POST') return Response.json({ error: 'Stateless MCP accepts POST requests only' }, { status: 405, headers: { allow: 'POST' } });
+  if (isMcpStateless(env())) {
+    const unsupportedMethod = statelessMethodError(request.method);
+    if (unsupportedMethod) return unsupportedMethod;
     return statelessHandle(request, user);
   }
   const sessionId = request.headers.get('mcp-session-id');
@@ -103,15 +108,7 @@ async function handle(request: Request): Promise<Response> {
     transport.onclose = () => {
       if (sessionKey) sessions.delete(sessionKey);
     };
-    const server = createMcpServer({
-      ownerId: user.id,
-      canCreateProjects: canCreateProjects(user),
-      canSeeProject: (project) => canSeeProject(user, project),
-      canEditProject: (project) => canEditProject(user, project),
-      canManageProject: (project) => canManageProject(user, project),
-      allowFilePaths: false,
-      editorUrlBase: env().OPENRIVE_URL,
-    });
+    const server = serverFor(user);
     await server.connect(transport);
     session = { userId: user.id, role: user.role, createdAt: Date.now(), lastUsedAt: Date.now(), transport };
   }
