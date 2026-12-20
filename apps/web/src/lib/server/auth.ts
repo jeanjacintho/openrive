@@ -39,8 +39,8 @@ type UserResolution = { user: Account; error?: never } | { user: null; error?: R
 
 async function resolveApiKeyUser(requestHeaders: Headers): Promise<UserResolution> {
   const authorization = requestHeaders.get('authorization');
-  if (!authorization?.startsWith('Bearer ')) return { user: null };
-  const key = authorization.slice('Bearer '.length).trim();
+  if (!authorization || !/^Bearer(?:\s|$)/i.test(authorization)) return { user: null };
+  const key = authorization.match(/^Bearer\s+(.+)$/i)?.[1]?.trim() ?? '';
   if (!key) return { user: null };
   const result = await (await auth()).api.verifyApiKey({
     body: { configId: 'mcp', key, permissions: { mcp: ['read', 'write'] } },
@@ -61,7 +61,21 @@ async function resolveApiKeyUser(requestHeaders: Headers): Promise<UserResolutio
 async function sessionOrLocalUser(requestHeaders: Headers): Promise<Account | null> {
   if (authEnabled()) return sessionUser(requestHeaders);
   const users = await listUsers();
-  const local = users.find((u) => isAdmin(u)) ?? users[0];
+  const cookieHeader = requestHeaders.get('cookie') ?? '';
+  const cookieMatch = cookieHeader.match(/(?:^|;\s*)openrive:user=([^;]+)/);
+  let cookieUserId: string | null = null;
+  if (cookieMatch) {
+    try {
+      cookieUserId = decodeURIComponent(cookieMatch[1]!);
+    } catch {
+      // Ignore a malformed local-user cookie and fall back to the default user.
+    }
+  }
+  const requestedUserId = requestHeaders.get('x-openrive-user-id') ?? cookieUserId;
+  const local =
+    (requestedUserId ? users.find((u) => u.id === requestedUserId) : undefined) ??
+    users.find((u) => isAdmin(u)) ??
+    users[0];
   return local ? { ...local, email: null, emailVerified: false, disabled: false, lastLoginAt: null, hasPassword: false } : null;
 }
 
@@ -90,7 +104,7 @@ export async function requireAdmin(): Promise<{ user: Account; error?: never } |
 
 /** Requires an MCP caller: a scoped API key for remote HTTP or a normal session/local user. */
 export async function requireMcpUser(requestHeaders: Headers): Promise<{ user: Account; error?: never } | { user?: never; error: Response }> {
-  if (requestHeaders.get('authorization')?.startsWith('Bearer ')) {
+  if (/^Bearer(?:\s|$)/i.test(requestHeaders.get('authorization') ?? '')) {
     const result = await resolveApiKeyUser(requestHeaders);
     if (!result.user) return { error: result.error ?? fail('Invalid MCP API key', 401) };
     return { user: result.user };
@@ -109,4 +123,3 @@ export function requireProjectManager(user: Account, project: ProjectMeta): Resp
   if (!canManageProject(user, project)) return fail('Only the owner or an administrator may manage this file', 403);
   return null;
 }
-

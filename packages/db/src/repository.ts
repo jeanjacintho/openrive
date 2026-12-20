@@ -9,7 +9,7 @@ import {
   type ProjectMeta,
   type User,
 } from '@openrive/shared';
-import { and, asc, desc, eq, notInArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, notInArray, sql } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
 import { db } from './client';
 import { invitations, members, organizations, projects, sessions, settings, users, type ProjectRow, type UserRow } from './schema';
@@ -202,33 +202,34 @@ export class ConflictError extends Error {
   }
 }
 
-export async function updateProject(id: string, patch: UpdateProject, baseUpdatedAt?: number): Promise<ProjectMeta | null> {
+export async function updateProject(
+  id: string,
+  patch: UpdateProject,
+  options: { expectedUpdatedAt?: number; touchUpdatedAt?: boolean } | number = {},
+): Promise<ProjectMeta | null> {
+  const opts = typeof options === 'number' ? { expectedUpdatedAt: options } : options;
   const conn = await db();
   const sid = safeId(id);
-  const [current] = await conn.select().from(projects).where(eq(projects.id, sid));
-  if (!current) return null;
-  if (baseUpdatedAt !== undefined && current.updatedAt !== baseUpdatedAt) throw new ConflictError(toMeta(current));
   const values = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined));
-  const where = baseUpdatedAt === undefined ? eq(projects.id, sid) : and(eq(projects.id, sid), eq(projects.updatedAt, baseUpdatedAt));
+  const where = [eq(projects.id, sid)];
+  if (opts.expectedUpdatedAt !== undefined) where.push(eq(projects.updatedAt, opts.expectedUpdatedAt));
   const [row] = await conn
     .update(projects)
+    // Keep the optimistic concurrency token strictly increasing even when two
+    // updates arrive in the same millisecond, unless migrating storage in place.
     .set({
       ...values,
-      // Keep the optimistic concurrency token strictly increasing even when two
-      // updates arrive in the same millisecond.
-      updatedAt: sql<number>`GREATEST(${projects.updatedAt} + 1, ${Date.now()})`,
+      ...(opts.touchUpdatedAt === false ? {} : { updatedAt: sql<number>`GREATEST(${projects.updatedAt} + 1, ${Date.now()})` }),
     })
-    .where(where)
+    .where(and(...where))
     .returning();
-  if (!row) {
-    const [latest] = await conn.select().from(projects).where(eq(projects.id, sid));
-    if (!latest) return null;
-    throw new ConflictError(toMeta(latest));
-  }
-  return toMeta(row);
+  if (row) return toMeta(row);
+  const [latest] = await conn.select().from(projects).where(eq(projects.id, sid));
+  if (!latest) return null;
+  if (opts.expectedUpdatedAt !== undefined) throw new ConflictError(toMeta(latest));
+  return null;
 }
 
-/** Workspace membership role used to derive server-side project permissions. */
 export async function getOrganizationMemberRole(organizationId: string, userId: string): Promise<string | null> {
   const conn = await db();
   const [member] = await conn.select({ role: members.role }).from(members)
@@ -249,11 +250,14 @@ export async function transferOrganizationOwnership(organizationId: string, from
   const conn = await db();
   try {
     return await conn.transaction(async (tx) => {
-      const [target] = await tx.select({ id: members.id }).from(members)
-        .where(and(eq(members.organizationId, organizationId), eq(members.userId, toUserId))).limit(1);
-      const [owner] = await tx.select({ id: members.id, role: members.role }).from(members)
-        .where(and(eq(members.organizationId, organizationId), eq(members.userId, fromUserId))).for('update').limit(1);
-      if (!target || !owner || !canDeleteWorkspace(owner.role) || fromUserId === toUserId) return false;
+      if (fromUserId === toUserId) return false;
+      const locked = await tx.select({ id: members.id, userId: members.userId, role: members.role }).from(members)
+        .where(and(eq(members.organizationId, organizationId), inArray(members.userId, [fromUserId, toUserId])))
+        .orderBy(asc(members.userId))
+        .for('update');
+      const owner = locked.find((row) => row.userId === fromUserId);
+      const target = locked.find((row) => row.userId === toUserId);
+      if (!target || !owner || !canDeleteWorkspace(owner.role)) return false;
       // Conditional update is the compare-and-swap guard against two owners
       // transferring simultaneously from the same owner row.
       const demoted = await tx.update(members).set({ role: 'admin' })
@@ -282,17 +286,15 @@ export async function updateOrganizationMemberRole(
 ): Promise<OrganizationMemberRoleUpdate> {
   const conn = await db();
   return conn.transaction(async (tx) => {
-    const [actor] = await tx.select({ role: members.role }).from(members)
-      .where(and(eq(members.organizationId, organizationId), eq(members.userId, actorId)))
-      .for('update').limit(1);
+    const locked = await tx.select({ id: members.id, userId: members.userId, role: members.role }).from(members)
+      .where(and(eq(members.organizationId, organizationId), inArray(members.userId, [actorId, userId])))
+      .orderBy(asc(members.userId))
+      .for('update');
+    const actor = locked.find((row) => row.userId === actorId);
     if (!actor || !canAssignWorkspaceRole(actor.role, role)) return 'forbidden';
-    const [target] = await tx.select({ id: members.id, role: members.role }).from(members)
-      .where(and(eq(members.organizationId, organizationId), eq(members.userId, userId)))
-      .for('update').limit(1);
+    const target = locked.find((row) => row.userId === userId);
     if (!target || canDeleteWorkspace(target.role)) return 'missing';
-    // Administrators manage editors/viewers only; only the owner may change
-    // administrator roles or demote another administrator.
-    if (!hasWorkspaceCapability(actor.role, 'assignAdministrators') && hasWorkspaceCapability(target.role, 'manageMembers')) return 'forbidden';
+    if (!canAssignWorkspaceRole(actor.role, role, target.role)) return 'forbidden';
     const updated = await tx.update(members).set({ role })
       .where(and(eq(members.id, target.id), eq(members.role, target.role)))
       .returning();
@@ -412,6 +414,10 @@ export async function deleteUserAndTransferProjects(id: string, heirId?: string)
     if (target.role === 'admin' && !target.disabled && !target.banned && adminRows.filter((row) => !row.disabled && !row.banned).length <= 1) {
       throw new CannotDeleteLastAdminError();
     }
+    const ownedOrgs = await tx.select({ role: members.role }).from(members).where(eq(members.userId, targetId));
+    if (ownedOrgs.some((row) => canDeleteWorkspace(row.role))) {
+      throw new Error('Transfer or delete owned workspaces before removing this account');
+    }
     if (heirId !== undefined) {
       const heir = safeId(heirId);
       if (heir === targetId) throw new TransferHeirError();
@@ -425,6 +431,13 @@ export async function deleteUserAndTransferProjects(id: string, heirId?: string)
     } else {
       const [owned] = await tx.select({ id: projects.id }).from(projects).where(eq(projects.ownerId, targetId)).limit(1);
       if (owned) throw new TransferHeirError();
+    }
+    const sharedRows = await tx.select({ id: projects.id, sharedWith: projects.sharedWith }).from(projects);
+    for (const row of sharedRows) {
+      if (row.sharedWith?.includes(targetId)) {
+        const filtered = row.sharedWith.filter((uid) => uid !== targetId);
+        await tx.update(projects).set({ sharedWith: filtered.length ? filtered : null }).where(eq(projects.id, row.id));
+      }
     }
     const deleted = await tx.delete(users).where(eq(users.id, targetId)).returning();
     return deleted.length > 0;
@@ -451,7 +464,16 @@ export async function duplicateProject(id: string, ownerId: string): Promise<Pro
   const now = Date.now();
   const [copy] = await conn
     .insert(projects)
-    .values({ ...row, id: nanoid(12), name: `${row.name} Copy`, ownerId, createdAt: now, updatedAt: now, rivStorageKey: null })
+    .values({
+      ...row,
+      id: nanoid(12),
+      name: `${row.name} Copy`,
+      ownerId,
+      sharedWith: null,
+      createdAt: now,
+      updatedAt: now,
+      rivStorageKey: null,
+    })
     .returning();
   return toMeta(copy!);
 }
@@ -493,6 +515,10 @@ async function seed() {
       const list = await readOrCreateAdmin();
       const owner = list.find((u) => isAdministratorRole(u.role)) ?? list[0]!;
       const doc = openriveLogo.build();
+      const claimed = await conn.insert(settings).values({ key: 'seeded', value: new Date().toISOString() }).onConflictDoNothing().returning();
+      if (!claimed.length) return;
+      const [afterClaim] = await conn.select({ id: projects.id }).from(projects).limit(1);
+      if (afterClaim) return;
       await createProject({
         name: 'Welcome to OpenRive',
         ownerId: owner.id,

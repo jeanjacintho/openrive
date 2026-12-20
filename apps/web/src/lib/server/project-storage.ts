@@ -7,7 +7,12 @@ let storageInstance: Promise<ObjectStorage> | null = null;
 export const cloudEdition = () => env().OPENRIVE_EDITION === 'cloud';
 
 async function objectStorage(): Promise<ObjectStorage> {
-  return (storageInstance ??= Promise.resolve().then(() => createObjectStorage()));
+  return (storageInstance ??= Promise.resolve()
+    .then(() => createObjectStorage())
+    .catch((error) => {
+      storageInstance = null;
+      throw error;
+    }));
 }
 
 export async function closeProjectStorage(): Promise<void> {
@@ -33,8 +38,8 @@ export async function uploadProjectRiv(id: string, bytes: Uint8Array): Promise<s
   return key;
 }
 
-export async function pointProjectRiv(id: string, key: string, expectedUpdatedAt?: number): Promise<void> {
-  const updated = await updateProject(id, { riv: null, rivStorageKey: key }, expectedUpdatedAt);
+export async function pointProjectRiv(id: string, key: string, expectedUpdatedAt?: number, touchUpdatedAt = true): Promise<void> {
+  const updated = await updateProject(id, { riv: null, rivStorageKey: key }, { expectedUpdatedAt, touchUpdatedAt });
   if (!updated) throw new Error('Project disappeared while saving its file');
 }
 

@@ -29,13 +29,27 @@ export class StoreError extends Error {}
 
 let objectStorage: Promise<ObjectStorage> | null = null;
 const cloudEdition = () => env().OPENRIVE_EDITION === 'cloud';
-const blobs = () => (objectStorage ??= Promise.resolve().then(() => createObjectStorage()));
+const blobs = () =>
+  (objectStorage ??= Promise.resolve()
+    .then(() => createObjectStorage())
+    .catch((error) => {
+      objectStorage = null;
+      throw error;
+    }));
 
 export async function closeProjectStore() {
   const client = await objectStorage?.catch(() => null);
   objectStorage = null;
   client?.close();
   await storage.closeDatabase();
+}
+
+async function prepareProjectRiv(id: string, bytes: Uint8Array) {
+  if (!cloudEdition()) return { patch: { riv: bytes } as const, key: undefined, previousKey: undefined, previousUpdatedAt: undefined };
+  const previous = await storage.getProjectAsset(id);
+  const key = projectRivKey(id);
+  await (await blobs()).put(key, bytes, 'application/octet-stream');
+  return { patch: { riv: null, rivStorageKey: key } as const, key, previousKey: previous?.rivStorageKey, previousUpdatedAt: previous?.updatedAt };
 }
 
 async function createStoredProject(input: Parameters<typeof storage.createProject>[0], bytes: Uint8Array) {
@@ -45,7 +59,7 @@ async function createStoredProject(input: Parameters<typeof storage.createProjec
   try {
     key = projectRivKey(meta.id);
     await (await blobs()).put(key, bytes, 'application/octet-stream');
-    const pointed = await storage.updateProject(meta.id, { riv: null, rivStorageKey: key });
+    const pointed = await storage.updateProject(meta.id, { riv: null, rivStorageKey: key }, { touchUpdatedAt: false });
     if (!pointed) throw new StoreError(`Project "${meta.id}" disappeared while saving its file`);
     return pointed;
   } catch (error) {
@@ -101,8 +115,8 @@ export async function defaultOwner(): Promise<string> {
 }
 
 /** Finds a project by id or (case-insensitive) name. */
-export async function resolveProject(ref: string): Promise<ProjectMeta> {
-  const all = await storage.listProjects();
+export async function resolveProject(ref: string, filter?: (project: ProjectMeta) => boolean): Promise<ProjectMeta> {
+  const all = (await storage.listProjects()).filter((p) => (filter ? filter(p) : true));
   const byId = all.find((p) => p.id === ref);
   if (byId) return byId;
   const byName = all.filter((p) => p.name.toLowerCase() === ref.toLowerCase());
@@ -111,38 +125,33 @@ export async function resolveProject(ref: string): Promise<ProjectMeta> {
   throw new StoreError(`Project "${ref}" not found`);
 }
 
-export async function loadDoc(ref: string): Promise<{ meta: ProjectMeta; doc: RiveDoc }> {
-  const meta = await resolveProject(ref);
-  const project = await storage.getProject(meta.id);
-  if (!project?.doc) throw new StoreError(`Project "${ref}" has no document`);
-  return { meta, doc: parseDoc<RiveDoc>(project.doc) };
+export async function loadDoc(ref: string | ProjectMeta, filter?: (project: ProjectMeta) => boolean): Promise<{ meta: ProjectMeta; doc: RiveDoc }> {
+  const resolved = typeof ref === 'string' ? await resolveProject(ref, filter) : ref;
+  const label = typeof ref === 'string' ? ref : ref.id;
+  const project = await storage.getProject(resolved.id);
+  if (!project?.doc) throw new StoreError(`Project "${label}" has no document`);
+  return { meta: project.meta, doc: parseDoc<RiveDoc>(project.doc) };
 }
 
-export async function saveDoc(id: string, doc: RiveDoc, baseUpdatedAt?: number) {
-  const bytes = exportRiv(doc);
-  if (!cloudEdition()) return storage.updateProject(id, { doc: stringifyDoc(doc), riv: bytes, ...stats(doc) }, baseUpdatedAt);
-  // Upload first, then move the row pointer in the same versioned update as the document.
-  const previous = await storage.getProjectAsset(id);
-  const key = projectRivKey(id);
-  await (await blobs()).put(key, bytes, 'application/octet-stream');
+export async function saveDoc(id: string, doc: RiveDoc, expectedUpdatedAt?: number) {
+  const prepared = await prepareProjectRiv(id, exportRiv(doc));
+  const effectiveExpectedUpdatedAt = expectedUpdatedAt ?? prepared.previousUpdatedAt;
+  let updated: ProjectMeta | null;
   try {
-    const updated = await storage.updateProject(id, { doc: stringifyDoc(doc), ...stats(doc), riv: null, rivStorageKey: key }, baseUpdatedAt);
-    if (!updated) {
-      await (await blobs()).delete(key).catch(() => {});
-      return null;
-    }
-    if (previous?.rivStorageKey && previous.rivStorageKey !== key) {
-      try {
-        await (await blobs()).delete(previous.rivStorageKey);
-      } catch (error) {
-        console.error('Could not remove an old OpenRive object', error instanceof Error ? error.message : error);
-      }
-    }
-    return updated;
-  } catch (e) {
-    await (await blobs()).delete(key).catch(() => {});
-    throw e;
+    updated = await storage.updateProject(id, { doc: stringifyDoc(doc), ...stats(doc), ...prepared.patch }, { expectedUpdatedAt: effectiveExpectedUpdatedAt });
+    if (!updated) throw new StoreError(`Project "${id}" changed while it was being saved; reload and try again`);
+  } catch (error) {
+    if (prepared.key) await (await blobs()).delete(prepared.key);
+    throw error;
   }
+  if (prepared.previousKey && prepared.previousKey !== prepared.key) {
+    try {
+      await (await blobs()).delete(prepared.previousKey);
+    } catch (error) {
+      console.error('Could not remove an old OpenRive object', error instanceof Error ? error.message : error);
+    }
+  }
+  return updated;
 }
 
 // Serializes read-modify-write edits per project inside this process.
@@ -163,8 +172,8 @@ async function withEditQueue<T>(id: string, fn: () => Promise<T>): Promise<T> {
 }
 
 /** Loads a project, applies a change and saves it (an open editor picks the change up automatically). */
-export async function edit<T>(ref: string, fn: (doc: RiveDoc) => T): Promise<{ meta: ProjectMeta; result: T }> {
-  const resolved = await resolveProject(ref);
+export async function edit<T>(ref: string | ProjectMeta, fn: (doc: RiveDoc) => T, filter?: (project: ProjectMeta) => boolean): Promise<{ meta: ProjectMeta; result: T }> {
+  const resolved = typeof ref === 'string' ? await resolveProject(ref, filter) : ref;
   return withEditQueue(resolved.id, async () => {
     const project = await storage.getProject(resolved.id);
     if (!project?.doc) throw new StoreError(`Project "${ref}" has no document`);

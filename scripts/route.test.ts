@@ -81,6 +81,8 @@ try {
   process.env.OPENRIVE_ACCESS_TOKEN = 'shared-server-password';
   const bearerMcp = proxy(new NextRequest('https://openrive.example.com/api/mcp', { headers: { authorization: 'Bearer openrive_mcp_test' } }));
   check(bearerMcp.status === 200, 'MCP bearer credentials must reach the endpoint verifier even when the shared Basic password is enabled');
+  const lowerCaseBearerMcp = proxy(new NextRequest('https://openrive.example.com/api/mcp', { headers: { authorization: 'bearer openrive_mcp_test' } }));
+  check(lowerCaseBearerMcp.status === 200, 'lowercase HTTP Bearer credentials must reach the MCP endpoint verifier');
   check(
     (await status(requireSameOrigin(request('https://openrive.example.com/api/mcp/keys', { origin: 'https://attacker.example', authorization: 'Bearer openrive_mcp_test' })))) === 403,
     'bearer credentials must not bypass same-origin checks on non-MCP routes',

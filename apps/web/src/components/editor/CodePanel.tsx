@@ -81,8 +81,12 @@ log(api.outline(doc));`,
 function runScript(code: string, doc: RiveDoc, artboard: string, log: (...a: unknown[]) => void): RiveDoc {
   const draft = deepClone(doc);
   const api = { ...openriveApi, ...assetsApi, ...themeApi, importSvg };
-  const fn = new Function('doc', 'api', 'artboard', 'log', `"use strict";\n${code}`);
-  const result = fn(draft, api, artboard, log);
+  const blocked = ['window', 'document', 'globalThis', 'self', 'fetch', 'XMLHttpRequest', 'WebSocket', 'localStorage', 'sessionStorage', 'indexedDB', 'cookieStore', 'navigator', 'location', 'parent', 'top', 'opener', 'Function', 'eval'];
+  // Keep the script body strict while shadowing browser globals in a sloppy
+  // outer function: `eval` cannot be a parameter of a strict-mode function.
+  const createRunner = new Function('doc', 'api', 'artboard', 'log', ...blocked, `return function() { "use strict";\n${code}\n};`);
+  const fn = createRunner(draft, api, artboard, log);
+  const result = fn();
   if (result && typeof (result as Promise<unknown>).then === 'function') throw new Error('Scripts run synchronously; async code is not supported.');
   return draft;
 }
@@ -137,6 +141,7 @@ function ScriptsTab() {
     commitDraft();
     const st = useEditor.getState();
     if (!st.doc || !current) return;
+    st.endGesture();
     const script = st.doc.editor?.scripts?.find((x) => x.id === current.id) ?? current;
     const ab = findArtboard(st.doc, st.activeArtboardId) ?? st.doc.artboards[0];
     const lines: { text: string; error?: boolean }[] = [];
@@ -217,8 +222,9 @@ function ScriptsTab() {
               className="field h-6 w-48"
               value={name}
               disabled={readOnly}
+              onFocus={() => s.beginGesture()}
+              onBlur={() => { commitDraft(); s.endGesture(); }}
               onChange={(e) => editDraft({ name: e.target.value })}
-              onBlur={commitDraft}
             />
             <span className="text-t3 text-[11px] truncate flex-1">
               Globals: <code>doc</code>, <code>api</code> (OpenRive API: addShape, addText, addAnimation, addKeyframes, addStateMachine, setProperties, outline…),{' '}
@@ -234,8 +240,9 @@ function ScriptsTab() {
               spellCheck={false}
               value={code}
               disabled={readOnly}
+              onFocus={() => s.beginGesture()}
+              onBlur={() => { commitDraft(); s.endGesture(); }}
               onChange={(e) => editDraft({ code: e.target.value })}
-              onBlur={commitDraft}
               onKeyDown={(e) => {
                 e.stopPropagation();
                 if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
