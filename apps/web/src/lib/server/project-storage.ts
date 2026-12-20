@@ -26,8 +26,8 @@ export async function uploadProjectRiv(id: string, bytes: Uint8Array): Promise<s
   return key;
 }
 
-export async function pointProjectRiv(id: string, key: string): Promise<void> {
-  const updated = await updateProject(id, { riv: null, rivStorageKey: key });
+export async function pointProjectRiv(id: string, key: string, expectedUpdatedAt?: number): Promise<void> {
+  const updated = await updateProject(id, { riv: null, rivStorageKey: key }, expectedUpdatedAt);
   if (!updated) throw new Error('Project disappeared while saving its file');
 }
 
