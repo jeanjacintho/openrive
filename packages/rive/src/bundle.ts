@@ -960,7 +960,7 @@ function packageJson(manifest: BundleManifest) {
       type: 'module',
       description: `Standalone Rive preview for ${manifest.name}, exported from OpenRive`,
       main: 'index.js',
-      scripts: { start: 'npx --yes serve .' },
+      scripts: { start: 'python3 serve.py' },
       files: ['index.html', 'index.js', 'styles.css', 'start-preview.bat', 'serve.py', manifest.file, ...(manifest.runtime === 'offline' ? ['runtime'] : [])],
     },
     null,

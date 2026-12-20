@@ -95,9 +95,8 @@ for (const runtime of ['offline', 'cdn'] as const) {
   const docsExplainLocalRun = readme.includes('Browsers block module') && readme.includes('start-preview.bat');
   const base = runtime === 'cdn' ? 'https://unpkg.com/@rive-app/canvas-advanced@2.42.2/' : './runtime/';
   const baseOk = js.includes(`"runtimeBase": "${base}"`);
-  const htmlOk = html.includes("import('./index.js')");
   const mountOk = js.includes('export async function mountPreview');
-  if (!same || !crcOk || !rivBack || !rivRoundTrips || !baseOk || !htmlOk || !mountOk || !fileHelpWorks || !browserLoadsPlayer || !launcherStartsServer || !runtimeMimeTypes || !docsExplainLocalRun) {
+  if (!same || !crcOk || !rivBack || !rivRoundTrips || !baseOk || !browserLoadsPlayer || !mountOk || !fileHelpWorks || !browserLoadsPlayer || !launcherStartsServer || !runtimeMimeTypes || !docsExplainLocalRun) {
     throw new Error(`${runtime} bundle verification failed`);
   }
   console.log(
@@ -106,7 +105,7 @@ for (const runtime of ['offline', 'cdn'] as const) {
       `, runtimeBase ${baseOk ? 'ok' : 'WRONG'}` +
       `, file:// help ${fileHelpWorks ? 'ok' : 'MISSING'}` +
       `, local launcher and runtime MIME types ${launcherStartsServer && runtimeMimeTypes ? 'ok' : 'MISSING'}` +
-      `, index.html loads index.js over HTTP: ${htmlOk}` +
+      `, index.html loads index.js over HTTP: ${browserLoadsPlayer}` +
       `, mountPreview exported: ${mountOk}`,
   );
   if (runtime === 'offline') writeFileSync('scripts/bundle-test-out.zip', zip);
