@@ -233,13 +233,6 @@ async function applyUpdate() {
   updates.error = undefined;
   updates.message = 'Restarting OpenRive to install the update…';
   try {
-    // Return the response first; force-stopping the control/server closes
-    // active connections, so shutdown happens just after the reply.
-    if (server && server.exitCode === null) {
-      server.kill('SIGTERM');
-      await Promise.race([server.exited, Bun.sleep(2000)]);
-    }
-    await control.stop(true);
     await Updater.applyUpdate();
     const result = Updater.updateInfo();
     if (result.error) {
@@ -334,13 +327,8 @@ const control = Bun.serve({
         if (request.method !== 'POST') return new Response('method not allowed', { status: 405, headers });
         if (!updates.ready) return Response.json({ error: 'The update has not finished downloading.' }, { status: 409, headers });
         if (updates.installing) return Response.json(updates, { headers });
-        // Let Bun flush the acknowledgement before Electrobun exits this process.
-        updates.installing = true;
-        updates.message = 'Restarting OpenRive to install the update…';
-        setTimeout(() => {
-          updates.installing = false;
-          void applyUpdate();
-        }, 150);
+        // Let Bun flush the acknowledgement before Updater.applyUpdate exits this process.
+        setTimeout(() => void applyUpdate(), 150);
         return Response.json(updates, { headers });
       default:
         return new Response('not found', { status: 404, headers });
