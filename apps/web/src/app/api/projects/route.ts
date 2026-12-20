@@ -32,6 +32,7 @@ export const POST = handler(async (request: Request) => {
     artboards: data.artboards,
     animations: data.animations,
     stateMachines: data.stateMachines,
+    organizationId: guard.user.activeOrganizationId,
   });
   if (cloudEdition() && bytes) {
     let key: string | undefined;

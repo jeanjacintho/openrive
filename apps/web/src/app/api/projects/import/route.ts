@@ -34,7 +34,7 @@ export const POST = handler(async (request: Request) => {
   const name = typeof requestedName === 'string' && requestedName.trim() ? requestedName : filename.replace(/\.riv$/i, '');
   const bytes = new Uint8Array(await file.arrayBuffer());
   try {
-    return json(await importProjectBytes(name, guard.user.id, bytes), 201);
+    return json(await importProjectBytes(name, guard.user.id, bytes, guard.user.activeOrganizationId), 201);
   } catch (error) {
     if (error instanceof InvalidRivError) return fail(error.message, 400);
     throw error;
