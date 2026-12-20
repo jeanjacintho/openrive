@@ -64,7 +64,7 @@ async function createStoredProject(input: Parameters<typeof storage.createProjec
     return pointed;
   } catch (error) {
     await storage.deleteProject(meta.id);
-    if (key) await (await blobs()).delete(key);
+    if (key) await (await blobs()).delete(key).catch(() => {});
     throw error;
   }
 }
