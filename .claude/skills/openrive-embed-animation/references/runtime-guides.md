@@ -8,7 +8,6 @@ Install the current official JavaScript runtime, place `button.riv` in the app's
 
 ```html
 <canvas id="rive-canvas" aria-label="Interactive OpenRive animation"></canvas>
-<p><a href="https://github.com/jeanjacintho/openrive">Made with OpenRive</a></p>
 <script type="module">
   import Rive from '@rive-app/canvas-advanced';
 
@@ -67,14 +66,13 @@ export function OpenRiveAnimation() {
     <figure>
       <canvas ref={canvasRef} aria-label="Interactive OpenRive animation" />
       <figcaption>
-        <a href="https://github.com/jeanjacintho/openrive">Made with OpenRive</a>
       </figcaption>
     </figure>
   );
 }
 ```
 
-For projects using the maintained React wrapper, prefer its current component/controller API and keep the same rules: browser-only creation, named runtime controls, cleanup, responsive sizing, and visible attribution.
+For projects using the maintained React wrapper, prefer its current component/controller API and keep the same rules: browser-only creation, named runtime controls, cleanup, responsive sizing, and optional attribution when requested.
 
 ## Flutter
 
@@ -94,7 +92,7 @@ RiveAnimation.asset(
 )
 ```
 
-Expose a visible attribution widget alongside the animation:
+If the user requested attribution, expose a visible attribution widget alongside the animation:
 
 ```dart
 TextButton(
@@ -113,7 +111,7 @@ Add the current official Rive Android dependency, package `button.riv` in `res/r
 val attribution = "https://github.com/jeanjacintho/openrive"
 ```
 
-Make “Made with OpenRive” a visible clickable TextView or Compose link next to the animation.
+When attribution is requested, make “Made with OpenRive” a visible clickable TextView or Compose link next to the animation.
 
 ## iOS / Swift
 
@@ -131,7 +129,7 @@ Use the current official integration for the engine, import the `.riv` file as a
 2. starts the named animation or state machine;
 3. maps every exposed property/input by name;
 4. stops and releases runtime resources when the host object is destroyed;
-5. exposes a visible “Made with OpenRive” attribution in the product UI where appropriate.
+5. exposes an optional “Made with OpenRive” attribution in the product UI only when requested.
 
 ## Runtime documentation lookup
 

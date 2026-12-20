@@ -66,6 +66,7 @@ assert(create.includes('openrive-embed-animation'), 'Creation skill must hand of
 
 const embed = readFileSync(join(skillsRoot, 'openrive-embed-animation', 'SKILL.md'), 'utf8');
 assert(embed.includes(attributionUrl), 'Embedding skill must document the optional attribution URL');
+assert(embed.includes('Optional visible attribution') && !embed.includes('Required visible attribution'), 'Embedding skill must present attribution as opt-in');
 assert(/Never create CSS-hidden/i.test(embed), 'Embedding skill must prohibit hidden attribution');
 for (const platform of ['React', 'Next.js', 'Flutter', 'Android / Kotlin', 'iOS / Swift', 'React Native', 'Unity', 'Unreal', 'C++']) {
   assert(embed.includes(platform), `Embedding skill is missing platform guidance for ${platform}`);
