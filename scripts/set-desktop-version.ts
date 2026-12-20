@@ -6,7 +6,7 @@
 // stamps it here, so installers carry the same version as the GitHub release
 // without a version-bump commit in the repository.
 import path from 'node:path';
-import { stampVersion } from './desktop-version';
+import { ELECTROBUN_VERSION_PATTERN, PACKAGE_VERSION_PATTERN, stampVersion } from './desktop-version';
 
 const version = process.argv[2];
 if (!version || !/^\d+\.\d+\.\d+(-[\w.]+)?$/.test(version)) {
@@ -16,9 +16,9 @@ if (!version || !/^\d+\.\d+\.\d+(-[\w.]+)?$/.test(version)) {
 
 const root = path.resolve(import.meta.dir, '..');
 const files = [
-  { file: path.join(root, 'apps', 'desktop', 'electrobun.config.ts'), pattern: /(\bversion:\s*)(')[^']*\2/ },
-  { file: path.join(root, 'apps', 'desktop', 'package.json'), pattern: /(\"version\":\s*)(\")[^\"]*\2/ },
-  { file: path.join(root, 'package.json'), pattern: /(\"version\":\s*)(\")[^\"]*\2/ },
+  { file: path.join(root, 'apps', 'desktop', 'electrobun.config.ts'), pattern: ELECTROBUN_VERSION_PATTERN },
+  { file: path.join(root, 'apps', 'desktop', 'package.json'), pattern: PACKAGE_VERSION_PATTERN },
+  { file: path.join(root, 'package.json'), pattern: PACKAGE_VERSION_PATTERN },
 ];
 
 for (const { file, pattern } of files) {

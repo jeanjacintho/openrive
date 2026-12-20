@@ -22,6 +22,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_tag || github.ref }}
 
       - uses: oven-sh/setup-bun@v2
         with:
@@ -42,9 +44,7 @@ jobs:
         run: bun run check:riv
 
       - name: Rive corpus round-trip
-        run: |
-          bun run rive:init
-          bun run test:corpus -- vendor/rive-runtime/tests
+        run: bun run test:corpus
 
       - name: MCP server
         run: bun run test:mcp
@@ -62,6 +62,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_tag || github.ref }}
 
       - name: Create GitHub release
         env:

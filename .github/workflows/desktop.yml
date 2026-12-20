@@ -125,6 +125,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_version != '' && format('refs/tags/v{0}', inputs.release_version) || github.ref }}
 
       - uses: oven-sh/setup-bun@v2
         with:
@@ -180,7 +182,7 @@ jobs:
           fetch-depth: 0
 
       - name: Create the tag
-        if: github.ref_type != 'tag'
+        if: github.ref_type != 'tag' && inputs.release_version == ''
         env:
           TAG: ${{ needs.version.outputs.tag }}
         run: |
