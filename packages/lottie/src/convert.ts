@@ -201,7 +201,7 @@ function createLayerNodes(
 ): LayerEntry[] {
   if (depth > MAX_NESTING) fail(pathPrefix, `precomposition nesting exceeds ${MAX_NESTING} levels`);
   if (context.timing.allowedEndTime < context.timing.allowedStartTime - 0.001) return [];
-  const sourceLayers = layers.map((raw, index) => ({ layer: asObject(raw, `animation.layers[${index}]`), path: `animation.layers[${index}]` }));
+  const sourceLayers: { layer: JsonObject; path: string; index?: number }[] = layers.map((raw, index) => ({ layer: asObject(raw, `animation.layers[${index}]`), path: `animation.layers[${index}]` }));
   for (const [position, source] of sourceLayers.entries()) {
     source.path = `${pathPrefix}[${position}]`;
   }
@@ -224,12 +224,13 @@ function createLayerNodes(
     if (asArray(layer.masksProperties ?? [], `${path}.masksProperties`).length > 0) fail(`${path}.masksProperties`, 'masks are not supported');
     asArray(layer.ef ?? [], `${path}.ef`);
     layerBlendMode(layer.bm, `${path}.bm`);
-    const layerIn = optionalNumber(layer.ip, context.timing.compositionInPoint, `${path}.ip`);
-    const layerOut = optionalNumber(layer.op, context.timing.compositionOutPoint, `${path}.op`);
+    optionalNumber(layer.ip, context.timing.compositionInPoint, `${path}.ip`);
+    optionalNumber(layer.op, context.timing.compositionOutPoint, `${path}.op`);
     const index = optionalNumber(layer.ind, position + 1, `${path}.ind`);
     if (!Number.isInteger(index) || index < 0) fail(`${path}.ind`, 'must be a non-negative integer');
     if (layerIndices.has(index)) fail(`${path}.ind`, `duplicate layer index ${index}`);
     layerIndices.set(index, { layer, path, position });
+    sourceLayers[position]!.index = index;
   }
 
   const built = new Map<number, { layer: JsonObject; contentParentId: string; path: string; timing: Timing }>();
