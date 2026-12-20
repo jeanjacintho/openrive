@@ -1,4 +1,4 @@
-import { updateOrganizationMemberRole } from '@openrive/db';
+import { removeOrganizationMember, updateOrganizationMemberRole } from '@openrive/db';
 import { z } from 'zod';
 import { body, fail, handler, json, routeId } from '@/lib/server/route';
 import { requireUser } from '@/lib/server/auth';
@@ -16,6 +16,19 @@ export const PATCH = handler(async (request: Request, ctx: RouteContext<'/api/wo
   const parsed = await body(request, roleSchema);
   if (parsed.error) return parsed.error;
   const result = await updateOrganizationMemberRole(id, guard.user.id, parsed.data.userId, parsed.data.role);
-  if (result === 'forbidden') return fail('Only workspace owners can assign administrators; workspace administrators can manage editor/viewer access', 403);
+  if (result === 'forbidden') return fail('Only workspace owners can manage administrator access; workspace administrators can manage editor/viewer access', 403);
   return result === 'updated' ? json({ ok: true }) : fail('The member was not found or is the workspace owner', 404);
+});
+
+/** Removes a member using the same actor/target rules as role changes. */
+export const DELETE = handler(async (request: Request, ctx: RouteContext<'/api/workspaces/[id]/members'>) => {
+  const { id, error } = routeId((await ctx.params).id);
+  if (error) return error;
+  const guard = await requireUser();
+  if (guard.error) return guard.error;
+  const userId = new URL(request.url).searchParams.get('userId');
+  if (!userId) return fail('Choose a workspace member to remove');
+  const result = await removeOrganizationMember(id, guard.user.id, userId);
+  if (result === 'forbidden') return fail('Only workspace owners can remove administrators; workspace administrators can remove editor/viewer members', 403);
+  return result === 'removed' ? json({ ok: true }) : fail('The member was not found', 404);
 });

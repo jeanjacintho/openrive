@@ -35,7 +35,7 @@ const organizationAccess = createAccessControl({
   ac: ['create', 'read', 'update', 'delete'],
 });
 const ownerRole = organizationAccess.newRole({ organization: ['update', 'delete'], member: ['create', 'update', 'delete'], invitation: ['create', 'cancel'], team: [], ac: ['read'] });
-const workspaceAdminRole = organizationAccess.newRole({ organization: ['update'], member: ['create', 'update', 'delete'], invitation: ['create', 'cancel'], team: [], ac: ['read'] });
+const workspaceAdminRole = organizationAccess.newRole({ organization: ['update'], member: ['create', 'update'], invitation: ['create', 'cancel'], team: [], ac: ['read'] });
 const workspaceEditorRole = organizationAccess.newRole({ organization: [], member: [], invitation: [], team: [], ac: ['read'] });
 const workspaceViewerRole = organizationAccess.newRole({ organization: [], member: [], invitation: [], team: [], ac: ['read'] });
 
@@ -676,5 +676,6 @@ export function canTransferProject(user: Account | User): boolean {
   return user.role === 'admin';
 }
 
-export const canCreateProjects = (user: Account | User) => user.role !== 'viewer';
+export const canCreateProjects = (user: Account | User) =>
+  user.role !== 'viewer' && !(user.role !== 'admin' && 'activeOrganizationRole' in user && user.activeOrganizationRole === 'viewer');
 export const isAdmin = (user: Account | User) => user.role === 'admin';

@@ -19,7 +19,7 @@ const { env, resetEnv } = await import('@openrive/shared/env');
 resetEnv();
 
 const auth = await import('@openrive/auth');
-const { closeDatabase, createProject, db, getOrganizationMemberRole, schema, transferOrganizationOwnership, updateOrganizationMemberRole } = await import('@openrive/db');
+const { closeDatabase, createProject, db, getOrganizationMemberRole, removeOrganizationMember, schema, transferOrganizationOwnership, updateOrganizationMemberRole } = await import('@openrive/db');
 const { eq } = await import('drizzle-orm');
 
 let failures = 0;
@@ -132,6 +132,40 @@ try {
   check(await transferOrganizationOwnership(organization!.id, admin.id, member.id), 'workspace ownership can be transferred atomically');
   check((await getOrganizationMemberRole(organization!.id, admin.id)) === 'admin' && (await getOrganizationMemberRole(organization!.id, member.id)) === 'owner', 'ownership transfer retains an owner and demotes the previous owner');
   check((await updateOrganizationMemberRole(organization!.id, admin.id, colleague.id, 'admin')) === 'forbidden', 'workspace administrators cannot grant administrator access');
+  check(!auth.canCreateProjects(viewerSession!), 'workspace viewers cannot create projects');
+  check(auth.canCreateProjects(activeMember!), 'workspace editors can create projects');
+  const spoofedHeaders = new Headers(memberSession!);
+  spoofedHeaders.set('x-openrive-organization-id', 'not-a-member');
+  const spoofedUser = await auth.sessionUser(spoofedHeaders);
+  check(!!spoofedUser && !auth.canSeeProject(spoofedUser, workspaceProject), 'a workspace header for a non-member grants no access');
+  const { userFromApiKey } = await import('../apps/web/src/lib/server/auth');
+  const keyResponse = await (await api()).createApiKey({
+    body: { configId: 'mcp', name: 'workspace header test' },
+    headers: memberSession!,
+    asResponse: true,
+  }).catch(() => null);
+  const createdKey = keyResponse?.ok ? await keyResponse.json() as { key?: string } : null;
+  const workspaceKey = createdKey?.key ?? '';
+  check(!!workspaceKey, 'a workspace member can create an MCP API key');
+  const keyUser = await userFromApiKey(new Headers({ authorization: `Bearer ${workspaceKey}`, 'x-openrive-organization-id': organization!.id }));
+  check(keyUser?.id === member.id && keyUser.activeOrganizationId === organization!.id && keyUser.activeOrganizationRole === 'owner', 'API key requests resolve the selected workspace membership');
+  const keyUserWithoutWorkspace = await userFromApiKey(new Headers({ authorization: `Bearer ${workspaceKey}` }));
+  check(keyUserWithoutWorkspace?.activeOrganizationId === undefined, 'API keys without a workspace header keep personal scope');
+  check((await updateOrganizationMemberRole(organization!.id, member.id, colleague.id, 'admin')) === 'updated', 'the workspace owner can promote a member to administrator');
+  check((await updateOrganizationMemberRole(organization!.id, admin.id, colleague.id, 'editor')) === 'forbidden', 'workspace administrators cannot demote other administrators');
+  check((await removeOrganizationMember(organization!.id, admin.id, colleague.id)) === 'forbidden', 'workspace administrators cannot remove other administrators');
+  check((await removeOrganizationMember(organization!.id, admin.id, member.id)) === 'forbidden', 'workspace administrators cannot remove the workspace owner');
+  const adminRemoval = await (await api()).removeMember({
+    body: { memberIdOrEmail: colleague.id, organizationId: organization!.id },
+    headers: session!,
+    asResponse: true,
+  }).catch(() => null);
+  check(!adminRemoval?.ok, 'workspace administrators cannot bypass member removal rules through the Better Auth endpoint');
+  check((await removeOrganizationMember(organization!.id, member.id, colleague.id)) === 'removed', 'the workspace owner can remove an administrator');
+  const readded = await (await api()).addMember({ body: { userId: colleague.id, organizationId: organization!.id, role: 'editor' } }).catch(() => null);
+  check(!!readded, 'a removed member can be added again');
+
+
   const concurrentTransfers = await Promise.all([
     transferOrganizationOwnership(organization!.id, member.id, admin.id),
     transferOrganizationOwnership(organization!.id, member.id, colleague.id),
@@ -139,7 +173,6 @@ try {
   const ownerCount = (await conn.select().from(schema.members).where(eq(schema.members.organizationId, organization!.id)))
     .filter((row) => row.role === 'owner').length;
   check(concurrentTransfers.filter(Boolean).length === 1 && ownerCount === 1, 'concurrent transfers cannot create multiple workspace owners');
-
   const editorAdminApi = await (await api()).listUsers({ query: { limit: 10 }, headers: memberSession!, asResponse: true }).catch(() => null);
   const adminApi = await (await api()).listUsers({ query: { limit: 10 }, headers: session!, asResponse: true }).catch(() => null);
   check(!editorAdminApi?.ok && !!adminApi?.ok, 'Better Auth admin plugin endpoints remain unavailable to non-admin accounts');

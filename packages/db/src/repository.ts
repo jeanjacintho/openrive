@@ -251,11 +251,39 @@ export async function updateOrganizationMemberRole(
       .where(and(eq(members.organizationId, organizationId), eq(members.userId, actorId)))
       .for('update').limit(1);
     if (!actor || !['owner', 'admin'].includes(actor.role)) return 'forbidden';
-    if (role === 'admin' && actor.role !== 'owner') return 'forbidden';
+    const [target] = await tx.select({ role: members.role }).from(members)
+      .where(and(eq(members.organizationId, organizationId), eq(members.userId, userId)))
+      .for('update').limit(1);
+    if (!target || target.role.split(',').map((r) => r.trim()).includes('owner')) return 'missing';
+    // Administrators manage editors/viewers only; only the owner may change
+    // administrator roles or demote another administrator.
+    if (actor.role !== 'owner' && (role === 'admin' || target.role.split(',').map((r) => r.trim()).includes('admin'))) return 'forbidden';
     const updated = await tx.update(members).set({ role })
       .where(and(eq(members.organizationId, organizationId), eq(members.userId, userId), sql`${members.role} <> 'owner'`))
       .returning();
     return updated.length ? 'updated' : 'missing';
+  });
+}
+
+export type OrganizationMemberRemoval = 'removed' | 'forbidden' | 'missing';
+
+/** Removes a workspace member with the same actor/owner rules as role changes. */
+export async function removeOrganizationMember(organizationId: string, actorId: string, userId: string): Promise<OrganizationMemberRemoval> {
+  const conn = await db();
+  return conn.transaction(async (tx) => {
+    const [actor] = await tx.select({ role: members.role }).from(members)
+      .where(and(eq(members.organizationId, organizationId), eq(members.userId, actorId)))
+      .for('update').limit(1);
+    if (!actor || !['owner', 'admin'].includes(actor.role)) return 'forbidden';
+    const [target] = await tx.select({ id: members.id, role: members.role }).from(members)
+      .where(and(eq(members.organizationId, organizationId), eq(members.userId, userId)))
+      .for('update').limit(1);
+    if (!target) return 'missing';
+    const targetRoles = target.role.split(',').map((r) => r.trim());
+    if (targetRoles.includes('owner')) return 'forbidden';
+    if (actor.role !== 'owner' && targetRoles.includes('admin')) return 'forbidden';
+    await tx.delete(members).where(eq(members.id, target.id));
+    return 'removed';
   });
 }
 

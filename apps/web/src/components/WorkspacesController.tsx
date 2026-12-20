@@ -27,25 +27,27 @@ export function WorkspacesController() {
 
   const activeOrganizationId = session.account?.activeOrganizationId;
   const accountId = session.account?.id;
-  const load = useCallback(async (activeId: string | undefined) => {
+  const load = useCallback(async (activeId: string | undefined, cancelled: () => boolean = () => false) => {
     try {
       const result = await authClient.organization.list();
+      if (cancelled()) return;
       if (result.error) throw new Error(authError(result.error, 'Could not load workspaces'));
       const rows = (result.data ?? []) as Organization[];
       setOrganizations(rows);
       setSelectedId((current) => rows.some((item) => item.id === current) ? current : (activeId && rows.some((item) => item.id === activeId) ? activeId : null));
     } catch (e) {
-      setError(errorMessage(e, 'Could not load workspaces'));
+      if (!cancelled()) setError(errorMessage(e, 'Could not load workspaces'));
     } finally {
-      setLoading(false);
+      if (!cancelled()) setLoading(false);
     }
   }, []);
 
-  const loadDetails = useCallback(async (organizationId: string) => {
+  const loadDetails = useCallback(async (organizationId: string, cancelled: () => boolean = () => false) => {
     const [memberResult, inviteResult] = await Promise.all([
       authClient.organization.listMembers({ query: { organizationId } }),
       authClient.organization.listInvitations({ query: { organizationId } }),
     ]);
+    if (cancelled()) return;
     if (memberResult.error) throw new Error(authError(memberResult.error, 'Could not load workspace members'));
     if (inviteResult.error) throw new Error(authError(inviteResult.error, 'Could not load pending invitations'));
     const memberData = memberResult.data as unknown as { members?: Member[] } | Member[] | null;
@@ -60,42 +62,17 @@ export function WorkspacesController() {
   useEffect(() => {
     if (!session.loaded || !session.authEnabled || !accountId) return;
     let current = true;
-    void authClient.organization.list().then((result) => {
-      if (!current) return;
-      if (result.error) throw new Error(authError(result.error, 'Could not load workspaces'));
-      const rows = (result.data ?? []) as Organization[];
-      setOrganizations(rows);
-      setSelectedId((selected) => rows.some((item) => item.id === selected) ? selected : (activeOrganizationId && rows.some((item) => item.id === activeOrganizationId) ? activeOrganizationId : null));
-    }).catch((e) => {
-      if (current) setError(errorMessage(e, 'Could not load workspaces'));
-    }).finally(() => {
-      if (current) setLoading(false);
-    });
+    void Promise.resolve().then(() => load(activeOrganizationId, () => !current));
     return () => { current = false; };
   }, [session.loaded, session.authEnabled, accountId, activeOrganizationId, load]);
   useEffect(() => {
     if (!selectedId) return;
     let current = true;
-    const organizationId = selectedId;
-    void Promise.all([
-      authClient.organization.listMembers({ query: { organizationId } }),
-      authClient.organization.listInvitations({ query: { organizationId } }),
-    ]).then(([memberResult, inviteResult]) => {
-      if (!current) return;
-      if (memberResult.error) throw new Error(authError(memberResult.error, 'Could not load workspace members'));
-      if (inviteResult.error) throw new Error(authError(inviteResult.error, 'Could not load pending invitations'));
-      const memberData = memberResult.data as unknown as { members?: Member[] } | Member[] | null;
-      const invitationData = inviteResult.data as unknown as Invitation[] | null;
-      setDetails({
-        organizationId,
-        members: Array.isArray(memberData) ? memberData : memberData?.members ?? [],
-        invitations: invitationData ?? [],
-      });
-    }).catch((e) => {
+    void Promise.resolve().then(() => loadDetails(selectedId, () => !current)).catch((e) => {
       if (current) setError(errorMessage(e, 'Could not load workspace details'));
     });
     return () => { current = false; };
-  }, [selectedId]);
+  }, [selectedId, loadDetails]);
 
   const members = details?.organizationId === selectedId ? details.members : [];
   const invitations = details?.organizationId === selectedId ? details.invitations : [];
@@ -180,8 +157,7 @@ export function WorkspacesController() {
   async function removeMember(member: Member) {
     if (!active || !confirm(`Remove ${member.user?.name ?? member.user?.email ?? 'this member'} from ${active.name}?`)) return;
     await runAction(async () => {
-      const result = await authClient.organization.removeMember({ memberIdOrEmail: member.id, organizationId: active.id });
-      if (result.error) throw new Error(authError(result.error, 'Could not remove member'));
+      await api.json(`/api/workspaces/${active.id}/members?userId=${encodeURIComponent(member.userId)}`, { method: 'DELETE' });
       setNotice('Member removed.'); await loadDetails(active.id);
     }, 'Could not remove member');
   }
@@ -289,7 +265,7 @@ export function WorkspacesController() {
                 </div>)}
               </div>}
             </>}
-            {!canManage && <p className="text-xs text-t2 mt-4 inline-flex items-center gap-1"><Shield size={12} /> Workspace administrators manage members and invitations.</p>}
+            {!canManage && <p className="text-xs text-t2 mt-4 inline-flex items-center gap-1"><Shield size={12} /> Workspace owners manage administrator access; workspace administrators manage members and invitations.</p>}
           </>}
         </section>
       </div>

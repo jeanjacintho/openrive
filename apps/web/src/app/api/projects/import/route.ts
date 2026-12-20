@@ -14,7 +14,6 @@ export const POST = handler(async (request: Request) => {
   const guard = await requireUser();
   if (guard.error) return guard.error;
   if (!canCreateProjects(guard.user)) return fail('Viewers cannot create files', 403);
-  if (guard.user.role !== 'admin' && guard.user.activeOrganizationRole === 'viewer') return fail('Viewers cannot import files into this workspace', 403);
 
   let form: FormData;
   try {
