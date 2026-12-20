@@ -1,6 +1,6 @@
 import type { ElectrobunConfig } from 'electrobun';
 
-// Release signing, chosen by the Desktop workflow (docs/signing.md):
+// Release signing, chosen by OPENRIVE_MAC_SIGNING in the build environment (docs/signing.md):
 //   adhoc         default: scripts/sign-macos.ts seals the bundle so Gatekeeper shows "Open Anyway"
 //   developer-id  Electrobun signs with the Developer ID certificate and notarizes with Apple
 const developerId = process.env.OPENRIVE_MAC_SIGNING === 'developer-id';

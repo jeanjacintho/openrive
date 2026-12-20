@@ -65,7 +65,15 @@ function assertPlainTar(file: string) {
       }
       const type = String.fromCharCode(header[156] || 48);
       seen[type] = (seen[type] ?? 0) + 1;
-      const size = parseInt(header.subarray(124, 136).toString('latin1').replace(/\0.*$/, '').trim() || '0', 8);
+      const sizeField = header.subarray(124, 136);
+      let size: number;
+      if (sizeField[0]! & 0x80) {
+        // GNU base-256 encoding: the high bit flags the format; the rest is big-endian.
+        size = 0;
+        for (let i = 0; i < sizeField.length; i++) size = size * 256 + (i === 0 ? sizeField[i]! & 0x7f : sizeField[i]!);
+      } else {
+        size = parseInt(sizeField.toString('latin1').replace(/\0.*$/, '').trim() || '0', 8);
+      }
       if (!['0', '5', '2'].includes(type)) {
         throw new Error(`${path.basename(file)} has a '${type}' tar entry the Linux installer cannot read (entries: ${JSON.stringify(seen)})`);
       }
