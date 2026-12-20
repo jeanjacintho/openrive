@@ -94,17 +94,20 @@ for (const runtime of ['offline', 'cdn'] as const) {
   const runtimeMimeTypes = launcherScript.includes('".mjs": "text/javascript"') && launcherScript.includes('".wasm": "application/wasm"');
   const docsExplainLocalRun = readme.includes('Browsers block module') && readme.includes('start-preview.bat');
   const base = runtime === 'cdn' ? 'https://unpkg.com/@rive-app/canvas-advanced@2.42.2/' : './runtime/';
-  if (!fileHelpWorks || !browserLoadsPlayer || !launcherStartsServer || !runtimeMimeTypes || !docsExplainLocalRun) {
-    throw new Error(`${runtime} bundle is missing local launch guidance or launcher files`);
+  const baseOk = js.includes(`"runtimeBase": "${base}"`);
+  const htmlOk = html.includes("import('./index.js')");
+  const mountOk = js.includes('export async function mountPreview');
+  if (!same || !crcOk || !rivBack || !rivRoundTrips || !baseOk || !htmlOk || !mountOk || !fileHelpWorks || !browserLoadsPlayer || !launcherStartsServer || !runtimeMimeTypes || !docsExplainLocalRun) {
+    throw new Error(`${runtime} bundle verification failed`);
   }
   console.log(
     `${runtime}: ${Math.round(zip.length / 1024)} KB, ${entries.length} entries ${same ? 'as listed' : `MISMATCH ${names.join(',')}`}` +
       `, crc ${crcOk ? 'ok' : 'BAD'}, .riv ${rivBack ? 'identical' : 'DIFF'} and ${rivRoundTrips ? 'round-trips' : 'DOES NOT ROUND-TRIP'}` +
-      `, runtimeBase ${js.includes(`"runtimeBase": "${base}"`) ? 'ok' : 'WRONG'}` +
+      `, runtimeBase ${baseOk ? 'ok' : 'WRONG'}` +
       `, file:// help ${fileHelpWorks ? 'ok' : 'MISSING'}` +
       `, local launcher and runtime MIME types ${launcherStartsServer && runtimeMimeTypes ? 'ok' : 'MISSING'}` +
-      `, index.html loads index.js over HTTP: ${html.includes("import('./index.js')")}` +
-      `, mountPreview exported: ${js.includes('export async function mountPreview')}`,
+      `, index.html loads index.js over HTTP: ${htmlOk}` +
+      `, mountPreview exported: ${mountOk}`,
   );
   if (runtime === 'offline') writeFileSync('scripts/bundle-test-out.zip', zip);
 }
