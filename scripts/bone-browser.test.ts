@@ -23,9 +23,10 @@ const port = portProbe.port!;
 portProbe.stop(true);
 const origin = `http://127.0.0.1:${port}`;
 const server = Bun.spawn(
-  // Use the app's normal script so Next selects its supported Node runtime.
-  // Forcing its CLI through Bun bypasses Turbopack's external-package require hooks on Linux.
-  [process.execPath, 'run', 'dev', '--port', String(port), '--hostname', '127.0.0.1'],
+  // Use the app's Webpack dev script so Next selects its supported Node runtime.
+  // This browser test exercises editor interactions, not Turbopack's HMR; the
+  // latter can repeatedly reload a cold editor route while its lazy chunks compile in CI.
+  [process.execPath, 'run', 'dev:webpack', '--port', String(port), '--hostname', '127.0.0.1'],
   {
     cwd: path.resolve(import.meta.dir, '../apps/web'),
     detached: process.platform !== 'win32',
@@ -39,10 +40,24 @@ const server = Bun.spawn(
       OPENRIVE_URL: origin,
       OPENRIVE_DATA_DIR: scratch,
     },
-    stdout: 'ignore',
-    stderr: 'inherit',
+    stdout: 'pipe',
+    stderr: 'pipe',
   },
 );
+const serverOutput: string[] = [];
+const captureServerOutput = async (stream: ReadableStream<Uint8Array>) => {
+  const reader = stream.getReader();
+  const decoder = new TextDecoder();
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    serverOutput.push(decoder.decode(value, { stream: true }));
+    // Keep the diagnostic bounded if a dev server gets into a noisy loop.
+    while (serverOutput.join('').length > 20_000) serverOutput.shift();
+  }
+};
+void captureServerOutput(server.stdout);
+void captureServerOutput(server.stderr);
 let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 let scenarios = 0;
 try {
@@ -85,9 +100,47 @@ try {
   browser = await chromium.launch({ headless: true, args: ['--enable-unsafe-swiftshader'] });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const errors: string[] = [];
+  const consoleErrors: string[] = [];
+  const failedRequests: string[] = [];
+  const requestEvents: string[] = [];
+  page.on('request', (request) => {
+    if (request.isNavigationRequest() || request.resourceType() === 'script') {
+      requestEvents.push(`${request.method()} ${request.resourceType()} ${request.url()}`);
+    }
+  });
+  page.on('response', (response) => {
+    if (response.request().isNavigationRequest() || response.request().resourceType() === 'script') {
+      requestEvents.push(`${response.status()} ${response.request().resourceType()} ${response.url()}`);
+    }
+  });
   page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') consoleErrors.push(message.text());
+  });
+  page.on('requestfailed', (request) => failedRequests.push(`${request.method()} ${request.url()}: ${request.failure()?.errorText ?? 'failed'}`));
+  const describePage = () =>
+    page.evaluate(() => ({
+      href: location.href,
+      readyState: document.readyState,
+      title: document.title,
+      body: document.body.innerText.slice(0, 1000),
+      storeLoaded: !!window.__riveEditor,
+      documentLoaded: !!window.__riveEditor?.getState().doc,
+    }));
+  const waitForEditor = async (stage: string) => {
+    try {
+      // A cold Turbopack compile on a busy CI runner can take longer than the
+      // default Playwright timeout even though the editor is healthy.
+      await page.waitForFunction(() => !!window.__riveEditor?.getState().doc, null, { timeout: 90_000 });
+    } catch (error) {
+      const details = await describePage().catch(() => ({ href: page.url(), readyState: 'unavailable', title: '', body: '', storeLoaded: false, documentLoaded: false }));
+      throw new Error(
+        `Editor did not hydrate during ${stage}: ${JSON.stringify({ details, errors, consoleErrors, failedRequests, requestEvents: requestEvents.slice(-80), serverOutput: serverOutput.join('').slice(-20_000), cause: (error as Error).message })}`,
+      );
+    }
+  };
   await page.goto(`${origin}/editor/${project.id}`);
-  await page.waitForFunction(() => !!window.__riveEditor?.getState().doc);
+  await waitForEditor('initial load');
   for (const label of ['Expand inspector', 'Expand left sidebar']) {
     const button = page.getByRole('button', { name: label, exact: true });
     if (await button.count()) await button.click();
@@ -226,7 +279,7 @@ try {
   check((await state()).weights.every((weight) => unpackByteSum(Number(weight.values)) === 255), 'Inspector weight slider keeps normalized byte weights');
   await page.getByText('All changes saved', { exact: true }).waitFor();
   await page.reload();
-  await page.waitForFunction(() => !!window.__riveEditor?.getState().doc);
+  await waitForEditor('reload');
   check((await state()).weights.length === 4, 'saved rig survives an editor reload');
   await page.waitForFunction(() => {
     const canvas = document.querySelector('canvas');
