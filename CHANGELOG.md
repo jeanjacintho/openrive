@@ -36,7 +36,7 @@
 
 ### Shared UI and editor interactions
 
-- Adopt the shadcn base-luma preset and shared dark OKLCH theme, with the full component set exported from `@openrive/ui`.
+- Adopt the shadcn base-luma preset and shared dark OKLCH theme, with the shared component set exported from `@openrive/ui`.
 - Migrate shared dialogs, tabs, list rows, panel headers, popovers and notifications to shadcn primitives.
 - Replace browser-native alerts, confirmations and prompts with accessible shared Dialog and AlertDialog flows.
 
