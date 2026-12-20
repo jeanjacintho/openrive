@@ -33,7 +33,7 @@ Offline bundles ship the same runtime build the editor renders with.
 
 Browsers refuse to load modules and fetch files from `file://` URLs. If you open `index.html` directly, it shows instructions instead of failing with a browser security error.
 
-On Windows, double-click `start-preview.bat`. It starts a loopback-only server on an available port and opens the preview. Python 3 must be installed; leave the server window open while using the preview, then close it to stop the server.
+On Windows, double-click `start-preview.bat`. It starts a loopback-only server on an available port and opens the preview. The launcher uses Python 3 when available and falls back to the included PowerShell server, so no separate server install is required. Leave the server window open while using the preview, then close it to stop the server.
 
 On macOS or Linux, run the included local server from this folder:
 
