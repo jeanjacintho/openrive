@@ -11,7 +11,6 @@ import {
   EyeOff,
   Minus,
   Plus,
-  Scissors,
   Trash2,
 } from 'lucide-react';
 import { ArtboardDoc, CoreObj } from '@openrive/rive/document';
@@ -33,6 +32,7 @@ import { BoneParentControl, SkinControls, SkinWeightControls } from './RiggingCo
 import { artboardPos, buildScene, isEmpty, objectBounds, prop, sampleAnimation, Overrides, invert, setArtboardPos } from '@openrive/rive/scene';
 import { isA } from '@openrive/rive/schema';
 import { alignSelection } from './actions';
+import { openContextMenu } from './ContextMenu';
 import { editAnimation, useEditor } from '@/lib/store/editor';
 import { ColorSwatch, KeyButton, NumberField, Row, Select, TextField } from './controls';
 import { bindingOf } from '@openrive/rive/theme';
@@ -159,6 +159,22 @@ function Key({ b, o, names }: { b: Binding; o: CoreObj; names: string[] }) {
   return <KeyButton state={st} onClick={() => b.toggleKey(o, names)} />;
 }
 
+/** Names what the inspector is showing: the kind of the selected object, or how many are selected. */
+export function InspectorTitle() {
+  const doc = useEditor((s) => s.doc);
+  const activeArtboardId = useEditor((s) => s.activeArtboardId);
+  const selection = useEditor((s) => s.selection);
+  const stateMachine = useEditor((s) => s.mode === 'animate' && !!s.stateMachineId && !!s.smSelection);
+  const ab = doc ? findArtboard(doc, activeArtboardId) : undefined;
+  const objs = ab ? selection.map((id) => findObj(ab, id)).filter((o): o is CoreObj => !!o) : [];
+  const title = stateMachine
+    ? 'State machine'
+    : objs.length > 1
+      ? `${objs.length} objects`
+      : (objs[0]?.type ?? 'Artboard').replace(/([a-z])([A-Z])/g, '$1 $2');
+  return <span className="panel-title flex-1 truncate">{title}</span>;
+}
+
 export function Inspector() {
   const doc = useEditor((s) => s.doc);
   const activeArtboardId = useEditor((s) => s.activeArtboardId);
@@ -191,7 +207,6 @@ export function Inspector() {
   if (!objs.length) {
     return (
       <div className="flex-1 overflow-auto">
-        <div className="section text-t2">Nothing selected. Showing the active artboard.</div>
         <ArtboardSection ab={ab} b={b} />
         <PaintsSection ab={ab} owner={ab.artboard} b={b} />
       </div>
@@ -201,7 +216,6 @@ export function Inspector() {
     return (
       <div className="flex-1 overflow-auto">
         <div className="section">
-          <div className="panel-title mb-2">{objs.length} objects</div>
           <AlignTools />
         </div>
       </div>
@@ -220,9 +234,10 @@ export function Inspector() {
   const kids = childrenOf(ab, o.id);
   return (
     <div className="flex-1 overflow-auto">
-      <div className="section flex items-center gap-2">
-        <TextField value={displayName(o)} onChange={(v) => b.set(o, { name: v })} />
-        <span className="text-t2 text-xs shrink-0">{o.type.replace(/([a-z])([A-Z])/g, '$1 $2')}</span>
+      <div className="section">
+        <Row label="Name">
+          <TextField value={displayName(o)} onChange={(v) => b.set(o, { name: v })} />
+        </Row>
       </div>
       {isA(o.type, 'Vertex') ? (
         <VertexSection o={o} b={b} ab={ab} />
@@ -262,10 +277,9 @@ function ArtboardSection({ ab, b }: { ab: ArtboardDoc; b: Binding }) {
     });
   return (
     <div className="section flex flex-col gap-2">
-      <div className="flex items-center gap-2 mb-1">
+      <Row label="Name">
         <TextField value={displayName(a)} onChange={(v) => setDesign({ name: v })} />
-        <span className="text-t2 text-xs shrink-0">Artboard</span>
-      </div>
+      </Row>
       <Row label="Position">
         <NumberField
           label="X"
@@ -300,8 +314,7 @@ function ArtboardSection({ ab, b }: { ab: ArtboardDoc; b: Binding }) {
         <Num b={b} o={a} name="originY" label="Y" scale={100} precision={1} suffix="%" />
       </Row>
       <Row label="Clip">
-        <input type="checkbox" checked={b.get<boolean>(a, 'clip')} disabled={b.readOnly} onChange={(e) => b.set(a, { clip: e.target.checked })} />
-        <span className="text-t2">Clip contents to artboard bounds</span>
+        <input type="checkbox" aria-label="Clip contents to the artboard" title="Clip contents to the artboard" checked={b.get<boolean>(a, 'clip')} disabled={b.readOnly} onChange={(e) => b.set(a, { clip: e.target.checked })} />
       </Row>
     </div>
   );
@@ -385,20 +398,26 @@ function ConstraintsSection({ ab, o, readOnly }: { ab: ArtboardDoc; o: CoreObj; 
     <div className="section flex flex-col gap-2">
       <div className="flex items-center gap-2 mb-1">
         <span className="panel-title flex-1">Constraints</span>
-        <Select
-          value=""
+        <button
+          className="icon-btn"
           disabled={readOnly || !targets.length}
-          options={[
-            { value: '', label: targets.length ? '+ Add distance…' : 'Add a second object first' },
-            ...targets.map((target) => ({ value: target.id, label: `Distance to ${displayName(target)}` })),
-          ]}
-          onChange={(target) => {
-            if (!target) return;
-            useEditor.getState().commit((doc) => { addDistanceConstraint(doc, { artboard: ab.id, object: o.id, target, distance: 100 }); });
-          }}
-        />
+          title={targets.length ? 'Add a distance constraint: keep this object near, far from, or at a fixed distance from another one' : 'Add a second object first'}
+          onClick={(e) =>
+            openContextMenu(
+              e,
+              targets.map((target) => ({
+                label: `Distance to ${displayName(target)}`,
+                run: () =>
+                  useEditor.getState().commit((doc) => {
+                    addDistanceConstraint(doc, { artboard: ab.id, object: o.id, target: target.id, distance: 100 });
+                  }),
+              })),
+            )
+          }
+        >
+          <Plus size={16} />
+        </button>
       </div>
-      {!constraints.length && <div className="text-t3 text-xs">Keep this object closer to, farther from, or at a fixed distance from another node.</div>}
       {constraints.map((constraint) => {
         if (constraint.type !== 'DistanceConstraint') {
           return <div key={constraint.id} className="text-t3 text-xs">{constraint.type} is preserved and cannot be edited here yet.</div>;
@@ -474,7 +493,19 @@ function MaskSection({ ab, o, b }: { ab: ArtboardDoc; o: CoreObj; b: Binding }) 
     <div className="section flex flex-col gap-2">
       <div className="flex items-center gap-2">
         <span className="panel-title flex-1">Mask</span>
-        <Scissors size={12} className="text-t2" />
+        <button
+          className="icon-btn"
+          disabled={b.readOnly || !candidates.length}
+          title={candidates.length ? 'Mask with a shape' : 'No other shapes yet'}
+          onClick={(e) =>
+            openContextMenu(
+              e,
+              candidates.map((c) => ({ label: displayName(c), run: () => s.commit((d) => void addClip(d, { artboard: ab.id, object: o.id, source: c.id })) })),
+            )
+          }
+        >
+          <Plus size={16} />
+        </button>
       </div>
       {clips.map((clip) => {
         const source = findObj(ab, String(clip.props.sourceId ?? ''));
@@ -502,14 +533,6 @@ function MaskSection({ ab, o, b }: { ab: ArtboardDoc; o: CoreObj; b: Binding }) 
           </div>
         );
       })}
-      <Select
-        value=""
-        disabled={b.readOnly || !candidates.length}
-        options={[{ value: '', label: candidates.length ? (clips.length ? '+ Add another mask…' : '+ Mask with a shape…') : 'No other shapes yet' }, ...candidates.map((c) => ({ value: c.id, label: displayName(c) }))]}
-        onChange={(v) => {
-          if (v) s.commit((d) => void addClip(d, { artboard: ab.id, object: o.id, source: v }));
-        }}
-      />
       {clips.length > 0 && <p className="text-t3 text-xs">Only the parts inside the mask are drawn. The mask shape itself still paints, so hide it (Ctrl Shift H) to show just the masked artwork.</p>}
     </div>
   );
@@ -734,7 +757,7 @@ function PaintRow({ ab, paint, b }: { ab: ArtboardDoc; paint: CoreObj; b: Bindin
   const remove = () => commit((d) => deleteObjects(findArtboard(d, ab.id)!, [paint.id]));
 
   return (
-    <div className="flex flex-col gap-1.5 bg-bg2/60 rounded-md p-1.5">
+    <div className="flex flex-col gap-2">
       <div className="flex items-center gap-1.5">
         <button className="icon-btn" disabled={b.readOnly} onClick={() => b.set(paint, { isVisible: !visible })} title="Toggle visibility">
           {visible ? <Eye size={16} /> : <EyeOff size={16} />}

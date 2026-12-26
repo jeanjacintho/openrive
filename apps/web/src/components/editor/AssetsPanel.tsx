@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FileImage, Image as ImageIcon, Plus, Trash2, Type, Upload, Music, File as FileIcon } from 'lucide-react';
+import { Image as ImageIcon, Plus, Trash2, Type, Music, File as FileIcon } from 'lucide-react';
 import { CoreObj } from '@openrive/rive/document';
 import { addFontAsset, addImageAsset, assetBytes, assetKind, assetUsers, fileAssets, guessMime, imageSizes, placeImage, removeAsset } from '@openrive/rive/assets';
 import { findArtboard } from '@openrive/rive/ops';
@@ -8,6 +8,7 @@ import { registerImageSizes } from '@openrive/rive/scene';
 import { useEditor } from '@/lib/store/editor';
 import { importSvgMarkup } from '@/lib/client/svgImport';
 import { confirmDialog, ListRow } from '@openrive/ui';
+import { PanelSection } from './PanelSection';
 import { openContextMenu, sep } from './ContextMenu';
 import { toast } from '@/lib/client/toast';
 
@@ -192,6 +193,15 @@ export function AssetsPanel() {
   ];
 
   return (
+    <PanelSection
+      id="assets"
+      title="Assets"
+      actions={
+        <button className="icon-btn" disabled={readOnly} title="Import images, SVGs or fonts" onClick={() => input.current?.click()}>
+          <Plus size={16} />
+        </button>
+      }
+    >
     <div
       className={`flex-1 overflow-auto flex flex-col ${dragOver ? 'outline outline-2 outline-editor-accent -outline-offset-2' : ''}`}
       onDragOver={(e) => {
@@ -207,13 +217,6 @@ export function AssetsPanel() {
       }}
     >
       <div className="section flex flex-col gap-2">
-        <div className="flex items-center gap-2">
-          <FileImage size={16} className="text-t2" />
-          <span className="panel-title flex-1">Assets</span>
-          <button className="icon-btn" disabled={readOnly} title="Import images, SVGs or fonts" onClick={() => input.current?.click()}>
-            <Upload size={16} />
-          </button>
-        </div>
         <p className="text-t3 text-xs leading-snug">
           Import PNG, JPG or WebP images (embedded in the .riv), SVGs (converted to editable vector shapes) or TTF/OTF fonts. You can also drop files here or onto
           the canvas.
@@ -229,9 +232,6 @@ export function AssetsPanel() {
             e.target.value = '';
           }}
         />
-        <button className="btn btn-sm justify-center" disabled={readOnly} onClick={() => input.current?.click()}>
-          <Plus size={16} /> Import asset
-        </button>
       </div>
       {groups.map(([title, list]) =>
         list.length ? (
@@ -293,7 +293,7 @@ export function AssetsPanel() {
           </div>
         ) : null,
       )}
-      {!assets.length && <div className="p-4 text-t3 text-center text-xs">No assets yet.</div>}
     </div>
+    </PanelSection>
   );
 }

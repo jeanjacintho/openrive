@@ -13,14 +13,16 @@ The home page lists the projects you can see. Each card plays its animation live
 ## The editor
 
 ```
-┌──────────────────────────── Top bar: menu, tools, Design/Animate, Code, Preview, Export ──────────┐
-│ Layers │ Theme │ Assets │                                                    │   Inspector        │
-│  hierarchy / theme      │                   Stage (canvas)                   │   properties of    │
-│  colors / assets        │                                                    │   the selection    │
-│                         ├────────────────────────────────────────────────────┤                    │
-│                         │ Code panel (Alt+C) · Timeline & state machine (Animate mode)              │
-└─────────────────────────┴────────────────────────────────────────────────────┴────────────────────┘
+┌─ Top bar: menu, tools, Code ───────── file name ───────── Preview, Export ─┬─ Design / Animate ─┐
+│ Hierarchy          │ Stage                      │ Code (Alt+C)             │ Inspector          │
+│ Theme              │                            │                          │ properties of      │
+│ Assets             │                            │                          │ the selection      │
+│                    ├────────────────────────────┴──────────────────────────┤                    │
+│ Animations         │ Timeline or state machine (Animate mode)              │ selected keyframes │
+└────────────────────┴───────────────────────────────────────────────────────┴────────────────────┘
 ```
+
+Click a panel's name in the left column to fold it. Open panels share the height.
 
 Changes save automatically. The title shows "Saving…" and then "All changes saved". If another tool (the CLI, MCP
 or another tab) changes the file while it's open, a banner lets you reload or keep your version.
@@ -55,11 +57,11 @@ or another tab) changes the file while it's open, a banner lets you reload or ke
   also apply when drawing and when moving artboards, and can be turned off in Preferences or the View menu.
 - **Focus**: `F` (or `Shift 2`) zooms to the selection, `Shift 1` fits the artboard, `Shift 3` fits every artboard, and
   double-clicking an artboard's name fits it. Zooming eases in instead of jumping.
-- **What a click selects** is set by the **Groups** checkbox in the toolbar (`Alt G`):
-  - **on** (default): a click selects the whole group. **Double-click** enters the group and selects the item under the
+- **What a click selects** is set in the menu beside the Select tool (`Alt G`):
+  - **groups** (default): a click selects the whole group. **Double-click** enters the group and selects the item under the
     cursor; double-clicking a nested group goes one level deeper. A chip at the top of the canvas shows which group you
     are inside, and `Esc` steps back out one level.
-  - **off**: a click selects the exact object under the cursor, however deeply it is nested.
+  - **objects**: a click selects the exact object under the cursor, however deeply it is nested.
   Either way, `Enter` goes inside the selection and `Shift Enter` selects the parent.
 - **Paths**: double-click a shape, or press `Enter`, to edit its vertices.
 - **Arrange**: `Ctrl [` / `Ctrl ]` change draw order. In Rive, objects higher in the Layers list draw on top.
@@ -80,7 +82,7 @@ or another tab) changes the file while it's open, a banner lets you reload or ke
 
 ### Animate mode (`Tab`)
 
-- **Timelines**: create them in the timeline panel. Set duration, fps, speed and loop (one shot, loop, ping-pong).
+- **Timelines**: create them with **+** in the Animations panel, in the left column. Set duration, fps, speed and loop (one shot, loop, ping-pong).
 - **Auto-key**: in Animate mode, any property you change at the playhead gets a keyframe. `K` keys the selected
   objects' transforms.
 - **Keyframes**: drag to move, `Shift`-click to select several, right-click to set interpolation (hold, linear, cubic

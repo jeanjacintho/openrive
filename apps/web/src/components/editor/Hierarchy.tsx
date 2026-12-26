@@ -28,8 +28,9 @@ import { childrenOf, findArtboard, findObj, isAncestor, moveBefore, parentIdOf, 
 import { isA } from '@openrive/rive/schema';
 import { prop } from '@openrive/rive/scene';
 import { useEditor } from '@/lib/store/editor';
+import { PanelSection } from './PanelSection';
 
-export function iconFor(o: CoreObj, size = 13) {
+export function iconFor(o: CoreObj, size = 12) {
   const t = o.type;
   if (t === 'Artboard') return <Frame size={size} />;
   if (t === 'Rectangle') return <Square size={size} />;
@@ -197,7 +198,8 @@ export function Hierarchy() {
   };
 
   return (
-    <div className="flex-1 overflow-auto py-1" onDragEnd={() => (setDrop(null), setDragId(null))}>
+    <PanelSection id="layers" title="Hierarchy">
+    <div className="flex-1 overflow-auto pb-1" onDragEnd={() => (setDrop(null), setDragId(null))}>
       {rows.map(({ o, depth, ab, hasKids }) => {
         const selected = selection.includes(o.id);
         const isArtboard = o.type === 'Artboard';
@@ -313,5 +315,6 @@ export function Hierarchy() {
         );
       })}
     </div>
+    </PanelSection>
   );
 }

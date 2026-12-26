@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Braces, Hash, MousePointerClick, Palette, Play, Plus, Square, ToggleLeft, Trash2, Type, Zap, Radio } from 'lucide-react';
+import { Braces, Hash, MousePointerClick, Palette, Play, Plus, Square, ToggleLeft, Trash2, Type, Zap, Radio, Workflow, MoveRight } from 'lucide-react';
 import { ArtboardDoc, CoreObj, RiveDoc } from '@openrive/rive/document';
 import { newLayer, obj } from '@openrive/rive/factory';
 import { findArtboard, findObj, walkTree } from '@openrive/rive/ops';
@@ -331,8 +331,284 @@ export function StateMachineGraph() {
 
   return (
     <div className="flex-1 flex min-w-0">
+      {/* graph */}
+      <div className="flex-1 flex flex-col min-w-0">
+        <div className="editor-strip whitespace-nowrap">
+          <button className={`icon-btn ${previewing ? 'active' : ''}`} onClick={togglePreview} title={previewing ? 'Stop the state machine' : 'Run the state machine on the stage'}>
+            {previewing ? <Square size={16} /> : <Play size={16} />}
+          </button>
+          <span className="editor-tab max-w-50">
+            <Workflow size={12} className="text-t2 shrink-0" />
+            <span className="truncate">{String(sm.props.name || 'State machine')}</span>
+          </span>
+          <div className="editor-topbar flex-1 min-w-0 flex items-center gap-1 px-2">
+          {layers.map((l) => (
+            <button
+              key={l.id}
+              className={`px-2 h-6 rounded-md ${l.id === layer?.id ? 'bg-bg3 text-t0' : 'text-t2 hover:text-t0'}`}
+              onClick={() => s.set('layerId', l.id)}
+              onDoubleClick={async () => {
+                if (readOnly) return;
+                const name = await promptDialog({ title: 'Rename layer', label: 'Layer name', defaultValue: String(l.props.name ?? ''), confirmLabel: 'Rename' });
+                if (name) editSM(ab.id, sm.id, (m) => void (m.children!.find((c) => c.id === l.id)!.props.name = name));
+              }}
+            >
+              {String(l.props.name || 'Layer')}
+            </button>
+          ))}
+          {!readOnly && (
+            <button className="icon-btn" onClick={addLayer} title="Add layer">
+              <Plus size={16} />
+            </button>
+          )}
+          {layers.length > 1 && layer && !readOnly && (
+            <button
+              className="icon-btn"
+              title="Delete layer"
+              onClick={() => {
+                editSM(ab.id, sm.id, (m) => void (m.children = m.children!.filter((c) => c.id !== layer.id)));
+                s.set('layerId', null);
+              }}
+            >
+              <Trash2 size={16} />
+            </button>
+          )}
+          </div>
+          {!readOnly && (
+            <div className="relative">
+              <button
+                className="btn btn-sm"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setAddMenu(addMenu === 'state' ? null : 'state');
+                }}
+              >
+                <Plus size={16} /> Add state
+              </button>
+              {addMenu === 'state' && (
+                <div className="menu absolute right-0 top-7 max-h-64 overflow-auto">
+                  {ab.animations.map((a) => (
+                    <button key={a.id} className="menu-item" onClick={() => addState(a.id)}>
+                      {String(a.props.name ?? 'Timeline')}
+                    </button>
+                  ))}
+                  <div className="menu-sep" />
+                  <button className="menu-item" onClick={() => addState(null)}>
+                    Empty state
+                  </button>
+                  <button className="menu-item" onClick={addBlendState} disabled={!ab.animations.length}>
+                    1D blend state
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+        <div className="flex-1 flex min-h-0">
+        <div
+          ref={graphRef}
+          className="flex-1 relative overflow-hidden"
+          style={{
+            backgroundColor: 'var(--stage)',
+            backgroundImage: 'radial-gradient(var(--bg-3) 1px, transparent 1px)',
+            backgroundSize: '16px 16px',
+            backgroundPosition: `${pan.x}px ${pan.y}px`,
+          }}
+          onPointerDown={panGraph}
+          onDragOver={(e) => e.preventDefault()}
+          onContextMenu={(e) => {
+            if ((e.target as Element).closest('[data-state-node]')) return;
+            const at = graphPoint(e);
+            openContextMenu(e, [
+              {
+                label: 'Add state',
+                disabled: readOnly,
+                submenu: [
+                  ...ab.animations.map((a): MenuItem => ({ label: String(a.props.name ?? 'Timeline'), run: () => addState(a.id, { x: at.x - NODE_W / 2, y: at.y - NODE_H / 2 }) })),
+                  sep,
+                  { label: 'Empty state', run: () => addState(null, { x: at.x - NODE_W / 2, y: at.y - NODE_H / 2 }) },
+                ],
+              },
+              { label: 'Add layer', disabled: readOnly, run: addLayer },
+              sep,
+              { label: previewing ? 'Stop preview' : 'Preview', run: togglePreview },
+              { label: 'Reset view', run: () => setPan({ x: 0, y: 0 }) },
+            ]);
+          }}
+        >
+          <svg data-bg className="absolute inset-0 w-full h-full" onPointerDown={panGraph}>
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0 0 10 5 0 10z" fill="#8a8a8a" />
+              </marker>
+              <marker id="arrow-sel" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0 0 10 5 0 10z" fill="#57a5e0" />
+              </marker>
+            </defs>
+            <g transform={`translate(${pan.x} ${pan.y})`}>
+              {edges.map(({ tr, from, to, fi, ti }) => {
+                const a = center(from, fi);
+                const b = center(to, ti);
+                const sel0 = smSelection?.kind === 'transition' && smSelection.id === tr.id;
+                if (Math.hypot(b.x - a.x, b.y - a.y) < 1) {
+                  // self transition (or overlapping states): draw a loop above the node
+                  const top = a.y - NODE_H / 2;
+                  return (
+                    <path
+                      key={tr.id}
+                      d={`M${a.x - 12} ${top} C${a.x - 24} ${top - 28} ${a.x + 24} ${top - 28} ${a.x + 12} ${top}`}
+                      fill="none"
+                      stroke={sel0 ? '#57a5e0' : '#8a8a8a'}
+                      strokeWidth={sel0 ? 2 : 1.5}
+                      markerEnd={`url(#${sel0 ? 'arrow-sel' : 'arrow'})`}
+                      style={{ cursor: 'pointer' }}
+                      onPointerDown={(e) => {
+                        e.stopPropagation();
+                        s.set('smSelection', { kind: 'transition', id: tr.id });
+                      }}
+                    />
+                  );
+                }
+                const twoWay = edges.some((e) => e.from.id === to.id && e.to.id === from.id);
+                const dx = b.x - a.x;
+                const dy = b.y - a.y;
+                const len = Math.hypot(dx, dy) || 1;
+                const nx = -dy / len;
+                const ny = dx / len;
+                const off = twoWay ? 6 : 0;
+                // clip line at node rectangles
+                const clip = (p: { x: number; y: number }, dir: number) => {
+                  const tx = Math.abs(dx) > 1e-6 ? NODE_W / 2 / Math.abs(dx) : Infinity;
+                  const ty = Math.abs(dy) > 1e-6 ? NODE_H / 2 / Math.abs(dy) : Infinity;
+                  const t = Math.min(tx, ty);
+                  return { x: p.x + dx * t * dir, y: p.y + dy * t * dir };
+                };
+                const p1 = clip(a, 1);
+                const p2 = clip(b, -1);
+                const sel = smSelection?.kind === 'transition' && smSelection.id === tr.id;
+                const hasConditions = (tr.children ?? []).length > 0;
+                return (
+                  <g
+                    key={tr.id}
+                    onPointerDown={(e) => {
+                      e.stopPropagation();
+                      s.set('smSelection', { kind: 'transition', id: tr.id });
+                    }}
+                    onContextMenu={(e) => {
+                      s.set('smSelection', { kind: 'transition', id: tr.id });
+                      const disabled = (prop(tr, 'flags') & 1) === 1;
+                      openContextMenu(e, [
+                        {
+                          label: disabled ? 'Enable transition' : 'Disable transition',
+                          disabled: readOnly,
+                          run: () =>
+                            editSM(ab.id, sm.id, (m) => {
+                              walkTree(m, (o) => {
+                                if (o.id === tr.id) o.props.flags = prop(o, 'flags') ^ 1;
+                              });
+                            }),
+                        },
+                        sep,
+                        { label: 'Delete transition', danger: true, disabled: readOnly, run: () => deleteSmSelection() },
+                      ]);
+                    }}
+                    style={{ cursor: 'pointer' }}
+                  >
+                    <line x1={p1.x + nx * off} y1={p1.y + ny * off} x2={p2.x + nx * off} y2={p2.y + ny * off} stroke="transparent" strokeWidth={10} />
+                    <line
+                      x1={p1.x + nx * off}
+                      y1={p1.y + ny * off}
+                      x2={p2.x + nx * off}
+                      y2={p2.y + ny * off}
+                      stroke={sel ? '#57a5e0' : '#8a8a8a'}
+                      strokeWidth={sel ? 2 : 1.5}
+                      strokeDasharray={prop(tr, 'flags') & 1 ? '4 3' : undefined}
+                      markerEnd={`url(#${sel ? 'arrow-sel' : 'arrow'})`}
+                    />
+                    {hasConditions && (
+                      <circle cx={(p1.x + p2.x) / 2 + nx * off} cy={(p1.y + p2.y) / 2 + ny * off} r={3} fill={sel ? '#57a5e0' : '#ffcf33'} />
+                    )}
+                  </g>
+                );
+              })}
+              {linking &&
+                (() => {
+                  const fi = states.findIndex((t) => t.id === linking.from);
+                  const a = center(states[fi], fi);
+                  return <line x1={a.x} y1={a.y} x2={linking.x} y2={linking.y} stroke="#57a5e0" strokeWidth={1.5} markerEnd="url(#arrow-sel)" />;
+                })()}
+            </g>
+          </svg>
+          {states.map((st, i) => {
+            const p = posOf(st, i);
+            const sel = smSelection?.kind === 'state' && smSelection.id === st.id;
+            const special = st.type !== 'AnimationState';
+            const color =
+              st.type === 'EntryState' ? '#27c498' : st.type === 'AnyState' ? '#57a5e0' : st.type === 'ExitState' ? '#ff5c5c' : 'var(--text-0)';
+            return (
+              <div
+                key={st.id}
+                data-state-node
+                className="absolute group rounded-sm flex items-center gap-2 px-3 text-xs select-none"
+                style={{
+                  left: p.x + pan.x,
+                  top: p.y + pan.y,
+                  width: NODE_W,
+                  height: NODE_H,
+                  background: 'var(--bg-1)',
+                  border: `1px solid ${sel ? 'var(--editor-accent)' : 'var(--line-2)'}`,
+                  cursor: 'grab',
+                }}
+                onPointerDown={(e) => e.button === 0 && dragNode(e, st, i)}
+                onContextMenu={(e) => {
+                  s.set('smSelection', { kind: 'state', id: st.id });
+                  const special = ['EntryState', 'AnyState', 'ExitState'].includes(st.type);
+                  openContextMenu(e, [
+                    ...(st.type === 'AnimationState'
+                      ? [
+                          {
+                            label: 'Timeline',
+                            submenu: ab.animations.map(
+                              (a): MenuItem => ({
+                                label: String(a.props.name ?? 'Timeline'),
+                                checked: st.props.animationId === a.id,
+                                disabled: readOnly,
+                                run: () =>
+                                  editSM(ab.id, sm.id, (m) => {
+                                    walkTree(m, (o) => {
+                                      if (o.id === st.id) o.props.animationId = a.id;
+                                    });
+                                  }),
+                              }),
+                            ),
+                          } as MenuItem,
+                          sep,
+                        ]
+                      : []),
+                    { label: 'Delete state', danger: true, disabled: readOnly || special, run: () => deleteSmSelection() },
+                  ]);
+                }}
+              >
+                {!special && <MoveRight size={12} className="text-t2 shrink-0" />}
+                <span className={`truncate flex-1 ${special ? 'text-center' : ''}`} style={{ color }}>
+                  {stateLabel(ab, st)}
+                </span>
+                {!readOnly && st.type !== 'ExitState' && (
+                  <div
+                    className="absolute -right-2 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-editor-accent border-2 border-bg1 opacity-0 group-hover:opacity-100 cursor-crosshair"
+                    title="Drag to another state to add a transition"
+                    onPointerDown={(e) => startLink(e, st)}
+                  />
+                )}
+              </div>
+            );
+          })}
+          <div className="absolute left-2 bottom-2 text-t3 text-xs pointer-events-none">
+            Drag the blue dot on a state to create a transition. Drag empty space to pan.
+          </div>
+        </div>
       {/* inputs & listeners */}
-      <div className="w-56 shrink-0 border-r border-line flex flex-col">
+      <div className="w-60 shrink-0 border-l border-line flex flex-col">
         <TabStrip
           items={[
             { id: 'data', label: 'Data' },
@@ -537,276 +813,6 @@ export function StateMachineGraph() {
           )}
         </div>
       </div>
-
-      {/* graph */}
-      <div className="flex-1 flex flex-col min-w-0">
-        <div className="h-8 flex items-center gap-1 px-2 border-b border-line shrink-0 whitespace-nowrap">
-          <div className="editor-topbar flex-1 min-w-0 flex items-center gap-1">
-          {layers.map((l) => (
-            <button
-              key={l.id}
-              className={`px-2 h-6 rounded-md ${l.id === layer?.id ? 'bg-bg3 text-t0' : 'text-t2 hover:text-t0'}`}
-              onClick={() => s.set('layerId', l.id)}
-              onDoubleClick={async () => {
-                if (readOnly) return;
-                const name = await promptDialog({ title: 'Rename layer', label: 'Layer name', defaultValue: String(l.props.name ?? ''), confirmLabel: 'Rename' });
-                if (name) editSM(ab.id, sm.id, (m) => void (m.children!.find((c) => c.id === l.id)!.props.name = name));
-              }}
-            >
-              {String(l.props.name || 'Layer')}
-            </button>
-          ))}
-          {!readOnly && (
-            <button className="icon-btn" onClick={addLayer} title="Add layer">
-              <Plus size={16} />
-            </button>
-          )}
-          {layers.length > 1 && layer && !readOnly && (
-            <button
-              className="icon-btn"
-              title="Delete layer"
-              onClick={() => {
-                editSM(ab.id, sm.id, (m) => void (m.children = m.children!.filter((c) => c.id !== layer.id)));
-                s.set('layerId', null);
-              }}
-            >
-              <Trash2 size={16} />
-            </button>
-          )}
-          </div>
-          {!readOnly && (
-            <div className="relative">
-              <button
-                className="btn btn-sm"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setAddMenu(addMenu === 'state' ? null : 'state');
-                }}
-              >
-                <Plus size={16} /> Add state
-              </button>
-              {addMenu === 'state' && (
-                <div className="menu absolute right-0 top-7 max-h-64 overflow-auto">
-                  {ab.animations.map((a) => (
-                    <button key={a.id} className="menu-item" onClick={() => addState(a.id)}>
-                      {String(a.props.name ?? 'Timeline')}
-                    </button>
-                  ))}
-                  <div className="menu-sep" />
-                  <button className="menu-item" onClick={() => addState(null)}>
-                    Empty state
-                  </button>
-                  <button className="menu-item" onClick={addBlendState} disabled={!ab.animations.length}>
-                    1D blend state
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-          <button className={`btn btn-sm ${previewing ? 'btn-primary' : ''}`} onClick={togglePreview} title="Run the state machine on the stage">
-            {previewing ? <Square size={12} /> : <Play size={12} />} {previewing ? 'Stop' : 'Preview'}
-          </button>
-        </div>
-        <div
-          ref={graphRef}
-          className="flex-1 relative overflow-hidden"
-          style={{
-            backgroundColor: '#161616',
-            backgroundImage: 'radial-gradient(#2a2a2a 1px, transparent 1px)',
-            backgroundSize: '16px 16px',
-            backgroundPosition: `${pan.x}px ${pan.y}px`,
-          }}
-          onPointerDown={panGraph}
-          onDragOver={(e) => e.preventDefault()}
-          onContextMenu={(e) => {
-            if ((e.target as Element).closest('[data-state-node]')) return;
-            const at = graphPoint(e);
-            openContextMenu(e, [
-              {
-                label: 'Add state',
-                disabled: readOnly,
-                submenu: [
-                  ...ab.animations.map((a): MenuItem => ({ label: String(a.props.name ?? 'Timeline'), run: () => addState(a.id, { x: at.x - NODE_W / 2, y: at.y - NODE_H / 2 }) })),
-                  sep,
-                  { label: 'Empty state', run: () => addState(null, { x: at.x - NODE_W / 2, y: at.y - NODE_H / 2 }) },
-                ],
-              },
-              { label: 'Add layer', disabled: readOnly, run: addLayer },
-              sep,
-              { label: previewing ? 'Stop preview' : 'Preview', run: togglePreview },
-              { label: 'Reset view', run: () => setPan({ x: 0, y: 0 }) },
-            ]);
-          }}
-        >
-          <svg data-bg className="absolute inset-0 w-full h-full" onPointerDown={panGraph}>
-            <defs>
-              <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-                <path d="M0 0 10 5 0 10z" fill="#8a8a8a" />
-              </marker>
-              <marker id="arrow-sel" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-                <path d="M0 0 10 5 0 10z" fill="#57a5e0" />
-              </marker>
-            </defs>
-            <g transform={`translate(${pan.x} ${pan.y})`}>
-              {edges.map(({ tr, from, to, fi, ti }) => {
-                const a = center(from, fi);
-                const b = center(to, ti);
-                const sel0 = smSelection?.kind === 'transition' && smSelection.id === tr.id;
-                if (Math.hypot(b.x - a.x, b.y - a.y) < 1) {
-                  // self transition (or overlapping states): draw a loop above the node
-                  const top = a.y - NODE_H / 2;
-                  return (
-                    <path
-                      key={tr.id}
-                      d={`M${a.x - 12} ${top} C${a.x - 24} ${top - 28} ${a.x + 24} ${top - 28} ${a.x + 12} ${top}`}
-                      fill="none"
-                      stroke={sel0 ? '#57a5e0' : '#8a8a8a'}
-                      strokeWidth={sel0 ? 2 : 1.5}
-                      markerEnd={`url(#${sel0 ? 'arrow-sel' : 'arrow'})`}
-                      style={{ cursor: 'pointer' }}
-                      onPointerDown={(e) => {
-                        e.stopPropagation();
-                        s.set('smSelection', { kind: 'transition', id: tr.id });
-                      }}
-                    />
-                  );
-                }
-                const twoWay = edges.some((e) => e.from.id === to.id && e.to.id === from.id);
-                const dx = b.x - a.x;
-                const dy = b.y - a.y;
-                const len = Math.hypot(dx, dy) || 1;
-                const nx = -dy / len;
-                const ny = dx / len;
-                const off = twoWay ? 6 : 0;
-                // clip line at node rectangles
-                const clip = (p: { x: number; y: number }, dir: number) => {
-                  const tx = Math.abs(dx) > 1e-6 ? NODE_W / 2 / Math.abs(dx) : Infinity;
-                  const ty = Math.abs(dy) > 1e-6 ? NODE_H / 2 / Math.abs(dy) : Infinity;
-                  const t = Math.min(tx, ty);
-                  return { x: p.x + dx * t * dir, y: p.y + dy * t * dir };
-                };
-                const p1 = clip(a, 1);
-                const p2 = clip(b, -1);
-                const sel = smSelection?.kind === 'transition' && smSelection.id === tr.id;
-                const hasConditions = (tr.children ?? []).length > 0;
-                return (
-                  <g
-                    key={tr.id}
-                    onPointerDown={(e) => {
-                      e.stopPropagation();
-                      s.set('smSelection', { kind: 'transition', id: tr.id });
-                    }}
-                    onContextMenu={(e) => {
-                      s.set('smSelection', { kind: 'transition', id: tr.id });
-                      const disabled = (prop(tr, 'flags') & 1) === 1;
-                      openContextMenu(e, [
-                        {
-                          label: disabled ? 'Enable transition' : 'Disable transition',
-                          disabled: readOnly,
-                          run: () =>
-                            editSM(ab.id, sm.id, (m) => {
-                              walkTree(m, (o) => {
-                                if (o.id === tr.id) o.props.flags = prop(o, 'flags') ^ 1;
-                              });
-                            }),
-                        },
-                        sep,
-                        { label: 'Delete transition', danger: true, disabled: readOnly, run: () => deleteSmSelection() },
-                      ]);
-                    }}
-                    style={{ cursor: 'pointer' }}
-                  >
-                    <line x1={p1.x + nx * off} y1={p1.y + ny * off} x2={p2.x + nx * off} y2={p2.y + ny * off} stroke="transparent" strokeWidth={10} />
-                    <line
-                      x1={p1.x + nx * off}
-                      y1={p1.y + ny * off}
-                      x2={p2.x + nx * off}
-                      y2={p2.y + ny * off}
-                      stroke={sel ? '#57a5e0' : '#8a8a8a'}
-                      strokeWidth={sel ? 2 : 1.5}
-                      strokeDasharray={prop(tr, 'flags') & 1 ? '4 3' : undefined}
-                      markerEnd={`url(#${sel ? 'arrow-sel' : 'arrow'})`}
-                    />
-                    {hasConditions && (
-                      <circle cx={(p1.x + p2.x) / 2 + nx * off} cy={(p1.y + p2.y) / 2 + ny * off} r={3} fill={sel ? '#57a5e0' : '#ffcf33'} />
-                    )}
-                  </g>
-                );
-              })}
-              {linking &&
-                (() => {
-                  const fi = states.findIndex((t) => t.id === linking.from);
-                  const a = center(states[fi], fi);
-                  return <line x1={a.x} y1={a.y} x2={linking.x} y2={linking.y} stroke="#57a5e0" strokeWidth={1.5} markerEnd="url(#arrow-sel)" />;
-                })()}
-            </g>
-          </svg>
-          {states.map((st, i) => {
-            const p = posOf(st, i);
-            const sel = smSelection?.kind === 'state' && smSelection.id === st.id;
-            const special = st.type !== 'AnimationState';
-            const color =
-              st.type === 'EntryState' ? '#27c498' : st.type === 'AnyState' ? '#57a5e0' : st.type === 'ExitState' ? '#ff5c5c' : '#3a3a3a';
-            return (
-              <div
-                key={st.id}
-                data-state-node
-                className="absolute group rounded-md flex items-center px-3 text-xs select-none"
-                style={{
-                  left: p.x + pan.x,
-                  top: p.y + pan.y,
-                  width: NODE_W,
-                  height: NODE_H,
-                  background: special ? '#232323' : '#2c2c2c',
-                  border: `1.5px solid ${sel ? '#57a5e0' : color}`,
-                  cursor: 'grab',
-                }}
-                onPointerDown={(e) => e.button === 0 && dragNode(e, st, i)}
-                onContextMenu={(e) => {
-                  s.set('smSelection', { kind: 'state', id: st.id });
-                  const special = ['EntryState', 'AnyState', 'ExitState'].includes(st.type);
-                  openContextMenu(e, [
-                    ...(st.type === 'AnimationState'
-                      ? [
-                          {
-                            label: 'Timeline',
-                            submenu: ab.animations.map(
-                              (a): MenuItem => ({
-                                label: String(a.props.name ?? 'Timeline'),
-                                checked: st.props.animationId === a.id,
-                                disabled: readOnly,
-                                run: () =>
-                                  editSM(ab.id, sm.id, (m) => {
-                                    walkTree(m, (o) => {
-                                      if (o.id === st.id) o.props.animationId = a.id;
-                                    });
-                                  }),
-                              }),
-                            ),
-                          } as MenuItem,
-                          sep,
-                        ]
-                      : []),
-                    { label: 'Delete state', danger: true, disabled: readOnly || special, run: () => deleteSmSelection() },
-                  ]);
-                }}
-              >
-                <span className="truncate flex-1" style={{ color: special ? color : '#eee' }}>
-                  {stateLabel(ab, st)}
-                </span>
-                {!readOnly && st.type !== 'ExitState' && (
-                  <div
-                    className="absolute -right-2 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-editor-accent border-2 border-bg1 opacity-0 group-hover:opacity-100 cursor-crosshair"
-                    title="Drag to another state to add a transition"
-                    onPointerDown={(e) => startLink(e, st)}
-                  />
-                )}
-              </div>
-            );
-          })}
-          <div className="absolute left-2 bottom-2 text-t3 text-xs pointer-events-none">
-            Drag the blue dot on a state to create a transition. Drag empty space to pan.
-          </div>
         </div>
       </div>
     </div>

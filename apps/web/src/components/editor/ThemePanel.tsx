@@ -1,11 +1,12 @@
 'use client';
 import { useState } from 'react';
-import { Copy, Palette, Plus, Trash2 } from 'lucide-react';
+import { Copy, Plus, Trash2 } from 'lucide-react';
 import { colorCss } from '@openrive/rive/ops';
 import { activeTheme, addSwatch, addTheme, applyTheme, countBindings, removeSwatch, removeTheme, renameSwatch, setSwatchColor } from '@openrive/rive/theme';
 import { Button, Popover, PopoverContent, PopoverTrigger, promptDialog } from '@openrive/ui';
 import { useEditor } from '@/lib/store/editor';
 import { ColorPicker } from './controls';
+import { PanelSection } from './PanelSection';
 import { openContextMenu, sep } from './ContextMenu';
 
 export function ThemePanel() {
@@ -25,25 +26,27 @@ export function ThemePanel() {
     });
 
   return (
+    <PanelSection
+      id="theme"
+      title="Theme"
+      actions={
+        <button
+          className="icon-btn"
+          disabled={readOnly}
+          title="New theme (copies the current one)"
+          onClick={() =>
+            s.commit((d) => {
+              const t = addTheme(d, `Theme ${(d.editor?.themes.length ?? 0) + 1}`);
+              applyTheme(d, t.id);
+            })
+          }
+        >
+          <Plus size={16} />
+        </button>
+      }
+    >
     <div className="flex-1 overflow-auto flex flex-col">
       <div className="section flex flex-col gap-2">
-        <div className="flex items-center gap-2">
-          <Palette size={16} className="text-t2" />
-          <span className="panel-title flex-1">Theme</span>
-          <button
-            className="icon-btn"
-            disabled={readOnly}
-            title="New theme (copies the current one)"
-            onClick={() =>
-              s.commit((d) => {
-                const t = addTheme(d, `Theme ${(d.editor?.themes.length ?? 0) + 1}`);
-                applyTheme(d, t.id);
-              })
-            }
-          >
-            <Plus size={16} />
-          </button>
-        </div>
         <div className="flex flex-wrap gap-1">
           {(meta?.themes ?? []).map((t) => (
             <button
@@ -119,6 +122,7 @@ export function ThemePanel() {
         })}
       </div>
     </div>
+    </PanelSection>
   );
 }
 

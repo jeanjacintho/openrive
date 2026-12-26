@@ -69,7 +69,7 @@ function MenuList({ items, x, y, onDone, level = 0 }: { items: MenuItem[]; x: nu
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [x, y]);
   return (
-    <div ref={ref} className="menu fixed min-w-52 py-1" style={{ left: pos.x, top: pos.y }} onContextMenu={(e) => e.preventDefault()}>
+    <div ref={ref} className="menu fixed min-w-52 max-h-[calc(100vh-8px)] overflow-y-auto" style={{ left: pos.x, top: pos.y }} onContextMenu={(e) => e.preventDefault()}>
       {items.map((item, i) => {
         if ('separator' in item) return <div key={i} className="menu-sep" />;
         const r = resolve(item);

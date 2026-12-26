@@ -39,31 +39,31 @@
 }
 
 :root {
-  --bg-0: #121212;
-  --bg-1: #1a1a1a;
-  --bg-2: #222222;
-  --bg-3: #2c2c2c;
-  --bg-4: #363636;
-  --line: #2f2f2f;
-  --line-2: #3d3d3d;
+  --bg-0: #171717;
+  --bg-1: #252525;
+  --bg-2: #2c2c2c;
+  --bg-3: #353535;
+  --bg-4: #424242;
+  --line: #151515;
+  --line-2: #454545;
   --text-0: #f2f2f2;
-  --text-1: #bdbdbd;
-  --text-2: #a8a8a8;
-  --text-3: #949494;
+  --text-1: #c8c8c8;
+  --text-2: #b0b0b0;
+  --text-3: #a3a3a3;
   --editor-accent: #57a5e0;
   --editor-accent-strong: #2f78b8;
   --editor-accent-hover: #286aa4;
-  --selected: #2a4a66;
+  --selected: #2a6ca6;
   --key: #ffcf33;
   --anim: #f25ca2;
-  --anim-strong: #c7377a;
   --danger: #ff5c5c;
   --danger-soft: #3a1f1f;
   --danger-text: #ffb4b4;
   --warn-soft: #3a3320;
   --warn-text: #ffe6a3;
   --ok: #27c498;
-  --stage: #0e0e0e;
+  --stage: #1c1c1c;
+  --well: #1a1a1a;
 }
 
 /* The shared components (dialogs, tabs, menus) use the editor's palette too. */
@@ -104,15 +104,20 @@
   --color-key: var(--key);
   --color-selected: var(--selected);
   --color-anim: var(--anim);
-  --color-anim-strong: var(--anim-strong);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-danger-text: var(--danger-text);
   --color-warn-soft: var(--warn-soft);
   --color-warn-text: var(--warn-text);
   --color-stage: var(--stage);
+  --color-well: var(--well);
   --color-ok: var(--ok);
   --font-mono: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+}
+
+html {
+  color-scheme: dark;
+  accent-color: var(--editor-accent-strong);
 }
 
 html,
@@ -180,7 +185,7 @@ code,
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: #3a3a3a transparent;
+  scrollbar-color: #4a4a4a transparent;
 }
 
 button {
@@ -283,8 +288,36 @@ select.field {
   color: var(--text-0);
 }
 .icon-btn.active {
-  background: var(--editor-accent-strong);
-  color: white;
+  background: var(--bg-3);
+  color: var(--editor-accent);
+}
+
+/* The chosen row is solid blue, so everything on it turns light. */
+.bg-selected {
+  --text-0: #ffffff;
+  --text-1: #ffffff;
+  --text-2: #e3eefa;
+  --text-3: #e3eefa;
+}
+
+/* One choice out of a few: a dark track with the chosen one raised. */
+.segments {
+  display: flex;
+  padding: 2px;
+  border-radius: var(--radius-md);
+  background: var(--well);
+}
+.segments > button {
+  border-radius: var(--radius-md);
+  color: var(--text-2);
+  font-weight: 500;
+}
+.segments > button:hover:not(:disabled) {
+  color: var(--text-0);
+}
+.segments > button[aria-pressed='true'] {
+  background: var(--bg-4);
+  color: var(--text-0);
 }
 
 .panel {
@@ -303,6 +336,10 @@ select.field {
 .section {
   border-bottom: 1px solid var(--line);
   padding: 12px;
+}
+
+.editor-sidebar .section:last-child {
+  border-bottom: 0;
 }
 
 .label {
@@ -373,18 +410,49 @@ select.field {
   z-index: 2;
 }
 
-.editor-panel-tabs,
-.editor-inspector-header {
+/* Every panel, tab strip and toolbar in the editor starts with a 32px row, so they line up across the columns. */
+.editor-panel-header,
+.editor-strip {
   display: flex;
   align-items: center;
-  min-height: 40px;
-  padding: 0 8px;
-  border-bottom: 1px solid var(--line);
+  gap: 4px;
+  height: 32px;
+  flex-shrink: 0;
   background: var(--bg-1);
 }
-
-.editor-inspector-header {
+.editor-panel-header {
+  padding: 0 8px;
+}
+.editor-inspector .editor-panel-header {
   padding-left: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.editor-strip {
+  padding-right: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.editor-strip > .icon-btn:first-child {
+  margin-left: 4px;
+}
+
+/* The tab joins the surface under it. */
+.editor-tab {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 8px;
+  height: 100%;
+  padding: 0 12px;
+  background: var(--stage);
+  font-weight: 500;
+}
+
+/* Values in the inspector are plain text until the pointer or the keyboard reaches them. */
+.editor-inspector .field:not(textarea, :hover, :focus) {
+  background: transparent;
+}
+.editor-inspector select.field {
+  padding-left: 4px; /* the browser insets the text by another 4px */
 }
 
 .editor-panel-rail {
@@ -394,16 +462,6 @@ select.field {
   gap: 8px;
   padding: 8px 4px;
   height: 100%;
-}
-
-.editor-rail-separator {
-  width: 24px;
-  height: 1px;
-  background: var(--line);
-}
-
-.editor-panel-rail-right {
-  border-left: 0;
 }
 
 .editor-splitter {
@@ -554,7 +612,7 @@ select.field {
   left: 8px !important;
 }
 
-.editor-shape-menu {
+.editor-tool-menu {
   position: fixed !important;
   z-index: 110;
 }

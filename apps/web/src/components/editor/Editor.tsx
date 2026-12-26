@@ -56,7 +56,6 @@ export function Editor() {
   const savedVersion = useEditor((s) => s.savedVersion);
   const gestureStart = useEditor((s) => s.gestureStart);
   const readOnly = useEditor((s) => s.readOnly);
-  const leftTab = useEditor((s) => s.leftTab);
   const codeOpen = useEditor((s) => s.codeOpen);
   const liveDoc = useEditor((s) => s.doc);
   // Image components only reference file-level assets; keep their sizes known for bounds/hit testing
@@ -338,7 +337,7 @@ export function Editor() {
           </button>
         </div>
       )}
-      <EditorWorkspace mode={mode} leftTab={leftTab} codeOpen={codeOpen} onLeftTabChange={(tab) => s.set('leftTab', tab)} />
+      <EditorWorkspace mode={mode} codeOpen={codeOpen} />
       {dialog === 'shortcuts' && <ShortcutsDialog onClose={() => setDialog(null)} />}
       {dialog === 'prefs' && <PreferencesDialog onClose={() => setDialog(null)} />}
       {dialog === 'animation-export' && liveDoc && <AnimationExportDialog doc={liveDoc} projectName={s.projectName} onClose={() => setDialog(null)} />}
