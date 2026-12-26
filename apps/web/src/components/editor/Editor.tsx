@@ -321,13 +321,13 @@ export function Editor() {
       <TopBar onSave={() => void save()} onExport={exportFile} onExportSource={exportEditableSource} onExportAnimation={() => setDialog('animation-export')} onDiagnose={checkFile} saveState={saveState} />
       {quickStartStep !== null && <QuickStart step={quickStartStep} onStep={setQuickStartStep} onClose={() => setQuickStartStep(null)} />}
       {externalChange && (
-        <div className="flex items-center gap-3 px-4 py-2 bg-[#3a3320] text-[#ffe6a3] border-b border-line">
+        <div className="flex items-center gap-3 px-4 py-2 bg-warn-soft text-warn-text border-b border-line">
           <span className="flex-1">This file was changed outside the editor (for example by the CLI or an AI tool) while you have unsaved edits.</span>
-          <button className="btn h-7" onClick={reloadFromDisk}>
+          <button className="btn btn-sm" onClick={reloadFromDisk}>
             Load their version
           </button>
           <button
-            className="btn h-7"
+            className="btn btn-sm"
             onClick={() => {
               knownUpdatedAt = externalChange.updatedAt;
               setExternalChange(null);
@@ -368,13 +368,13 @@ function QuickStart({ step, onStep, onClose }: { step: number; onStep: (step: nu
     }
   };
   return (
-    <div className="quick-start flex items-center gap-4 px-4 py-2.5 bg-bg2 border-b border-line" role="region" aria-label={`Quick start, step ${step + 1} of 3`}>
+    <div className="quick-start flex items-center gap-4 px-4 py-2 bg-bg2 border-b border-line" role="region" aria-label={`Quick start, step ${step + 1} of 3`}>
       <div className="flex-1 min-w-0">
-        <div className="text-[12px] font-semibold">{copy.title}<span className="text-t3 font-normal ml-2">{step + 1} of 3</span></div>
-        <p className="text-[11px] text-t1 mt-0.5">{copy.body}</p>
+        <div className="text-xs font-semibold">{copy.title}<span className="text-t3 font-normal ml-2">{step + 1} of 3</span></div>
+        <p className="text-xs text-t1 mt-0.5">{copy.body}</p>
       </div>
-      <button className="btn btn-primary h-7 whitespace-nowrap" onClick={next}>{copy.action}</button>
-      <button className="btn h-7" onClick={onClose} aria-label="Skip quick start">Skip</button>
+      <button className="btn btn-sm btn-primary whitespace-nowrap" onClick={next}>{copy.action}</button>
+      <button className="btn btn-sm" onClick={onClose} aria-label="Skip quick start">Skip</button>
     </div>
   );
 }
@@ -387,25 +387,25 @@ function FileHealthDialog({ report, onClose }: { report: FileHealthReport; onClo
     <Modal title="File health" width={580} className="max-h-[85vh] flex flex-col" onClose={onClose}>
       <div className="p-4 flex flex-col gap-4 min-h-0">
         <div>
-          <p className="text-[13px] font-medium">{report.valid ? 'This file is ready to export.' : 'Fix the errors below before relying on this file.'}</p>
-          <p className="text-[11px] text-t2 mt-1">Rive format {report.fileVersion ?? 'unknown'} · {report.counts.artboards} artboards · {report.counts.objects} objects · {report.counts.assets} assets</p>
+          <p className="text-sm font-medium">{report.valid ? 'This file is ready to export.' : 'Fix the errors below before relying on this file.'}</p>
+          <p className="text-xs text-t2 mt-1">Rive format {report.fileVersion ?? 'unknown'} · {report.counts.artboards} artboards · {report.counts.objects} objects · {report.counts.assets} assets</p>
         </div>
-        <div className="flex gap-4 text-[11px] text-t1" aria-label="Diagnostic totals">
+        <div className="flex gap-4 text-xs text-t1" aria-label="Diagnostic totals">
           <span className={errors ? 'text-red-300' : ''}>{errors} errors</span><span>{warnings} warnings</span><span>{infos} notes</span>
         </div>
         <div className="overflow-y-auto min-h-0 flex flex-col divide-y divide-line">
           {report.diagnostics.length ? report.diagnostics.map((item, i) => (
             <div key={`${item.code}-${i}`} className="py-3 first:pt-0">
               <div className="flex items-center gap-2">
-                <span className={`text-[10px] uppercase font-semibold ${item.severity === 'error' ? 'text-red-300' : item.severity === 'warning' ? 'text-amber-300' : 'text-t2'}`}>{item.severity}</span>
-                <span className="text-[12px] font-medium">{item.title}</span>
+                <span className={`text-2xs uppercase font-semibold ${item.severity === 'error' ? 'text-red-300' : item.severity === 'warning' ? 'text-amber-300' : 'text-t2'}`}>{item.severity}</span>
+                <span className="text-xs font-medium">{item.title}</span>
               </div>
-              <p className="text-[11px] text-t1 mt-1">{item.message}</p>
-              {item.fix && <p className="text-[11px] text-t2 mt-1">Suggested fix: {item.fix}</p>}
+              <p className="text-xs text-t1 mt-1">{item.message}</p>
+              {item.fix && <p className="text-xs text-t2 mt-1">Suggested fix: {item.fix}</p>}
             </div>
-          )) : <p className="text-[12px] text-t2 py-2">No file health issues found.</p>}
+          )) : <p className="text-xs text-t2 py-2">No file health issues found.</p>}
         </div>
-        <p className="text-[10px] text-t3">This check covers file structure and features OpenRive can identify. Always preview the exported file in your target runtime.</p>
+        <p className="text-2xs text-t3">This check covers file structure and features OpenRive can identify. Always preview the exported file in your target runtime.</p>
       </div>
     </Modal>
   );
@@ -415,8 +415,8 @@ function SvgImportWarningsDialog({ warnings, onClose }: { warnings: string[]; on
   return (
     <Modal title="SVG import notes" width={520} onClose={onClose}>
       <div className="p-4 flex flex-col gap-3">
-        <p className="text-[12px] text-t1">The supported vector artwork was imported as editable shapes. These SVG features could not be preserved:</p>
-        <ul className="list-disc pl-5 flex flex-col gap-2 text-[11px] text-t2" aria-label="Unsupported SVG features">
+        <p className="text-xs text-t1">The supported vector artwork was imported as editable shapes. These SVG features could not be preserved:</p>
+        <ul className="list-disc pl-4 flex flex-col gap-2 text-xs text-t2" aria-label="Unsupported SVG features">
           {warnings.map((warning, index) => <li key={`${warning}-${index}`}>{warning}</li>)}
         </ul>
         <div className="flex justify-end pt-1">

@@ -16,6 +16,7 @@ You review UI changes to the OpenRive editor.
 - **Keyboard**: text inputs stop propagation of editor shortcuts, and `Esc` closes dialogs and popovers.
 - **Overflow**: popovers near panel edges render in a portal (`createPortal`) with fixed positioning and flip when
   there isn't room (see `ColorSwatch` in `controls.tsx`).
+- **Design**: `DESIGN.md` is the rule for spacing, text, sizes, corners and colors. Run `bun run test:design`.
 - **Styling**: shared classes (`btn`, `icon-btn`, `field`, `section`, `panel-title`, `label`, `menu-item`) and CSS
   variables. No hard-coded theme colors except for the canvas.
 - **Naming**: the product is "OpenRive" everywhere user-visible.

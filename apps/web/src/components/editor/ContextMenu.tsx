@@ -69,7 +69,7 @@ function MenuList({ items, x, y, onDone, level = 0 }: { items: MenuItem[]; x: nu
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [x, y]);
   return (
-    <div ref={ref} className="menu fixed min-w-[210px] py-1" style={{ left: pos.x, top: pos.y }} onContextMenu={(e) => e.preventDefault()}>
+    <div ref={ref} className="menu fixed min-w-52 py-1" style={{ left: pos.x, top: pos.y }} onContextMenu={(e) => e.preventDefault()}>
       {items.map((item, i) => {
         if ('separator' in item) return <div key={i} className="menu-sep" />;
         const r = resolve(item);
@@ -77,7 +77,7 @@ function MenuList({ items, x, y, onDone, level = 0 }: { items: MenuItem[]; x: nu
         return (
           <button
             key={i}
-            className={`menu-item ${item.danger ? 'text-[#ffb4b4]' : ''}`}
+            className={`menu-item ${item.danger ? 'text-danger-text' : ''}`}
             disabled={r.disabled}
             onMouseEnter={(e) => {
               if (hasSub) {
@@ -91,10 +91,10 @@ function MenuList({ items, x, y, onDone, level = 0 }: { items: MenuItem[]; x: nu
               r.run?.();
             }}
           >
-            <span className="w-4 flex justify-center shrink-0">{r.checked ? <Check size={13} /> : item.icon}</span>
+            <span className="w-4 flex justify-center shrink-0">{r.checked ? <Check size={16} /> : item.icon}</span>
             <span className="flex-1 truncate">{r.label}</span>
             {r.shortcut && !hasSub && <span className="shortcut">{r.shortcut}</span>}
-            {hasSub && <ChevronRight size={13} className="ml-auto text-t2" />}
+            {hasSub && <ChevronRight size={16} className="ml-auto text-t2" />}
           </button>
         );
       })}

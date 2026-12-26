@@ -36,7 +36,7 @@ export function TabStrip<T extends string>({ items, value, onChange, variant = '
             value={item.id}
             title={item.title}
             className={cn(
-              'min-w-0 gap-1.5 text-[11px] font-semibold',
+              'min-w-0 gap-1.5 text-xs font-semibold',
               underline ? 'h-full flex-1 rounded-none px-2' : 'h-full flex-none rounded-sm px-2',
             )}
           >

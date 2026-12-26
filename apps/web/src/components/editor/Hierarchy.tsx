@@ -238,13 +238,13 @@ export function Hierarchy() {
             }}
             onDoubleClick={() => !readOnly && setRenaming(o.id)}
             className={`group relative flex items-center h-7 pr-2 cursor-default ${
-              selected ? 'bg-[#2a4a66]' : ab.id === activeArtboardId && isArtboard ? 'bg-bg2' : 'hover:bg-bg2'
+              selected ? 'bg-selected' : ab.id === activeArtboardId && isArtboard ? 'bg-bg2' : 'hover:bg-bg2'
             } ${hidden ? 'opacity-50' : ''}`}
             style={{ paddingLeft: 6 + depth * 14 }}
           >
             {dropHere && drop.pos === 'before' && <div className="absolute left-0 right-0 top-0 h-0.5 bg-editor-accent" />}
             {dropHere && drop.pos === 'after' && <div className="absolute left-0 right-0 bottom-0 h-0.5 bg-editor-accent" />}
-            {dropHere && drop.pos === 'inside' && <div className="absolute inset-0 border border-editor-accent rounded pointer-events-none" />}
+            {dropHere && drop.pos === 'inside' && <div className="absolute inset-0 border border-editor-accent rounded-md pointer-events-none" />}
             <button
               className={`w-4 h-4 flex items-center justify-center text-t2 ${hasKids ? '' : 'invisible'}`}
               onClick={(e) => {
@@ -258,7 +258,7 @@ export function Hierarchy() {
             {renaming === o.id ? (
               <input
                 autoFocus
-                className="field h-5"
+                className="field"
                 defaultValue={displayName(o)}
                 onClick={(e) => e.stopPropagation()}
                 onBlur={(e) => {
@@ -294,7 +294,7 @@ export function Hierarchy() {
                 }}
                 title={locked ? 'Unlock' : 'Lock so it can not be selected on the stage'}
               >
-                {locked ? <Lock size={11} /> : <Unlock size={11} />}
+                {locked ? <Lock size={12} /> : <Unlock size={12} />}
               </button>
             )}
             {!isArtboard && isA(o.type, 'Drawable') && !readOnly && (

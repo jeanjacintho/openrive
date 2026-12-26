@@ -71,6 +71,11 @@ export function EditorWorkspace({ mode, leftTab, codeOpen, onLeftTabChange }: Ed
           <>
             <div className="editor-panel-tabs">
               <TabStrip items={leftTabs} value={leftTab} onChange={selectTab} className="flex-1 min-w-0" />
+              {layoutMode === 'compact' && (
+                <button className="icon-btn" title="Close left panel" aria-label="Close left panel" onClick={closeLeftDrawer}>
+                  <PanelLeftClose size={16} />
+                </button>
+              )}
             </div>
             {leftPanel}
           </>
@@ -117,8 +122,8 @@ export function EditorWorkspace({ mode, leftTab, codeOpen, onLeftTabChange }: Ed
           <>
             <div className="editor-inspector-header">
               <span className="panel-title flex-1">Inspector</span>
-              <button className="icon-btn" title="Collapse inspector" aria-label="Collapse inspector" onClick={toggleRightInspector}>
-                <PanelRightClose size={14} />
+              <button className="icon-btn" title="Collapse inspector" aria-label="Collapse inspector" onClick={layoutMode === 'compact' ? closeRightDrawer : toggleRightInspector}>
+                <PanelRightClose size={16} />
               </button>
             </div>
             <Inspector />
@@ -126,7 +131,7 @@ export function EditorWorkspace({ mode, leftTab, codeOpen, onLeftTabChange }: Ed
         ) : (
           <div className="editor-panel-rail editor-panel-rail-right">
             <button className="icon-btn" title="Expand inspector" aria-label="Expand inspector" onClick={() => (layoutMode === 'compact' ? openRightDrawer() : toggleRightInspector())}>
-              <PanelRightOpen size={14} />
+              <PanelRightOpen size={16} />
             </button>
           </div>
         )}
@@ -143,17 +148,6 @@ export function EditorWorkspace({ mode, leftTab, codeOpen, onLeftTabChange }: Ed
           />
         )}
       </aside>
-
-      {layoutMode === 'compact' && leftDrawerOpen && (
-        <button className="editor-drawer-close" title="Close left panel" aria-label="Close left panel" onClick={closeLeftDrawer}>
-          <PanelLeftClose size={14} />
-        </button>
-      )}
-      {layoutMode === 'compact' && rightDrawerOpen && (
-        <button className="editor-drawer-close editor-drawer-close-right" title="Close inspector" aria-label="Close inspector" onClick={closeRightDrawer}>
-          <PanelRightClose size={14} />
-        </button>
-      )}
     </div>
   );
 }

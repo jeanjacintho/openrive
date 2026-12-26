@@ -1969,7 +1969,7 @@ export function Stage() {
       const [sx] = toScreen(p.x + v, 0);
       ticks.push(<line key={`rx${v}`} x1={sx} y1={RULER - 5} x2={sx} y2={RULER} stroke="var(--line-2)" />);
       ticks.push(
-        <text key={`rxt${v}`} x={sx + 3} y={RULER - 7} fill="var(--text-3)" fontSize={9}>
+        <text key={`rxt${v}`} x={sx + 3} y={RULER - 7} fill="var(--text-3)" fontSize={10}>
           {v}
         </text>,
       );
@@ -1980,7 +1980,7 @@ export function Stage() {
       const [, sy] = toScreen(0, p.y + v);
       ticks.push(<line key={`ry${v}`} x1={RULER - 5} y1={sy} x2={RULER} y2={sy} stroke="var(--line-2)" />);
       ticks.push(
-        <text key={`ryt${v}`} x={4} y={sy - 3} fill="var(--text-3)" fontSize={9} transform={`rotate(-90 4 ${sy - 3})`} textAnchor="start">
+        <text key={`ryt${v}`} x={11} y={sy - 3} fill="var(--text-3)" fontSize={10} transform={`rotate(-90 11 ${sy - 3})`} textAnchor="start">
           {v}
         </text>,
       );
@@ -2042,24 +2042,24 @@ export function Stage() {
       </svg>
       {badge && (
         <div
-          className="absolute px-1.5 py-0.5 rounded bg-bg3 text-t0 text-[11px] pointer-events-none tabular-nums shadow"
+          className="absolute px-1.5 py-0.5 rounded-md bg-bg3 text-t0 text-xs pointer-events-none tabular-nums shadow"
           style={{ left: badge.x + 14, top: badge.y + 16 }}
         >
           {badge.text}
         </div>
       )}
       {engineError && (
-        <div className="absolute left-3 bottom-3 right-3 px-3 py-2 rounded-md bg-[#3a1f1f] text-[#ffb4b4] text-[12px]">
+        <div className="absolute left-3 bottom-3 right-3 px-3 py-2 rounded-md bg-danger-soft text-danger-text text-xs">
           {engineError}
         </div>
       )}
       {previewing && (
-        <div className="absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-anim/90 text-white text-[11px] font-medium pointer-events-none">
+        <div className="absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-anim-strong text-white text-xs font-medium pointer-events-none">
           {engineHasPendingDoc ? 'Edits queued — stop Preview to apply them' : 'Previewing state machine: interact with the artboard'}
         </div>
       )}
       {pen && (
-        <div className="absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-bg3 text-t1 text-[11px] pointer-events-none">
+        <div className="absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-bg3 text-t1 text-xs pointer-events-none">
           Click to add points, drag for curves. Click the first point to close, Enter to finish.
         </div>
       )}
@@ -2067,7 +2067,7 @@ export function Stage() {
         <InlineTextEditor ab={activeAb} scene={activeScene} textId={editTextId} toScreen={toScreen} zoom={view.zoom} />
       )}
       {selectionContext && !editPathId && activeAb && (
-        <div className="absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-bg3 text-t1 text-[11px]">
+        <div className="absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-bg3 text-t1 text-xs">
           Inside <b className="text-t0">{String(findObj(activeAb, selectionContext)?.props.name ?? 'group')}</b>. Clicks select its contents.{' '}
           <button
             className="text-editor-accent ml-1"
@@ -2079,7 +2079,7 @@ export function Stage() {
         </div>
       )}
       {editPathId && (
-        <div className="absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-bg3 text-t1 text-[11px]">
+        <div className="absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-bg3 text-t1 text-xs">
           Editing vertices. Drag points and handles.{' '}
           <button className="text-editor-accent ml-1" onPointerDown={(e) => e.stopPropagation()} onClick={() => useEditor.getState().set('editPathId', null)}>
             Done
@@ -2096,7 +2096,7 @@ export function Stage() {
           −
         </button>
         <button
-          className="px-1 min-w-[46px] text-center"
+          className="px-1 min-w-12 text-center"
           onPointerDown={(e) => e.stopPropagation()}
           onClick={() => zoomToFit()}
           title="Zoom to fit (Shift+1)"
@@ -2214,7 +2214,7 @@ function InlineTextEditor({
         if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) close();
       }}
       spellCheck={false}
-      className="absolute bg-[#57a5e01a] outline outline-1 outline-editor-accent text-transparent caret-white resize-none overflow-hidden"
+      className="absolute bg-editor-accent/10 outline outline-1 outline-editor-accent text-transparent caret-white resize-none overflow-hidden"
       style={{
         left: sx,
         top: sy,

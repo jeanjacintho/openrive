@@ -20,7 +20,7 @@ description: Run the right OpenRive checks for the files changed (types, lint, r
    | `packages/rive/src/api.ts`, `apps/cli/**` | `bun run test:mcp` |
    | `packages/db/**` | `bun run cli db status` and a CLI create/export/delete cycle, with and without `DATABASE_URL` |
    | `apps/web/src/app/**`, `apps/web/next.config.ts`, `apps/web/src/proxy.ts` | `bun run build` (local-only; CI no longer runs the web build) |
-4. **UI changes**: start `bun run dev` and check in the browser: the happy path, undo/redo, reload persistence,
+4. **UI changes**: follow `openrive-design`, then start `bun run dev` and check in the browser: the happy path, undo/redo, reload persistence,
    Preview, keyboard and context-menu paths, and the Viewer role. Use a scratch project, not someone's real files,
    and delete it afterwards.
 5. Scan scripted edits for stray control characters: `grep -rnP "[\x00-\x08]" src tools`.

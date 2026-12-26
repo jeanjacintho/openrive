@@ -57,7 +57,7 @@ export function AnimationExportDialog({ doc, projectName, onClose }: { doc: Rive
   return (
     <Modal title="Export animation frames" width={500} onClose={busy ? () => {} : onClose}>
       <div className="p-4 flex flex-col gap-4">
-        <p className="text-[11px] text-t1">Render a timeline locally with the same Rive runtime OpenRive uses in the editor. The export stays on this device.</p>
+        <p className="text-xs text-t1">Render a timeline locally with the same Rive runtime OpenRive uses in the editor. The export stays on this device.</p>
         <label className="flex flex-col gap-1"><span className="label">Artboard</span>
           <select className="field h-8" value={artboardIndex} onChange={(e) => { setArtboardIndex(Number(e.target.value)); setAnimationIndex(0); }}>
             {doc.artboards.map((ab, i) => <option key={ab.id} value={i}>{String(ab.artboard.props.name || `Artboard ${i + 1}`)}</option>)}
@@ -77,12 +77,12 @@ export function AnimationExportDialog({ doc, projectName, onClose }: { doc: Rive
           </label>
         </div>
         <div className="flex gap-2" role="group" aria-label="Export format">
-          <button className={`btn flex-1 h-8 ${format === 'gif' ? 'btn-primary' : ''}`} onClick={() => setFormat('gif')}>Animated GIF</button>
-          <button className={`btn flex-1 h-8 ${format === 'spritesheet' ? 'btn-primary' : ''}`} onClick={() => setFormat('spritesheet')}>PNG sprite sheet</button>
+          <button className={`btn flex-1 ${format === 'gif' ? 'btn-primary' : ''}`} onClick={() => setFormat('gif')}>Animated GIF</button>
+          <button className={`btn flex-1 ${format === 'spritesheet' ? 'btn-primary' : ''}`} onClick={() => setFormat('spritesheet')}>PNG sprite sheet</button>
         </div>
-        <p className="text-[10px] text-t2">{estimate} frames · {Math.round(Number(artboard?.artboard.props.width ?? 0) * scale)} × {Math.round(Number(artboard?.artboard.props.height ?? 0) * scale)} px per frame. Exports are limited to 300 frames.</p>
-        {progress && <div className="text-[11px] text-t1" role="status">Rendering frame {progress.done} of {progress.total}…</div>}
-        {error && <div className="text-[11px] text-red-300" role="alert">{error}</div>}
+        <p className="text-2xs text-t2">{estimate} frames · {Math.round(Number(artboard?.artboard.props.width ?? 0) * scale)} × {Math.round(Number(artboard?.artboard.props.height ?? 0) * scale)} px per frame. Exports are limited to 300 frames.</p>
+        {progress && <div className="text-xs text-t1" role="status">Rendering frame {progress.done} of {progress.total}…</div>}
+        {error && <div className="text-xs text-red-300" role="alert">{error}</div>}
         <div className="flex justify-end gap-2 pt-1">
           <button className="btn" onClick={onClose} disabled={busy}>Cancel</button>
           <button className="btn btn-primary" onClick={exportFrames} disabled={busy || !timeline}>{busy ? 'Rendering…' : 'Export'}</button>

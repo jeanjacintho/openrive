@@ -57,11 +57,11 @@ function editSM(abId: string, smId: string, fn: (sm: CoreObj, ab: ArtboardDoc, d
 }
 
 const PROPERTY_ICONS: Record<PropertyType, React.ReactNode> = {
-  number: <Hash size={13} />,
-  boolean: <ToggleLeft size={13} />,
-  trigger: <Zap size={13} />,
-  string: <Type size={13} />,
-  color: <Palette size={13} />,
+  number: <Hash size={16} />,
+  boolean: <ToggleLeft size={16} />,
+  trigger: <Zap size={16} />,
+  string: <Type size={16} />,
+  color: <Palette size={16} />,
 };
 
 function stateLabel(ab: ArtboardDoc, st: CoreObj) {
@@ -332,7 +332,7 @@ export function StateMachineGraph() {
   return (
     <div className="flex-1 flex min-w-0">
       {/* inputs & listeners */}
-      <div className="w-[230px] shrink-0 border-r border-line flex flex-col">
+      <div className="w-56 shrink-0 border-r border-line flex flex-col">
         <TabStrip
           items={[
             { id: 'data', label: 'Data' },
@@ -346,8 +346,8 @@ export function StateMachineGraph() {
           {tab === 'data' && (
             <>
               {viewModel && (
-                <div className="px-2 py-2 mb-1 rounded bg-bg2">
-                  <div className="text-t3 text-[10px] uppercase tracking-wide mb-1">Artboard view model</div>
+                <div className="px-2 py-2 mb-1 rounded-md bg-bg2">
+                  <div className="text-t3 text-2xs uppercase tracking-wide mb-1">Artboard view model</div>
                   <TextField
                     value={viewModel.name}
                     className="h-7"
@@ -364,13 +364,13 @@ export function StateMachineGraph() {
               {!readOnly && (
                 <div className="relative mt-1">
                   <button
-                    className="btn h-7 w-full"
+                    className="btn btn-sm w-full"
                     onClick={(e) => {
                       e.stopPropagation();
                       setAddMenu(addMenu === 'property' ? null : 'property');
                     }}
                   >
-                    <Plus size={13} /> Add property
+                    <Plus size={16} /> Add property
                   </button>
                   {addMenu === 'property' && (
                     <div className="menu absolute left-0 right-0 top-8">
@@ -384,18 +384,18 @@ export function StateMachineGraph() {
                 </div>
               )}
               {!props.length && !legacyInputs && (
-                <p className="text-t3 text-[11px] mt-2 px-1">
+                <p className="text-t3 text-xs mt-2 px-1">
                   Properties drive transitions and are what your code sets at runtime. They replace state machine inputs, which Rive deprecated.
                 </p>
               )}
               {legacyInputs && (
-                <div className="mt-3 p-2 rounded border border-line bg-bg2">
-                  <div className="flex items-center gap-1.5 text-[11px] text-t1">
+                <div className="mt-3 p-2 rounded-md border border-line bg-bg2">
+                  <div className="flex items-center gap-1.5 text-xs text-t1">
                     <Braces size={12} /> Deprecated inputs
                   </div>
-                  <p className="text-t3 text-[11px] mt-1">Rive deprecated state machine inputs. Converting keeps the behaviour and drops the runtime warnings.</p>
+                  <p className="text-t3 text-xs mt-1">Rive deprecated state machine inputs. Converting keeps the behaviour and drops the runtime warnings.</p>
                   {!readOnly && (
-                    <button className="btn h-7 w-full mt-2" onClick={convert}>
+                    <button className="btn btn-sm w-full mt-2" onClick={convert}>
                       Convert to data binding
                     </button>
                   )}
@@ -407,11 +407,11 @@ export function StateMachineGraph() {
                 return (
                   <div
                     key={inp.id}
-                    className={`flex items-center gap-2 h-8 px-2 rounded ${sel ? 'bg-[#2a4a66]' : 'hover:bg-bg2'}`}
+                    className={`flex items-center gap-2 h-8 px-2 rounded-md ${sel ? 'bg-selected' : 'hover:bg-bg2'}`}
                     onClick={() => s.set('smSelection', { kind: 'input', id: inp.id })}
                   >
                     <span className="text-t2">
-                      {inp.type === 'StateMachineNumber' ? <Hash size={13} /> : inp.type === 'StateMachineBool' ? <ToggleLeft size={13} /> : <Zap size={13} />}
+                      {inp.type === 'StateMachineNumber' ? <Hash size={16} /> : inp.type === 'StateMachineBool' ? <ToggleLeft size={16} /> : <Zap size={16} />}
                     </span>
                     <span className="flex-1 truncate">{String(inp.props.name ?? '')}</span>
                     {previewing && live && live.type === 'number' && (
@@ -429,7 +429,7 @@ export function StateMachineGraph() {
                     )}
                     {previewing && live && live.type === 'trigger' && (
                       <button
-                        className="btn h-6 px-2"
+                        className="btn btn-sm"
                         onClick={(e) => {
                           e.stopPropagation();
                           engineRef.current?.setInput(live.name, true);
@@ -439,7 +439,7 @@ export function StateMachineGraph() {
                       </button>
                     )}
                     {!previewing && inp.type !== 'StateMachineTrigger' && (
-                      <span className="text-t2 text-[11px]">
+                      <span className="text-t2 text-xs">
                         {inp.type === 'StateMachineBool' ? (prop<boolean>(inp, 'value') ? 'true' : 'false') : prop(inp, 'value')}
                       </span>
                     )}
@@ -449,24 +449,24 @@ export function StateMachineGraph() {
               {!readOnly && (
                 <div className="relative mt-1">
                   <button
-                    className="btn h-7 w-full"
+                    className="btn btn-sm w-full"
                     onClick={(e) => {
                       e.stopPropagation();
                       setAddMenu(addMenu === 'input' ? null : 'input');
                     }}
                   >
-                    <Plus size={13} /> Add deprecated input
+                    <Plus size={16} /> Add deprecated input
                   </button>
                   {addMenu === 'input' && (
                     <div className="menu absolute left-0 right-0 top-8">
                       <button className="menu-item" onClick={() => addInput('StateMachineNumber')}>
-                        <Hash size={13} /> Number
+                        <Hash size={16} /> Number
                       </button>
                       <button className="menu-item" onClick={() => addInput('StateMachineBool')}>
-                        <ToggleLeft size={13} /> Boolean
+                        <ToggleLeft size={16} /> Boolean
                       </button>
                       <button className="menu-item" onClick={() => addInput('StateMachineTrigger')}>
-                        <Zap size={13} /> Trigger
+                        <Zap size={16} /> Trigger
                       </button>
                     </div>
                   )}
@@ -482,30 +482,30 @@ export function StateMachineGraph() {
                 return (
                   <div
                     key={l.id}
-                    className={`flex items-center gap-2 h-8 px-2 rounded ${sel ? 'bg-[#2a4a66]' : 'hover:bg-bg2'}`}
+                    className={`flex items-center gap-2 h-8 px-2 rounded-md ${sel ? 'bg-selected' : 'hover:bg-bg2'}`}
                     onClick={() => s.set('smSelection', { kind: 'listener', id: l.id })}
                   >
-                    <MousePointerClick size={13} className="text-t2" />
+                    <MousePointerClick size={16} className="text-t2" />
                     <span className="flex-1 truncate">{String(l.props.name || 'Listener')}</span>
-                    <span className="text-t2 text-[11px] truncate max-w-[80px]">{target ? displayName(target) : 'no target'}</span>
+                    <span className="text-t2 text-xs truncate max-w-20">{target ? displayName(target) : 'no target'}</span>
                   </div>
                 );
               })}
               {!readOnly && (
-                <button className="btn h-7 w-full mt-1" onClick={addListener}>
-                  <Plus size={13} /> Add listener
+                <button className="btn btn-sm w-full mt-1" onClick={addListener}>
+                  <Plus size={16} /> Add listener
                 </button>
               )}
-              <p className="text-t3 text-[11px] mt-2 px-1">Listeners react to pointer events on a target shape and set properties (or inputs). Try them in Preview.</p>
+              <p className="text-t3 text-xs mt-2 px-1">Listeners react to pointer events on a target shape and set properties (or inputs). Try them in Preview.</p>
             </>
           )}
           {tab === 'events' && (
             <div className="flex flex-col gap-2">
-              <p className="text-t3 text-[11px] px-1">Named events can be fired by listeners and reported by the Rive runtime.</p>
+              <p className="text-t3 text-xs px-1">Named events can be fired by listeners and reported by the Rive runtime.</p>
               {events.map((event) => (
-                <div key={event.id} className="rounded bg-bg2 p-2">
+                <div key={event.id} className="rounded-md bg-bg2 p-2">
                   <div className="flex items-center gap-1.5 group">
-                    <Radio size={13} className="text-t2 shrink-0" />
+                    <Radio size={16} className="text-t2 shrink-0" />
                     <TextField
                       value={String(event.props.name ?? 'Event')}
                       className="h-6"
@@ -514,25 +514,25 @@ export function StateMachineGraph() {
                         try { renameEvent(d, event.id, name, ab.id); } catch (error) { toast(error instanceof Error ? error.message : 'Could not rename event'); }
                       })}
                     />
-                    {!readOnly && <button className="icon-btn w-5 h-5" title="Delete event" onClick={() => s.commit((d) => { removeEvent(d, event.id, ab.id); })}><Trash2 size={11} /></button>}
+                    {!readOnly && <button className="icon-btn" title="Delete event" onClick={() => s.commit((d) => { removeEvent(d, event.id, ab.id); })}><Trash2 size={12} /></button>}
                   </div>
                   <div className="mt-1 flex flex-col gap-1">
                     {ab.objects.filter((item) => item.props.parentId === event.id && isA(item.type, 'CustomProperty')).map((field) => (
                       <div key={field.id} className="flex items-center gap-1.5 px-1">
-                        <span className="truncate flex-1 text-[11px] text-t2">{String(field.props.name ?? 'Property')}</span>
+                        <span className="truncate flex-1 text-xs text-t2">{String(field.props.name ?? 'Property')}</span>
                         {field.type === 'CustomPropertyNumber' && <div className="w-16"><NumberField value={Number(field.props.propertyValue ?? 0)} disabled={readOnly} onChange={(propertyValue) => s.commit((d) => { const a = findArtboard(d, ab.id); const item = a?.objects.find((o) => o.id === field.id); if (item) item.props.propertyValue = propertyValue; })} /></div>}
                         {field.type === 'CustomPropertyBoolean' && <input type="checkbox" checked={!!field.props.propertyValue} disabled={readOnly} onChange={(e) => s.commit((d) => { const a = findArtboard(d, ab.id); const item = a?.objects.find((o) => o.id === field.id); if (item) item.props.propertyValue = e.target.checked; })} />}
                         {field.type === 'CustomPropertyString' && <div className="w-20"><TextField value={String(field.props.propertyValue ?? '')} disabled={readOnly} onChange={(propertyValue) => s.commit((d) => { const a = findArtboard(d, ab.id); const item = a?.objects.find((o) => o.id === field.id); if (item) item.props.propertyValue = propertyValue; })} /></div>}
                         {field.type === 'CustomPropertyColor' && <input type="color" className="w-8 h-6" value={`#${((Number(field.props.propertyValue ?? 0xffffffff) >>> 0) & 0xffffff).toString(16).padStart(6, '0')}`} disabled={readOnly} onChange={(e) => s.commit((d) => { const a = findArtboard(d, ab.id); const item = a?.objects.find((o) => o.id === field.id); if (item) item.props.propertyValue = (0xff000000 | parseInt(e.target.value.slice(1), 16)) >>> 0; })} />}
-                        {!readOnly && <button className="icon-btn w-5 h-5" title="Remove property" onClick={() => s.commit((d) => { const a = findArtboard(d, ab.id); if (a) a.objects = a.objects.filter((o) => o.id !== field.id); })}><Trash2 size={10} /></button>}
+                        {!readOnly && <button className="icon-btn" title="Remove property" onClick={() => s.commit((d) => { const a = findArtboard(d, ab.id); if (a) a.objects = a.objects.filter((o) => o.id !== field.id); })}><Trash2 size={12} /></button>}
                       </div>
                     ))}
                     {!readOnly && <Select value="" className="mt-1" options={[{ value: '', label: '+ Add event property…' }, { value: 'CustomPropertyNumber', label: 'Number' }, { value: 'CustomPropertyBoolean', label: 'Boolean' }, { value: 'CustomPropertyString', label: 'String' }, { value: 'CustomPropertyColor', label: 'Color' }]} onChange={(type) => addEventProperty(event.id, type as 'CustomPropertyNumber' | 'CustomPropertyBoolean' | 'CustomPropertyString' | 'CustomPropertyColor')} />}
                   </div>
                 </div>
               ))}
-              {!readOnly && <button className="btn h-7 w-full" onClick={createEvent}><Plus size={13} /> Add event</button>}
-              {!events.length && <div className="text-t3 text-[11px] text-center py-3">No events yet</div>}
+              {!readOnly && <button className="btn btn-sm w-full" onClick={createEvent}><Plus size={16} /> Add event</button>}
+              {!events.length && <div className="text-t3 text-xs text-center py-3">No events yet</div>}
             </div>
           )}
         </div>
@@ -540,11 +540,12 @@ export function StateMachineGraph() {
 
       {/* graph */}
       <div className="flex-1 flex flex-col min-w-0">
-        <div className="h-8 flex items-center gap-1 px-2 border-b border-line shrink-0">
+        <div className="h-8 flex items-center gap-1 px-2 border-b border-line shrink-0 whitespace-nowrap">
+          <div className="editor-topbar flex-1 min-w-0 flex items-center gap-1">
           {layers.map((l) => (
             <button
               key={l.id}
-              className={`px-2.5 h-6 rounded ${l.id === layer?.id ? 'bg-bg3 text-t0' : 'text-t2 hover:text-t0'}`}
+              className={`px-2 h-6 rounded-md ${l.id === layer?.id ? 'bg-bg3 text-t0' : 'text-t2 hover:text-t0'}`}
               onClick={() => s.set('layerId', l.id)}
               onDoubleClick={async () => {
                 if (readOnly) return;
@@ -557,7 +558,7 @@ export function StateMachineGraph() {
           ))}
           {!readOnly && (
             <button className="icon-btn" onClick={addLayer} title="Add layer">
-              <Plus size={13} />
+              <Plus size={16} />
             </button>
           )}
           {layers.length > 1 && layer && !readOnly && (
@@ -569,20 +570,20 @@ export function StateMachineGraph() {
                 s.set('layerId', null);
               }}
             >
-              <Trash2 size={13} />
+              <Trash2 size={16} />
             </button>
           )}
-          <div className="flex-1" />
+          </div>
           {!readOnly && (
             <div className="relative">
               <button
-                className="btn h-6 px-2"
+                className="btn btn-sm"
                 onClick={(e) => {
                   e.stopPropagation();
                   setAddMenu(addMenu === 'state' ? null : 'state');
                 }}
               >
-                <Plus size={13} /> Add state
+                <Plus size={16} /> Add state
               </button>
               {addMenu === 'state' && (
                 <div className="menu absolute right-0 top-7 max-h-64 overflow-auto">
@@ -602,7 +603,7 @@ export function StateMachineGraph() {
               )}
             </div>
           )}
-          <button className={`btn h-6 px-2 ${previewing ? 'btn-primary' : ''}`} onClick={togglePreview} title="Run the state machine on the stage">
+          <button className={`btn btn-sm ${previewing ? 'btn-primary' : ''}`} onClick={togglePreview} title="Run the state machine on the stage">
             {previewing ? <Square size={12} /> : <Play size={12} />} {previewing ? 'Stop' : 'Preview'}
           </button>
         </div>
@@ -750,7 +751,7 @@ export function StateMachineGraph() {
               <div
                 key={st.id}
                 data-state-node
-                className="absolute group rounded-md flex items-center px-3 text-[12px] select-none"
+                className="absolute group rounded-md flex items-center px-3 text-xs select-none"
                 style={{
                   left: p.x + pan.x,
                   top: p.y + pan.y,
@@ -803,7 +804,7 @@ export function StateMachineGraph() {
               </div>
             );
           })}
-          <div className="absolute left-2 bottom-2 text-t3 text-[11px] pointer-events-none">
+          <div className="absolute left-2 bottom-2 text-t3 text-xs pointer-events-none">
             Drag the blue dot on a state to create a transition. Drag empty space to pan.
           </div>
         </div>
@@ -879,7 +880,7 @@ export function StateMachineInspector() {
       <span className="panel-title flex-1">{title}</span>
       {canDelete && (
         <button className="icon-btn" onClick={removeSelf} title="Delete">
-          <Trash2 size={13} />
+          <Trash2 size={16} />
         </button>
       )}
     </div>
@@ -937,7 +938,7 @@ export function StateMachineInspector() {
             </Row>
             <div className="label mt-2">Timelines by parameter value</div>
             {(t.children ?? []).filter((child) => child.type === 'BlendAnimation1D').map((blend) => (
-              <div key={blend.id} className="flex items-center gap-1.5 rounded bg-bg2 p-1.5">
+              <div key={blend.id} className="flex items-center gap-1.5 rounded-md bg-bg2 p-1.5">
                 <Select
                   className="min-w-0 flex-1"
                   value={String(blend.props.animationId ?? '')}
@@ -954,7 +955,7 @@ export function StateMachineInspector() {
                     if (item) item.props.value = value;
                   })} />
                 </div>
-                {!readOnly && <button className="icon-btn w-5 h-5" title="Remove timeline" onClick={() => mutate((state) => { state.children = state.children?.filter((child) => child.id !== blend.id); })}><Trash2 size={11} /></button>}
+                {!readOnly && <button className="icon-btn" title="Remove timeline" onClick={() => mutate((state) => { state.children = state.children?.filter((child) => child.id !== blend.id); })}><Trash2 size={12} /></button>}
               </div>
             ))}
             {!readOnly && ab.animations.some((animation) => !(t.children ?? []).some((blend) => blend.props.animationId === animation.id)) && (
@@ -974,7 +975,7 @@ export function StateMachineInspector() {
         {transitions.map((tr) => {
           const to = layer?.children?.find((c) => c.id === tr.props.stateToId);
           return (
-            <button key={tr.id} className="text-left px-2 py-1 rounded bg-bg2 hover:bg-bg3" onClick={() => s.set('smSelection', { kind: 'transition', id: tr.id })}>
+            <button key={tr.id} className="text-left px-2 py-1 rounded-md bg-bg2 hover:bg-bg3" onClick={() => s.set('smSelection', { kind: 'transition', id: tr.id })}>
               → {to ? stateLabel(ab, to) : '?'} {(tr.children ?? []).length ? `(${tr.children!.length} conditions)` : ''}
             </button>
           );
@@ -1015,7 +1016,7 @@ export function StateMachineInspector() {
         <Row label="Duration">
           <NumberField value={prop(t, 'duration')} precision={0} min={0} disabled={readOnly} onChange={(v, tr) => set({ duration: Math.round(v) }, tr)} />
           <Select
-            className="w-[70px] shrink-0"
+            className="w-18 shrink-0"
             value={flags & 2 ? 'pct' : 'ms'}
             options={[
               { value: 'ms', label: 'ms' },
@@ -1028,7 +1029,7 @@ export function StateMachineInspector() {
           <input type="checkbox" checked={!!(flags & 4)} disabled={readOnly} onChange={(e) => setFlag(4, e.target.checked)} />
           <NumberField value={prop(t, 'exitTime')} precision={0} min={0} disabled={readOnly || !(flags & 4)} onChange={(v, tr) => set({ exitTime: Math.round(v) }, tr)} />
           <Select
-            className="w-[70px] shrink-0"
+            className="w-18 shrink-0"
             value={flags & 8 ? 'pct' : 'ms'}
             options={[
               { value: 'ms', label: 'ms' },
@@ -1061,7 +1062,7 @@ export function StateMachineInspector() {
             if (value) Object.assign(value.props, values);
           });
           return (
-            <div key={c.id} className="flex items-center gap-1.5 bg-bg2 rounded p-1.5">
+            <div key={c.id} className="flex items-center gap-1.5 bg-bg2 rounded-md p-1.5">
               <span className="truncate flex-1">{property?.name ?? (input ? String(input.props.name) : c.type === 'TransitionViewModelCondition' ? 'missing property' : 'missing input')}</span>
               {c.type === 'TransitionNumberCondition' && (
                 <>
@@ -1097,8 +1098,8 @@ export function StateMachineInspector() {
               )}
               {c.type === 'TransitionViewModelCondition' && property?.type === 'trigger' && <span className="text-t2">fired</span>}
               {!readOnly && (
-                <button className="icon-btn w-5 h-5" onClick={() => removeCond(c.id)}>
-                  <Trash2 size={11} />
+                <button className="icon-btn" onClick={() => removeCond(c.id)}>
+                  <Trash2 size={12} />
                 </button>
               )}
             </div>
@@ -1165,11 +1166,11 @@ export function StateMachineInspector() {
         {actions.map((a) => {
           const input = inputs.find((i) => i.id === a.props.inputId);
           return (
-            <div key={a.id} className="flex items-center gap-1.5 bg-bg2 rounded p-1.5">
+            <div key={a.id} className="flex items-center gap-1.5 bg-bg2 rounded-md p-1.5">
               {a.type === 'ListenerAlignTarget' ? (
                 <>
                   <Select className="min-w-0 flex-1" value={String(a.props.targetId ?? '')} options={shapes.map((shape) => ({ value: shape.id, label: displayName(shape) }))} disabled={readOnly} onChange={(targetId) => setAction(a.id, { targetId })} />
-                  <label className="flex items-center gap-1 text-[10px] text-t2 shrink-0" title="Keep the target's offset from the pointer">
+                  <label className="flex items-center gap-1 text-2xs text-t2 shrink-0" title="Keep the target's offset from the pointer">
                     <input type="checkbox" checked={!!a.props.preserveOffset} disabled={readOnly} onChange={(e) => setAction(a.id, { preserveOffset: e.target.checked })} /> Offset
                   </label>
                 </>
@@ -1204,8 +1205,8 @@ export function StateMachineInspector() {
               )}
               {a.type === 'ListenerTriggerChange' && <span className="text-t2">fire</span>}
               {!readOnly && (
-                <button className="icon-btn w-5 h-5" onClick={() => mutate((o) => removeListenerAction(o, a))}>
-                  <Trash2 size={11} />
+                <button className="icon-btn" onClick={() => mutate((o) => removeListenerAction(o, a))}>
+                  <Trash2 size={12} />
                 </button>
               )}
             </div>
@@ -1278,7 +1279,7 @@ function PropertyRow({
   const set = (v: number | boolean | string) => onEdit((d, ab) => setPropertyValue(d, ab, property.obj.id, v));
   return (
     <div
-      className="flex items-center gap-2 h-8 px-2 rounded hover:bg-bg2 group"
+      className="flex items-center gap-2 h-8 px-2 rounded-md hover:bg-bg2 group"
       onContextMenu={(e) =>
         openContextMenu(e, [
           {
@@ -1314,7 +1315,7 @@ function PropertyRow({
       {property.type === 'string' && (
         <input
           key={property.obj.id}
-          className="field h-6 w-20"
+          className="field w-20"
           defaultValue={String(value ?? '')}
           disabled={readOnly}
           onBlur={(e) => {
@@ -1334,7 +1335,7 @@ function PropertyRow({
           }}
         />
       )}
-      {property.type === 'trigger' && <span className="text-t3 text-[11px]">fire in Preview</span>}
+      {property.type === 'trigger' && <span className="text-t3 text-xs">fire in Preview</span>}
     </div>
   );
 }

@@ -10,7 +10,7 @@ import { HelpMenuItems, UpdateMenuSection } from './desktop';
 
 export function Logo() {
   return (
-    <Link href="/" className="flex items-center gap-2 font-semibold text-[13px] text-t0">
+    <Link href="/" className="flex items-center gap-2 font-semibold text-sm text-t0">
       <AppIcon size={24} />
       <span className="app-header-brand-label">OpenRive</span>
     </Link>
@@ -32,7 +32,7 @@ export function UserSwitcher() {
     window.addEventListener('mousedown', close);
     return () => window.removeEventListener('mousedown', close);
   }, []);
-  if (!user) return <div className="w-32 h-7 rounded bg-bg2 animate-pulse" />;
+  if (!user) return <div className="w-32 h-7 rounded-md bg-bg2 animate-pulse" />;
   return (
     <div className="relative" ref={ref}>
       <button
@@ -43,14 +43,14 @@ export function UserSwitcher() {
         <Avatar user={user} size={24} />
         <span className="app-header-account-label font-medium">{user.name}</span>
         <span className="app-header-account-label text-t2">{ROLE_INFO[user.role].label}</span>
-        <ChevronDown size={14} className="text-t2" />
+        <ChevronDown size={16} className="text-t2" />
       </button>
       {open && (
         <div className="menu absolute right-0 top-10 w-64">
           {/* signed in: the account is fixed. login-free: any local user works */}
           {!authEnabled && (
             <>
-              <div className="px-2.5 py-1.5 label">Switch user (no login needed)</div>
+              <div className="px-2 py-1.5 label">Switch user (no login needed)</div>
               {users.map((u) => (
                 <button
                   key={u.id}
@@ -62,8 +62,8 @@ export function UserSwitcher() {
                 >
                   <Avatar user={u} size={20} />
                   <span className="flex-1 truncate">{u.name}</span>
-                  <span className="text-t2 text-[11px]">{ROLE_INFO[u.role].label}</span>
-                  {u.id === user.id && <Check size={14} />}
+                  <span className="text-t2 text-xs">{ROLE_INFO[u.role].label}</span>
+                  {u.id === user.id && <Check size={16} />}
                 </button>
               ))}
               <div className="menu-sep" />
@@ -71,21 +71,21 @@ export function UserSwitcher() {
           )}
           {isAdministratorRole(user.role) && (
             <Link href="/admin" className="menu-item" onClick={() => setOpen(false)}>
-              <Shield size={14} /> Admin dashboard
+              <Shield size={16} /> Admin dashboard
             </Link>
           )}
           {!authEnabled && (
             <Link href="/users" className="menu-item" onClick={() => setOpen(false)}>
-              <Users size={14} /> Manage users
+              <Users size={16} /> Manage users
             </Link>
           )}
-          {authEnabled && <Link href="/settings/workspaces" className="menu-item" onClick={() => setOpen(false)}><Building2 size={14} /> Workspaces &amp; members</Link>}
+          {authEnabled && <Link href="/settings/workspaces" className="menu-item" onClick={() => setOpen(false)}><Building2 size={16} /> Workspaces &amp; members</Link>}
           <Link href="/settings/integrations" className="menu-item" onClick={() => setOpen(false)}>
-            <Bot size={14} /> AI &amp; API integrations
+            <Bot size={16} /> AI &amp; API integrations
           </Link>
           {authEnabled && (
             <button className="menu-item" onClick={() => void signOut()}>
-              <LogOut size={14} /> Sign out
+              <LogOut size={16} /> Sign out
             </button>
           )}
           <HelpMenuItems onDone={() => setOpen(false)} />
@@ -109,7 +109,7 @@ export function AppHeader() {
     </Link>
   );
   return (
-    <header className="app-header window-drag h-14 flex items-center gap-6 px-5 border-b border-line bg-bg1 sticky top-0 z-20">
+    <header className="app-header window-drag h-11 flex items-center gap-4 px-4 border-b border-line bg-bg1 sticky top-0 z-20">
       <div className="app-header-brand"><Logo /></div>
       <nav className="app-header-nav flex items-center gap-1">
         {tab('/', 'Files')}
@@ -122,7 +122,7 @@ export function AppHeader() {
           title="AI & API integrations"
           className={`app-header-secondary-link px-3 h-8 inline-flex items-center gap-1.5 rounded-md ${path.startsWith('/settings/integrations') ? 'bg-bg3 text-t0' : 'text-t1 hover:text-t0'}`}
         >
-          <Bot size={14} /> <span className="app-header-ai-label">AI &amp; API</span>
+          <Bot size={16} /> <span className="app-header-ai-label">AI &amp; API</span>
         </Link>
       </nav>
       <div className="flex-1" />

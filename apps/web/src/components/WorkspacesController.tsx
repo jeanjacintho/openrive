@@ -214,99 +214,100 @@ export function WorkspacesController() {
     }, 'Could not delete workspace', true);
   }
 
+  if (!session.loaded) return <main className="p-6 text-t2">Loading…</main>;
   if (!session.authEnabled) return (
-    <main className="max-w-3xl mx-auto px-6 py-12">
+    <main className="max-w-250 w-full mx-auto px-6 py-6">
       <h1 className="text-xl font-semibold">Workspaces need accounts</h1>
       <p className="text-t2 mt-2">Enable authentication on a shared OpenRive server to create workspaces and invite members.</p>
     </main>
   );
 
   return (
-    <main className="max-w-5xl w-full mx-auto px-6 py-8">
-      <div className="flex items-center gap-3 mb-7">
-        <Building2 size={21} className="text-editor-accent" />
-        <div><h1 className="text-xl font-semibold">Workspaces</h1><p className="text-sm text-t2">Organize projects and control teammate access.</p></div>
-        <button className="btn ml-auto" disabled={loading || busy} onClick={() => { setLoading(true); setError(null); void load(activeOrganizationId); }} aria-label="Refresh workspaces"><RefreshCw size={14} /></button>
+    <main className="max-w-250 w-full mx-auto px-6 py-6">
+      <div className="flex items-center gap-3 mb-6">
+        <Building2 size={20} className="text-editor-accent" />
+        <div><h1 className="text-xl font-semibold">Workspaces</h1><p className="text-xs text-t2">Organize projects and control teammate access.</p></div>
+        <button className="btn ml-auto" disabled={loading || busy} onClick={() => { setLoading(true); setError(null); void load(activeOrganizationId); }} aria-label="Refresh workspaces"><RefreshCw size={16} /></button>
       </div>
       {!session.account && <p className="text-t2">Sign in to manage your workspaces.</p>}
-      {error && <div role="alert" className="mb-4 rounded-md border border-danger/40 bg-danger/10 p-3 text-sm text-danger">{error}</div>}
-      {notice && <div role="status" className="mb-4 rounded-md border border-line bg-bg2 p-3 text-sm text-t1">{notice}</div>}
-      <div className="grid gap-5 lg:grid-cols-[260px_1fr]">
+      {error && <div role="alert" className="mb-4 rounded-md bg-danger-soft px-3 py-2 text-danger-text">{error}</div>}
+      {notice && <div role="status" className="mb-4 rounded-md bg-bg2 px-3 py-2 text-t1">{notice}</div>}
+      <div className="grid gap-4 lg:grid-cols-[256px_1fr]">
         <section className="panel p-3 h-fit">
           <div className="label px-2 pb-2">Your workspaces</div>
           <button className={`menu-item w-full ${selectedId === null ? 'bg-bg3 text-t0' : ''}`} onClick={() => setSelectedId(null)}>
-            <UserRound size={15} /><span className="flex-1 text-left">Personal</span>{session.account?.activeOrganizationId ? null : <Check size={14} />}
+            <UserRound size={16} /><span className="flex-1 text-left">Personal</span>{session.account?.activeOrganizationId ? null : <Check size={16} />}
           </button>
           {organizations.map((organization) => (
             <button key={organization.id} className={`menu-item w-full ${selectedId === organization.id ? 'bg-bg3 text-t0' : ''}`} onClick={() => setSelectedId(organization.id)}>
-              <Building2 size={15} /><span className="flex-1 text-left truncate">{organization.name}</span>{session.account?.activeOrganizationId === organization.id && <Check size={14} />}
+              <Building2 size={16} /><span className="flex-1 text-left truncate">{organization.name}</span>{session.account?.activeOrganizationId === organization.id && <Check size={16} />}
             </button>
           ))}
           {loading && <div className="flex justify-center py-3"><LoaderCircle size={16} className="animate-spin text-t2" /></div>}
           {canCreateWorkspace(session.account) && <form onSubmit={createWorkspace} className="border-t border-line mt-2 pt-3 flex gap-2">
             <input className="field min-w-0 flex-1 h-8" value={name} onChange={(event) => setName(event.target.value)} placeholder="Workspace name" maxLength={80} aria-label="New workspace name" />
-            <button className="btn btn-primary px-2" disabled={busy || !name.trim()} title="Create workspace"><Plus size={15} /></button>
+            <button className="btn px-2" disabled={busy || !name.trim()} title="Create workspace"><Plus size={16} /></button>
           </form>}
         </section>
 
-        <section className="panel p-5 min-w-0">
+        <section className="panel p-4 min-w-0">
           {!active ? <>
-            <h2 className="font-semibold">Personal workspace</h2>
-            <p className="text-sm text-t2 mt-1 mb-4">Your personal projects stay private unless you share them.</p>
+            <h2 className="font-semibold text-base">Personal workspace</h2>
+            <p className="text-xs text-t2 mt-1 mb-4">Your personal projects stay private unless you share them.</p>
             <button className="btn" disabled={busy || !session.account?.activeOrganizationId} onClick={() => void setActive(null)}>Use personal workspace</button>
           </> : <>
             <div className="flex items-start gap-3 flex-wrap">
-              <div className="min-w-0 flex-1"><h2 className="font-semibold text-lg truncate">{active.name}</h2><p className="text-xs text-t2 mt-1">{members.length} {members.length === 1 ? 'member' : 'members'} · {currentMember?.role ?? 'member'}</p></div>
+              <div className="min-w-0 flex-1"><h2 className="font-semibold text-base truncate">{active.name}</h2><p className="text-xs text-t2 mt-1">{members.length} {members.length === 1 ? 'member' : 'members'} · {currentMember?.role ?? 'member'}</p></div>
               {session.account?.activeOrganizationId !== active.id && <button className="btn btn-primary" disabled={busy} onClick={() => void setActive(active.id)}>Use this workspace</button>}
             </div>
-            {canRenameWorkspace(currentMember?.role) && <form onSubmit={renameWorkspace} className="mt-5 flex gap-2 max-w-lg">
-              <input className="field h-9 flex-1" value={name} onChange={(event) => setName(event.target.value)} placeholder={active.name} maxLength={80} aria-label="Workspace name" />
+            {canRenameWorkspace(currentMember?.role) && <form onSubmit={renameWorkspace} className="mt-4 flex gap-2 max-w-lg">
+              <input className="field h-8 flex-1" value={name} onChange={(event) => setName(event.target.value)} placeholder={active.name} maxLength={80} aria-label="Workspace name" />
               <button className="btn" disabled={busy || !name.trim()}>Rename</button>
             </form>}
-            <div className="border-t border-line my-5" />
-            <h3 className="font-medium flex items-center gap-2 mb-3"><Users size={15} /> Members</h3>
+            <div className="border-t border-line my-6" />
+            <h3 className="font-semibold text-sm flex items-center gap-2 mb-3"><Users size={16} /> Members</h3>
             <div className="divide-y divide-line">
               {members.map((member) => {
                 const memberIsOwner = canDeleteWorkspace(member.role);
                 const display = member.user?.name || member.user?.email || 'OpenRive member';
-                return <div key={member.id} className="py-3 flex items-center gap-3 flex-wrap">
-                  <div className="min-w-0 flex-1"><div className="text-sm truncate">{display}{member.userId === session.account?.id ? ' (you)' : ''}</div><div className="text-xs text-t2 truncate">{member.user?.email ?? 'Member'}</div></div>
-                  {memberIsOwner ? <span className="text-xs text-t1 inline-flex items-center gap-1"><Crown size={13} /> Owner</span> : canManage ? <>
-                    <select className="field h-8" value={workspaceRoleForDisplay(member.role) ?? 'viewer'} disabled={busy} onChange={(event) => void updateRole(member, event.target.value as Role)} aria-label={`Role for ${display}`}>
+                return <div key={member.id} className="py-3 last:pb-0 flex items-center gap-2 flex-wrap">
+                  <div className="min-w-40 flex-1"><div className="text-sm truncate">{display}{member.userId === session.account?.id ? ' (you)' : ''}</div><div className="text-xs text-t2 truncate">{member.user?.email ?? 'Member'}</div></div>
+                  {memberIsOwner ? <span className="text-xs text-t1 inline-flex items-center gap-1"><Crown size={16} /> Owner</span> : canManage ? <>
+                    <select className="field h-8 w-32" value={workspaceRoleForDisplay(member.role) ?? 'viewer'} disabled={busy} onChange={(event) => void updateRole(member, event.target.value as Role)} aria-label={`Role for ${display}`}>
                       {canAssignAdmins && <option value="admin">Administrator</option>}<option value="editor">Editor</option><option value="viewer">Viewer</option>
                     </select>
-                    {isOwner && <button className="btn" disabled={busy} onClick={() => void transferOwnership(member)} title="Transfer workspace ownership"><Crown size={13} /></button>}
-                    <button className="btn btn-danger" disabled={busy} onClick={() => void removeMember(member)} title={`Remove ${display}`}><Trash2 size={13} /></button>
+                    {isOwner && <button className="btn" disabled={busy} onClick={() => void transferOwnership(member)} title="Transfer workspace ownership"><Crown size={16} /></button>}
+                    <button className="btn btn-danger" disabled={busy} onClick={() => void removeMember(member)} title={`Remove ${display}`}><Trash2 size={16} /></button>
                   </> : <span className="text-xs text-t2">{member.role}</span>}
                 </div>;
               })}
             </div>
             {canManage && <>
-              <div className="border-t border-line my-5" />
-              <h3 className="font-medium flex items-center gap-2 mb-3"><MailPlus size={15} /> Invite a teammate</h3>
+              <div className="border-t border-line my-6" />
+              <h3 className="font-semibold text-sm flex items-center gap-2 mb-3"><MailPlus size={16} /> Invite a teammate</h3>
               <form onSubmit={invite} className="flex gap-2 flex-wrap">
-                <input className="field h-9 flex-1 min-w-[180px]" type="email" required value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} placeholder="name@example.com" aria-label="Teammate email" />
-                <select className="field h-9" value={inviteRole} onChange={(event) => setInviteRole(event.target.value as Role)} aria-label="Invitation role">
+                <input className="field h-8 flex-1 min-w-44" type="email" required value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} placeholder="name@example.com" aria-label="Teammate email" />
+                <select className="field h-8 w-32" value={inviteRole} onChange={(event) => setInviteRole(event.target.value as Role)} aria-label="Invitation role">
                   <option value="editor">Editor</option><option value="viewer">Viewer</option>{canAssignAdmins && <option value="admin">Administrator</option>}
                 </select>
-                <button className="btn btn-primary" disabled={busy || !inviteEmail.trim()}><MailPlus size={14} /> Send invite</button>
+                <button className="btn" disabled={busy || !inviteEmail.trim()}><MailPlus size={16} /> Send invite</button>
               </form>
               {!invitations.length ? null : <div className="mt-4">
                 <h4 className="label mb-2">Pending invitations</h4>
                 {invitations.filter((invitation) => invitation.status === 'pending').map((invitation) => <div className="flex items-center gap-2 py-2 text-sm" key={invitation.id}>
-                  <span className="flex-1 truncate">{invitation.email}</span><span className="text-xs text-t2">{invitation.role}</span><button className="btn btn-danger" disabled={busy} onClick={() => void cancelInvite(invitation.id)} aria-label={`Cancel invitation for ${invitation.email}`}><Trash2 size={13} /></button>
+                  <span className="flex-1 truncate">{invitation.email}</span><span className="text-xs text-t2">{invitation.role}</span><button className="btn btn-danger" disabled={busy} onClick={() => void cancelInvite(invitation.id)} aria-label={`Cancel invitation for ${invitation.email}`}><Trash2 size={16} /></button>
                 </div>)}
               </div>}
             </>}
             {!canManage && <p className="text-xs text-t2 mt-4 inline-flex items-center gap-1"><Shield size={12} /> Workspace owners manage administrator access; workspace administrators manage members and invitations.</p>}
-            {isOwner && <section aria-labelledby="workspace-danger-heading" className="mt-8 border-t border-danger/30 pt-5">
-              <h3 id="workspace-danger-heading" className="font-semibold text-danger flex items-center gap-2"><AlertTriangle size={16} /> Danger zone</h3>
-              <p className="mt-2 max-w-2xl text-sm text-t2">Deleting this workspace permanently removes its members, invitations, projects, and uploaded files. This action cannot be undone. Your personal projects are not affected.</p>
-              <div className="mt-4 max-w-lg space-y-2">
-                <label htmlFor="delete-workspace-confirmation" className="text-sm text-t1">Type <span className="font-semibold">{active.name}</span> to confirm</label>
-                <input id="delete-workspace-confirmation" className="field h-9 w-full" value={deleteConfirmation} onChange={(event) => setDeleteConfirmation(event.target.value)} autoComplete="off" disabled={busy} />
+            {isOwner && <section aria-labelledby="workspace-danger-heading" className="mt-6 border-t border-danger/30 pt-6">
+              <h3 id="workspace-danger-heading" className="font-semibold text-sm text-danger flex items-center gap-2"><AlertTriangle size={16} /> Danger zone</h3>
+              <p className="mt-2 max-w-2xl text-xs text-t2">Deleting this workspace permanently removes its members, invitations, projects, and uploaded files. This action cannot be undone. Your personal projects are not affected.</p>
+              <div className="mt-4 max-w-lg flex flex-col items-start gap-2">
+                <label htmlFor="delete-workspace-confirmation" className="text-t1">Type <span className="font-semibold">{active.name}</span> to confirm</label>
+                <input id="delete-workspace-confirmation" className="field h-8 w-full" value={deleteConfirmation} onChange={(event) => setDeleteConfirmation(event.target.value)} autoComplete="off" disabled={busy} />
                 <button type="button" className="btn btn-danger" disabled={busy || deleteConfirmation.trim() !== active.name} onClick={() => void deleteWorkspace()}>
-                  {busy ? <LoaderCircle size={14} className="animate-spin" /> : <Trash2 size={14} />} Delete workspace permanently
+                  {busy ? <LoaderCircle size={16} className="animate-spin" /> : <Trash2 size={16} />} Delete workspace permanently
                 </button>
               </div>
             </section>}

@@ -80,7 +80,7 @@ export function NumberField({
     <div className={`relative flex items-center min-w-0 ${className}`}>
       {label && (
         <span
-          className="scrub absolute left-1.5 text-t2 text-[11px] z-[1] w-3.5 text-center"
+          className="scrub absolute left-1.5 text-t2 text-xs z-[1] w-4 text-center"
           style={{ touchAction: 'none' }}
           onPointerDown={scrub}
           title="Drag to scrub (Shift ×10, Alt ×0.1)"
@@ -89,7 +89,7 @@ export function NumberField({
         </span>
       )}
       <input
-        className={`field ${label ? 'pl-5' : ''} ${keyState === 'keyed' ? 'keyed' : keyState === 'animated' ? 'animated' : ''}`}
+        className={`field ${label ? 'pl-6' : ''} ${keyState === 'keyed' ? 'keyed' : keyState === 'animated' ? 'animated' : ''}`}
         value={focused ? text : `${shown}${suffix ?? ''}`}
         disabled={disabled}
         onFocus={(e) => {
@@ -268,9 +268,9 @@ export function ColorPicker({
   const [h, s, v] = hsv;
   const [hr, hg, hb] = hsvToRgb(h, 1, 1);
   return (
-    <div className="w-[220px] p-2 flex flex-col gap-2">
+    <div className="w-56 p-2 flex flex-col gap-2">
       <div
-        className="relative h-36 rounded cursor-crosshair"
+        className="relative h-36 rounded-md cursor-crosshair"
         style={{
           touchAction: 'none',
           background: `linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, rgb(${hr},${hg},${hb}))`,
@@ -283,15 +283,15 @@ export function ColorPicker({
         />
       </div>
       <div
-        className="relative h-3 rounded cursor-pointer"
+        className="relative h-3 rounded-md cursor-pointer"
         style={{ touchAction: 'none', background: 'linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)' }}
         onPointerDown={(e) => dragArea(e, (fx) => emit(fx * 359.9, s, v, a, true))}
       >
-        <div className="absolute top-0 w-1.5 h-3 bg-white rounded -translate-x-1/2 pointer-events-none" style={{ left: `${(h / 360) * 100}%` }} />
+        <div className="absolute top-0 w-1.5 h-3 bg-white rounded-md -translate-x-1/2 pointer-events-none" style={{ left: `${(h / 360) * 100}%` }} />
       </div>
-      <div className="relative h-3 rounded cursor-pointer checker" style={{ touchAction: 'none' }} onPointerDown={(e) => dragArea(e, (fx) => emit(h, s, v, fx, true))}>
-        <div className="absolute inset-0 rounded" style={{ background: `linear-gradient(to right, transparent, rgb(${r},${g},${b}))` }} />
-        <div className="absolute top-0 w-1.5 h-3 bg-white rounded -translate-x-1/2 pointer-events-none" style={{ left: `${a * 100}%` }} />
+      <div className="relative h-3 rounded-md cursor-pointer checker" style={{ touchAction: 'none' }} onPointerDown={(e) => dragArea(e, (fx) => emit(h, s, v, fx, true))}>
+        <div className="absolute inset-0 rounded-md" style={{ background: `linear-gradient(to right, transparent, rgb(${r},${g},${b}))` }} />
+        <div className="absolute top-0 w-1.5 h-3 bg-white rounded-md -translate-x-1/2 pointer-events-none" style={{ left: `${a * 100}%` }} />
       </div>
       <div className="flex gap-1.5">
         <TextField
@@ -321,7 +321,7 @@ export function ColorPicker({
           <div className="flex items-center">
             <span className="label flex-1">Theme colors</span>
             <button
-              className="text-editor-accent text-[11px]"
+              className="text-editor-accent text-xs"
               onClick={async () => {
                 const name = await promptDialog({
                   title: 'Save theme color',
@@ -348,7 +348,7 @@ export function ColorPicker({
                 <button
                   key={sw.id}
                   title={sw.name}
-                  className={`w-5 h-5 rounded checker overflow-hidden ${boundSwatch === sw.id ? 'outline outline-2 outline-white outline-offset-1' : ''}`}
+                  className={`w-5 h-5 rounded-md checker overflow-hidden ${boundSwatch === sw.id ? 'outline outline-2 outline-white outline-offset-1' : ''}`}
                   onClick={() => {
                     lastValue.current = c;
                     setHsv(rgbToHsv((c >>> 16) & 255, (c >>> 8) & 255, c & 255));
@@ -359,7 +359,7 @@ export function ColorPicker({
                 </button>
               );
             })}
-            {!themeColors.length && <span className="text-t3 text-[11px]">None yet</span>}
+            {!themeColors.length && <span className="text-t3 text-xs">None yet</span>}
           </div>
           <div className="label mt-1">Presets</div>
         </div>
@@ -369,7 +369,7 @@ export function ColorPicker({
           (c) => (
             <button
               key={c}
-              className="w-5 h-5 rounded checker overflow-hidden"
+              className="w-5 h-5 rounded-md checker overflow-hidden"
               onClick={() => {
                 lastValue.current = c;
                 setHsv(rgbToHsv((c >>> 16) & 255, (c >>> 8) & 255, c & 255));
@@ -403,7 +403,7 @@ export function ColorSwatch({
     <div className="flex items-center gap-2 flex-1 min-w-0">
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger
-          render={<button type="button" className="size-6 shrink-0 overflow-hidden rounded border border-line2 checker" aria-label="Choose color" />}
+          render={<button type="button" className="size-6 shrink-0 overflow-hidden rounded-md border border-line2 checker" aria-label="Choose color" />}
         >
           <span className="block size-full" style={{ background: colorCss(value) }} />
         </PopoverTrigger>
@@ -418,21 +418,21 @@ export function ColorSwatch({
         </PopoverContent>
       </Popover>
       {boundName ? (
-        <span className="flex items-center gap-1 min-w-0 text-[11px] text-editor-accent" title="Linked to a theme color">
-          <Link2 size={11} className="shrink-0" />
+        <span className="flex items-center gap-1 min-w-0 text-xs text-editor-accent" title="Linked to a theme color">
+          <Link2 size={12} className="shrink-0" />
           <span className="truncate">{boundName}</span>
           <button className="text-t2 hover:text-t0 shrink-0" title="Detach from theme color" onClick={() => onChange(value, false, null)}>
-            <Unlink size={11} />
+            <Unlink size={12} />
           </button>
         </span>
       ) : (
         <>
           <span
-            className={`font-mono text-[11px] ${keyState === 'keyed' ? 'text-key' : keyState === 'animated' ? 'text-anim' : 'text-t1'}`}
+            className={`font-mono text-xs ${keyState === 'keyed' ? 'text-key' : keyState === 'animated' ? 'text-anim' : 'text-t1'}`}
           >
             {colorToHex(value).slice(1).toUpperCase()}
           </span>
-          <span className="text-t2 text-[11px]">{Math.round(colorAlpha(value) * 100)}%</span>
+          <span className="text-t2 text-xs">{Math.round(colorAlpha(value) * 100)}%</span>
         </>
       )}
     </div>
@@ -461,8 +461,8 @@ export function KeyButton({ state, onClick }: { state: KeyState; onClick: () => 
 
 export function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-center gap-2 min-h-[28px]">
-      <span className="label w-[64px] shrink-0 truncate">{label}</span>
+    <div className="flex items-center gap-2 min-h-6">
+      <span className="label w-16 shrink-0 truncate">{label}</span>
       <div className="flex items-center gap-1.5 flex-1 min-w-0">{children}</div>
     </div>
   );

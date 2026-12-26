@@ -25,7 +25,7 @@ export function BoneParentControl({ ab, bone, readOnly }: { ab: ArtboardDoc; bon
       <label className="flex items-center gap-2">
         <span className="w-16 text-t2">Parent</span>
         <select
-          className="field h-7 min-w-0 flex-1"
+          className="field min-w-0 flex-1"
           aria-label="Bone parent"
           disabled={readOnly || mode !== 'design'}
           value={parent?.id ?? ''}
@@ -45,7 +45,7 @@ export function BoneParentControl({ ab, bone, readOnly }: { ab: ArtboardDoc; bon
             ))}
         </select>
       </label>
-      <p className="text-[11px] leading-relaxed text-t2">Linking attaches this joint to the parent’s tip. Detaching preserves its current position.</p>
+      <p className="text-xs leading-relaxed text-t2">Linking attaches this joint to the parent’s tip. Detaching preserves its current position.</p>
     </div>
   );
 }
@@ -99,7 +99,7 @@ export function SkinControls({ ab, path, readOnly }: { ab: ArtboardDoc; path: Co
                 </div>
               </details>
               <button
-                className="btn h-7"
+                className="btn btn-sm"
                 disabled={readOnly || !selected.length || mode !== 'design'}
                 onClick={() =>
                   mutate((doc) => {
@@ -109,27 +109,27 @@ export function SkinControls({ ab, path, readOnly }: { ab: ArtboardDoc; path: Co
               >
                 Bind selected bones
               </button>
-              <p className="text-[11px] leading-relaxed text-t2">Binding captures the current pose and assigns weights to nearby bones.</p>
+              <p className="text-xs leading-relaxed text-t2">Binding captures the current pose and assigns weights to nearby bones.</p>
             </>
           ) : (
-            <p className="text-[11px] text-t2">Create bones before binding this path.</p>
+            <p className="text-xs text-t2">Create bones before binding this path.</p>
           )}
         </>
       ) : (
         <>
-          <p className="text-[11px] text-t2">
+          <p className="text-xs text-t2">
             Bound to {boundBones.length} bone{boundBones.length === 1 ? '' : 's'}.
           </p>
           <div className="grid grid-cols-2 gap-2">
             <button
-              className="btn h-7"
+              className="btn btn-sm"
               disabled={readOnly || mode !== 'design'}
               onClick={() => mutate((doc) => autoWeightSkin(doc, { artboard: ab.id, path: path.id }))}
             >
               Auto weight
             </button>
             <button
-              className="btn h-7"
+              className="btn btn-sm"
               disabled={readOnly || mode !== 'design'}
               onClick={() => mutate((doc) => smoothSkinWeights(doc, { artboard: ab.id, path: path.id }))}
             >
@@ -137,7 +137,7 @@ export function SkinControls({ ab, path, readOnly }: { ab: ArtboardDoc; path: Co
             </button>
           </div>
           <button
-            className="btn h-7"
+            className="btn btn-sm"
             disabled={readOnly || mode !== 'design' || !boundBones.length}
             aria-pressed={tool === 'weight' && paint.pathId === path.id}
             onClick={activate}
@@ -149,7 +149,7 @@ export function SkinControls({ ab, path, readOnly }: { ab: ArtboardDoc; path: Co
               <label className="flex items-center gap-2">
                 <span className="w-16 text-t2">Bone</span>
                 <select
-                  className="field h-7 flex-1 min-w-0"
+                  className="field flex-1 min-w-0"
                   aria-label="Paint bone"
                   disabled={readOnly}
                   value={paint.boneId ?? ''}
@@ -193,7 +193,7 @@ export function SkinControls({ ab, path, readOnly }: { ab: ArtboardDoc; path: Co
               <label className="flex items-center gap-2">
                 <span className="w-16 text-t2">Mode</span>
                 <select
-                  className="field h-7 flex-1"
+                  className="field flex-1"
                   aria-label="Brush mode"
                   disabled={readOnly}
                   value={paint.mode}
@@ -204,15 +204,15 @@ export function SkinControls({ ab, path, readOnly }: { ab: ArtboardDoc; path: Co
                 </select>
               </label>
               <ChannelSelect value={paint.channel} disabled={readOnly} onChange={(channel) => change({ channel })} />
-              <p className="text-[11px] leading-relaxed text-t2">Paint on the canvas. Hold Alt to subtract. Each stroke is one undo step.</p>
-              <button className="btn h-7" onClick={() => useEditor.getState().set('tool', 'select')}>
+              <p className="text-xs leading-relaxed text-t2">Paint on the canvas. Hold Alt to subtract. Each stroke is one undo step.</p>
+              <button className="btn btn-sm" onClick={() => useEditor.getState().set('tool', 'select')}>
                 Finish painting
               </button>
             </div>
           )}
           <div className="grid grid-cols-2 gap-2">
             <button
-              className="btn h-7"
+              className="btn btn-sm"
               disabled={readOnly || mode !== 'design'}
               title="Capture the current contour and bone positions as a new bind pose"
               onClick={() => mutate((doc) => rebindSkin(doc, { artboard: ab.id, path: path.id }))}
@@ -220,7 +220,7 @@ export function SkinControls({ ab, path, readOnly }: { ab: ArtboardDoc; path: Co
               Rebind pose
             </button>
             <button
-              className="btn h-7"
+              className="btn btn-sm"
               disabled={readOnly || mode !== 'design'}
               title="Remove the skin and retain the current contour"
               onClick={() => {
@@ -242,7 +242,7 @@ function ChannelSelect({ value, disabled, onChange }: { value: WeightChannel; di
     <label className="flex items-center gap-2">
       <span className="w-16 text-t2">Target</span>
       <select
-        className="field h-7 min-w-0 flex-1"
+        className="field min-w-0 flex-1"
         aria-label="Weight target"
         value={value}
         disabled={disabled}
@@ -281,7 +281,7 @@ export function SkinWeightControls({ vertex, ab }: { vertex: CoreObj; ab: Artboa
       {influences.map((influence, slot) => (
         <div className="flex flex-col gap-1" key={influence.index}>
           <select
-            className="field h-7 min-w-0"
+            className="field min-w-0"
             aria-label={`Influence ${slot + 1} bone`}
             value={influence.index}
             disabled={readOnly}
@@ -315,7 +315,7 @@ export function SkinWeightControls({ vertex, ab }: { vertex: CoreObj; ab: Artboa
       ))}
       {influences.length < 4 && (
         <select
-          className="field h-7"
+          className="field"
           aria-label="Add bone influence"
           disabled={readOnly}
           value=""
@@ -335,7 +335,7 @@ export function SkinWeightControls({ vertex, ab }: { vertex: CoreObj; ab: Artboa
             ))}
         </select>
       )}
-      <p className="text-[11px] leading-relaxed text-t2">Up to four influences, normalized to 100%. Cubic handles can be weighted independently.</p>
+      <p className="text-xs leading-relaxed text-t2">Up to four influences, normalized to 100%. Cubic handles can be weighted independently.</p>
     </div>
   );
 }

@@ -28,7 +28,7 @@ export function ThemePanel() {
     <div className="flex-1 overflow-auto flex flex-col">
       <div className="section flex flex-col gap-2">
         <div className="flex items-center gap-2">
-          <Palette size={13} className="text-t2" />
+          <Palette size={16} className="text-t2" />
           <span className="panel-title flex-1">Theme</span>
           <button
             className="icon-btn"
@@ -41,14 +41,14 @@ export function ThemePanel() {
               })
             }
           >
-            <Plus size={14} />
+            <Plus size={16} />
           </button>
         </div>
         <div className="flex flex-wrap gap-1">
           {(meta?.themes ?? []).map((t) => (
             <button
               key={t.id}
-              className={`px-2.5 h-6 rounded text-[11px] ${t.id === theme?.id ? 'bg-editor-accent text-white' : 'bg-bg3 text-t1 hover:text-t0'}`}
+              className={`px-2 h-6 rounded-md text-xs ${t.id === theme?.id ? 'bg-editor-accent-strong text-white' : 'bg-bg3 text-t1 hover:text-t0'}`}
               onClick={() => s.commit((d) => applyTheme(d, t.id))}
               onDoubleClick={async () => {
                 if (readOnly) return;
@@ -86,7 +86,7 @@ export function ThemePanel() {
             </button>
           ))}
         </div>
-        <p className="text-t3 text-[11px]">
+        <p className="text-t3 text-xs">
           Define colors once, then use them on fills, strokes, gradient stops and color keys. Switching the theme or editing a color
           updates everything that uses it.
         </p>
@@ -96,10 +96,10 @@ export function ThemePanel() {
         <div className="flex items-center mb-1">
           <span className="panel-title flex-1">Colors{theme ? ` · ${theme.name}` : ''}</span>
           <button className="icon-btn" disabled={readOnly} onClick={add} title="Add color">
-            <Plus size={14} />
+            <Plus size={16} />
           </button>
         </div>
-        {!swatches.length && <div className="text-t3 text-[11px]">No theme colors yet.</div>}
+        {!swatches.length && <div className="text-t3 text-xs">No theme colors yet.</div>}
         {swatches.map((sw) => {
           const c = theme?.colors[sw.id] ?? 0xff000000;
           const uses = countBindings(doc, sw.id);
@@ -138,7 +138,7 @@ function SwatchRow({ swatch: sw, color: c, uses, readOnly, editing, renaming, se
   return (
             <Popover open={editing && !readOnly} onOpenChange={(open) => setEditing(open ? sw.id : null)}>
               <div
-                className="flex items-center gap-2 h-8 px-1.5 rounded hover:bg-bg2"
+                className="flex items-center gap-2 h-8 px-1.5 rounded-md hover:bg-bg2"
                 onContextMenu={(e) =>
                   openContextMenu(e, [
                     { label: 'Edit color', run: () => setEditing(sw.id) },
@@ -149,14 +149,14 @@ function SwatchRow({ swatch: sw, color: c, uses, readOnly, editing, renaming, se
                 }
               >
                 <PopoverTrigger
-                  render={<button type="button" className="w-6 h-6 rounded checker overflow-hidden border border-line2 shrink-0" title="Edit color" />}
+                  render={<button type="button" className="w-6 h-6 rounded-md checker overflow-hidden border border-line2 shrink-0" title="Edit color" />}
                 >
                   <span className="block w-full h-full" style={{ background: colorCss(c) }} />
                 </PopoverTrigger>
                 {renaming ? (
                   <input
                     autoFocus
-                    className="field h-6"
+                    className="field"
                     defaultValue={sw.name}
                     onBlur={(e) => {
                       setRenaming(null);
@@ -173,8 +173,8 @@ function SwatchRow({ swatch: sw, color: c, uses, readOnly, editing, renaming, se
                     {sw.name}
                   </span>
                 )}
-                <span className="text-t3 text-[11px] shrink-0">{uses ? `${uses} use${uses > 1 ? 's' : ''}` : 'unused'}</span>
-                <button className="icon-btn w-6 h-6 shrink-0" disabled={readOnly} onClick={() => s.commit((d) => removeSwatch(d, sw.id))} title="Delete">
+                <span className="text-t3 text-xs shrink-0">{uses ? `${uses} use${uses > 1 ? 's' : ''}` : 'unused'}</span>
+                <button className="icon-btn shrink-0" disabled={readOnly} onClick={() => s.commit((d) => removeSwatch(d, sw.id))} title="Delete">
                   <Trash2 size={12} />
                 </button>
               </div>

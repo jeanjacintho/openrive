@@ -306,15 +306,15 @@ export function UpdateNotice() {
 
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[90] flex justify-end p-4 sm:p-6">
-      <section role="region" aria-label="OpenRive update notification" className="pointer-events-auto w-full max-w-[360px] overflow-hidden rounded-2xl border border-line2 bg-bg1 shadow-[0_18px_60px_rgba(0,0,0,0.45)]">
+      <section role="region" aria-label="OpenRive update notification" className="pointer-events-auto w-full max-w-90 overflow-hidden rounded-xl border border-line2 bg-bg1 shadow-xl">
         <div className="p-4">
           <div className="flex items-start gap-3">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#3d8bd0]/15 text-[#73b9f0]">
-              {busy ? <LoaderCircle size={19} className="animate-spin" /> : <Sparkles size={19} />}
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-editor-accent/20 text-editor-accent">
+              {busy ? <LoaderCircle size={20} className="animate-spin" /> : <Sparkles size={20} />}
             </div>
             <div className="min-w-0 flex-1 pt-0.5">
-              <div role="status" aria-live="polite" className="text-[13px] font-semibold text-t0">OpenRive {state.newVersion} is available</div>
-              <p className="mt-1 text-[11px] leading-relaxed text-t2">
+              <div role="status" aria-live="polite" className="text-sm font-semibold text-t0">OpenRive {state.newVersion} is available</div>
+              <p className="mt-1 text-xs leading-relaxed text-t2">
                 {state.installing
                   ? 'Restarting OpenRive to finish the update…'
                   : state.downloading || working
@@ -329,13 +329,13 @@ export function UpdateNotice() {
               aria-label="Dismiss update notice for now"
               onClick={() => dismissForNow(key)}
             >
-              <X size={15} />
+              <X size={16} />
             </button>
           </div>
 
           {(state.downloading || (working && !state.ready)) && (
             <div className="mt-3">
-              <div className="mb-1.5 flex items-center justify-between text-[10px] text-t3">
+              <div className="mb-1.5 flex items-center justify-between text-2xs text-t3">
                 <span>{progress === undefined ? 'Preparing download' : 'Downloading update'}</span>
                 {progress !== undefined && <span>{progress}%</span>}
               </div>
@@ -356,17 +356,17 @@ export function UpdateNotice() {
             </div>
           )}
 
-          {error && <p role="alert" className="mt-3 rounded-md bg-[#3a1f1f] px-2.5 py-2 text-[11px] text-[#ffb4b4]">{error}</p>}
+          {error && <p role="alert" className="mt-3 rounded-md bg-danger-soft px-2 py-2 text-xs text-danger-text">{error}</p>}
 
           <div className="mt-4 flex items-center justify-end gap-2">
-            <button type="button" className="btn h-8 px-2.5 text-[11px]" disabled={busy || skipping} onClick={() => void skipThisVersion()}>
+            <button type="button" className="btn px-2 text-xs" disabled={busy || skipping} onClick={() => void skipThisVersion()}>
               {skipping ? 'Saving…' : 'Skip this version'}
             </button>
-            <button type="button" className="btn btn-primary h-8 px-3 text-[11px]" disabled={busy} onClick={() => void updateNow()}>
-              {state.installing ? <><LoaderCircle size={13} className="animate-spin" /> Restarting…</>
-                : state.downloading || working ? <><LoaderCircle size={13} className="animate-spin" /> Updating…</>
-                  : state.ready ? <><Check size={13} /> Restart to update</>
-                    : <><Download size={13} /> {error ? 'Retry update' : 'Update now'}</>}
+            <button type="button" className="btn btn-primary px-3 text-xs" disabled={busy} onClick={() => void updateNow()}>
+              {state.installing ? <><LoaderCircle size={16} className="animate-spin" /> Restarting…</>
+                : state.downloading || working ? <><LoaderCircle size={16} className="animate-spin" /> Updating…</>
+                  : state.ready ? <><Check size={16} /> Restart to update</>
+                    : <><Download size={16} /> {error ? 'Retry update' : 'Update now'}</>}
             </button>
           </div>
         </div>
@@ -387,7 +387,7 @@ export function UpdateMenuSection({ onDone }: { onDone?: () => void }) {
     return (
       <>
         <div className="menu-sep" />
-        <div className="px-2.5 py-1.5 label">OpenRive {APP_VERSION}</div>
+        <div className="px-2 py-1.5 label">OpenRive {APP_VERSION}</div>
       </>
     );
   }
@@ -397,19 +397,19 @@ export function UpdateMenuSection({ onDone }: { onDone?: () => void }) {
   return (
     <>
       <div className="menu-sep" />
-      <div className="px-2.5 py-1.5 label">
+      <div className="px-2 py-1.5 label">
         OpenRive {displayVersion}
         {state.channel && state.channel !== 'stable' ? ` · ${state.channel}` : ''}
       </div>
       {!state.supported ? (
-        <div className="px-2.5 pb-1.5 text-t3 text-[11px]">Updates are managed outside the app in this build.</div>
+        <div className="px-2 pb-1.5 text-t3 text-xs">Updates are managed outside the app in this build.</div>
       ) : state.ready ? (
         <button className="menu-item text-editor-accent" onClick={() => { void install(); onDone?.(); }}>
-          <RefreshCw size={13} /> Restart to install {state.newVersion ?? 'the update'}
+          <RefreshCw size={16} /> Restart to install {state.newVersion ?? 'the update'}
         </button>
       ) : state.available ? (
         <button className="menu-item text-editor-accent" disabled={state.downloading} onClick={() => { void download(); onDone?.(); }}>
-          <Download size={13} /> {state.downloading ? 'Downloading…' : `Download ${state.newVersion ?? 'update'}`}
+          <Download size={16} /> {state.downloading ? 'Downloading…' : `Download ${state.newVersion ?? 'update'}`}
         </button>
       ) : (
         <button
@@ -417,11 +417,11 @@ export function UpdateMenuSection({ onDone }: { onDone?: () => void }) {
           disabled={state.checking}
           onClick={() => void check()}
         >
-          <RefreshCw size={13} /> {state.checking ? 'Checking…' : 'Check for updates'}
+          <RefreshCw size={16} /> {state.checking ? 'Checking…' : 'Check for updates'}
         </button>
       )}
       {(state.message || state.error) && (
-        <div className={`px-2.5 pb-1.5 text-[11px] ${state.error ? 'text-[#ffb4b4]' : 'text-t3'}`}>{state.error ?? state.message}</div>
+        <div className={`px-2 pb-1.5 text-xs ${state.error ? 'text-danger-text' : 'text-t3'}`}>{state.error ?? state.message}</div>
       )}
     </>
   );
@@ -445,7 +445,7 @@ export function HelpMenuItems({ onDone }: { onDone?: () => void }) {
   return (
     <>
       <div className="menu-sep" />
-      <div className="px-2.5 py-1.5 label">Help</div>
+      <div className="px-2 py-1.5 label">Help</div>
       {shell && (
         <button
           className="menu-item"

@@ -66,7 +66,7 @@ function CopyButton({ value, target, copied, onCopy }: { value: string; target: 
   const isCopied = copied === target;
   return (
     <button className="btn shrink-0" onClick={() => onCopy(value, target)} aria-label={isCopied ? 'Copied' : 'Copy to clipboard'}>
-      {isCopied ? <Check size={14} /> : <Clipboard size={14} />}
+      {isCopied ? <Check size={16} /> : <Clipboard size={16} />}
       {isCopied ? 'Copied' : 'Copy'}
     </button>
   );
@@ -98,46 +98,46 @@ export function McpSettingsView({
 
   return (
     <div className="min-h-full flex flex-col">
-      <div className="flex-1 max-w-[1000px] w-full mx-auto px-6 py-8">
+      <div className="flex-1 max-w-250 w-full mx-auto px-6 py-6">
         <div className="mb-8">
-          <h1 className="text-[20px] font-semibold">AI &amp; API</h1>
-          <p className="text-t2 mt-2 max-w-[680px]">Connect OpenRive to AI tools through the same editing API used by the editor and CLI.</p>
+          <h1 className="text-xl font-semibold">AI &amp; API</h1>
+          <p className="text-t2 mt-2 max-w-170">Connect OpenRive to AI tools through the same editing API used by the editor and CLI.</p>
         </div>
 
         {error && (
-          <div className="mb-5 px-3 py-2 rounded-md bg-[#3a1f1f] text-[#ffb4b4] flex items-center gap-3" role="alert">
+          <div className="mb-4 px-3 py-2 rounded-md bg-danger-soft text-danger-text flex items-center gap-3" role="alert">
             <span className="flex-1">{error}</span>
             <button className="text-t1 shrink-0" onClick={onClearError}>Dismiss</button>
           </div>
         )}
 
-        <section className="bg-bg1 border border-line rounded-xl overflow-hidden mb-5" aria-labelledby="mcp-connection-heading">
-          <div className="p-5 border-b border-line flex items-start gap-3">
-            <div className="w-9 h-9 rounded-lg bg-[#18334b] text-editor-accent flex items-center justify-center shrink-0"><Bot size={18} /></div>
+        <section className="bg-bg1 border border-line rounded-lg overflow-hidden mb-4" aria-labelledby="mcp-connection-heading">
+          <div className="p-4 border-b border-line flex items-start gap-3">
+            <div className="w-10 h-10 rounded-lg bg-editor-accent/20 text-editor-accent flex items-center justify-center shrink-0"><Bot size={20} /></div>
             <div className="min-w-0">
-              <h2 id="mcp-connection-heading" className="text-[15px] font-semibold">{copy.title}</h2>
-              <p className="text-t2 mt-1 max-w-[680px]">{copy.description}</p>
+              <h2 id="mcp-connection-heading" className="text-base font-semibold">{copy.title}</h2>
+              <p className="text-t2 mt-1 max-w-170">{copy.description}</p>
             </div>
           </div>
-          <div className="p-5">
+          <div className="p-4">
             <label className="label block mb-2" htmlFor="mcp-endpoint">MCP endpoint</label>
             <div className="flex gap-2 items-center">
               <code id="mcp-endpoint" className="field h-8 flex items-center overflow-x-auto whitespace-nowrap selectable text-t1">{endpoint}</code>
               <CopyButton value={endpoint} target="endpoint" copied={copied} onCopy={onCopy} />
             </div>
-            <p className="text-t3 text-[11px] mt-2">{copy.note}</p>
+            <p className="text-t3 text-xs mt-2">{copy.note}</p>
           </div>
         </section>
 
         {secret && (
-          <section className="bg-[#203b33] border border-[#2c735e] rounded-xl p-5 mb-5" aria-labelledby="new-key-heading">
+          <section className="bg-ok/10 border border-ok/40 rounded-lg p-4 mb-4" aria-labelledby="new-key-heading">
             <div className="flex items-start gap-3">
-              <ShieldCheck size={18} className="text-ok mt-0.5 shrink-0" />
+              <ShieldCheck size={20} className="text-ok mt-0.5 shrink-0" />
               <div className="min-w-0 flex-1">
                 <h2 id="new-key-heading" className="font-semibold">Your new API key is ready</h2>
                 <p className="text-t1 mt-1">Copy it now. OpenRive cannot show this secret again after you dismiss this message.</p>
                 <div className="flex gap-2 items-center mt-3">
-                  <code className="field h-8 flex items-center overflow-x-auto whitespace-nowrap selectable bg-[#162a25]">{secret}</code>
+                  <code className="field h-8 flex items-center overflow-x-auto whitespace-nowrap selectable">{secret}</code>
                   <CopyButton value={secret} target="secret" copied={copied} onCopy={onCopy} />
                 </div>
               </div>
@@ -147,18 +147,18 @@ export function McpSettingsView({
         )}
 
         {canManageKeys ? (
-          <section className="bg-bg1 border border-line rounded-xl overflow-hidden" aria-labelledby="api-keys-heading">
-            <div className="p-5 border-b border-line flex items-start gap-3">
-              <div className="w-9 h-9 rounded-lg bg-[#3d3520] text-key flex items-center justify-center shrink-0"><KeyRound size={18} /></div>
+          <section className="bg-bg1 border border-line rounded-lg overflow-hidden" aria-labelledby="api-keys-heading">
+            <div className="p-4 border-b border-line flex items-start gap-3">
+              <div className="w-10 h-10 rounded-lg bg-key/20 text-key flex items-center justify-center shrink-0"><KeyRound size={20} /></div>
               <div className="min-w-0 flex-1">
-                <h2 id="api-keys-heading" className="text-[15px] font-semibold">MCP API keys</h2>
+                <h2 id="api-keys-heading" className="text-base font-semibold">MCP API keys</h2>
                 <p className="text-t2 mt-1">Create a separate key for each AI tool or workflow. Revoke a key immediately if it is no longer trusted.</p>
               </div>
               <button className="icon-btn" onClick={onReload} disabled={loading} aria-label="Refresh API keys" title="Refresh API keys">
-                <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+                <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
               </button>
             </div>
-            <div className="p-5 border-b border-line bg-bg2/40">
+            <div className="p-4 border-b border-line bg-bg2/40">
               <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_150px_auto] gap-2 items-end">
                 <label className="min-w-0">
                   <span className="label block mb-1">Key name</span>
@@ -170,27 +170,27 @@ export function McpSettingsView({
                     {expiryOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                   </select>
                 </label>
-                <button className="btn btn-primary h-8" disabled={creating || !name.trim()} onClick={onCreate}>
-                  <KeyRound size={14} /> {creating ? 'Creating…' : 'Create key'}
+                <button className="btn btn-primary" disabled={creating || !name.trim()} onClick={onCreate}>
+                  <KeyRound size={16} /> {creating ? 'Creating…' : 'Create key'}
                 </button>
               </div>
-              <p className="text-t3 text-[11px] mt-2">Keys have read and write access to the projects you are allowed to edit.</p>
+              <p className="text-t3 text-xs mt-2">Keys have read and write access to the projects you are allowed to edit.</p>
             </div>
             {loading ? (
-              <div className="p-5 text-t2">Loading API keys…</div>
+              <div className="p-4 text-t2">Loading API keys…</div>
             ) : keys.length === 0 ? (
-              <div className="p-5 text-t2">No MCP API keys yet. Create one when you are ready to connect an AI tool.</div>
+              <div className="p-4 text-t2">No MCP API keys yet. Create one when you are ready to connect an AI tool.</div>
             ) : (
               <div className="divide-y divide-line">
                 {keys.map((key) => (
                   <div key={key.id} className="p-4 flex items-center gap-3 min-w-0 flex-wrap">
-                    <KeyRound size={15} className="text-t2 shrink-0" />
+                    <KeyRound size={16} className="text-t2 shrink-0" />
                     <div className="min-w-0 flex-1">
                       <div className="font-medium truncate">{key.name || 'Unnamed key'}</div>
-                      <div className="text-t3 text-[11px] mt-1 truncate">{key.start || 'Key'} · created {formatDate(key.createdAt)} · expires {formatDate(key.expiresAt)}</div>
+                      <div className="text-t3 text-xs mt-1 truncate">{key.start || 'Key'} · created {formatDate(key.createdAt)} · expires {formatDate(key.expiresAt)}</div>
                     </div>
-                    <button className="btn btn-danger h-7 px-2 shrink-0" disabled={revokingId === key.id} onClick={() => onRevoke(key)}>
-                      <Trash2 size={13} /> {revokingId === key.id ? 'Revoking…' : 'Revoke'}
+                    <button className="btn btn-sm btn-danger shrink-0" disabled={revokingId === key.id} onClick={() => onRevoke(key)}>
+                      <Trash2 size={16} /> {revokingId === key.id ? 'Revoking…' : 'Revoke'}
                     </button>
                   </div>
                 ))}
@@ -198,9 +198,9 @@ export function McpSettingsView({
             )}
           </section>
         ) : (
-          <section className="bg-bg1 border border-line rounded-xl p-5" aria-labelledby="local-mcp-heading">
+          <section className="bg-bg1 border border-line rounded-lg p-4" aria-labelledby="local-mcp-heading">
             <div className="flex items-start gap-3">
-              <KeyRound size={18} className="text-t2 mt-0.5 shrink-0" />
+              <KeyRound size={20} className="text-t2 mt-0.5 shrink-0" />
               <div>
                 <h2 id="local-mcp-heading" className="font-semibold">No API key needed here</h2>
                 <p className="text-t2 mt-1">{mode === 'desktop' ? 'The desktop app keeps MCP on the local machine and does not require an API key.' : 'This login-free local mode uses the CLI stdio connection instead of remote API keys.'}</p>
