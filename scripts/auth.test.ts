@@ -207,16 +207,16 @@ try {
     body: { name: 'Temporary Workspace', slug: 'temporary-workspace' }, headers: session!, asResponse: true,
   });
   const deletable = deletableResponse.ok ? await deletableResponse.json() as { id: string } : null;
-  const storedWorkspaceFile = await createProject({ name: 'Workspace file', ownerId: admin.id, organizationId: deletable!.id, rivStorageKey: 'workspace/test-file', doc: '{}' });
+  const storedWorkspaceFile = await createProject({ name: 'Workspace file', ownerId: admin.id, organizationId: deletable!.id, doc: '{}' });
   const personalFile = await createProject({ name: 'Personal file', ownerId: admin.id, doc: '{}' });
   await conn.insert(schema.invitations).values({
     id: 'delete-workspace-invite', organizationId: deletable!.id, email: 'pending@example.com', role: 'editor', status: 'pending',
     expiresAt: new Date(Date.now() + 60_000), createdAt: new Date(), inviterId: admin.id,
   });
-  check((await deleteOrganization(deletable!.id, member.id, 'Temporary Workspace')).status === 'forbidden', 'a non-owner cannot delete a workspace');
-  check((await deleteOrganization(deletable!.id, admin.id, 'Stale workspace name')).status === 'name-mismatch', 'workspace deletion rejects stale confirmation names');
+  check((await deleteOrganization(deletable!.id, member.id, 'Temporary Workspace')) === 'forbidden', 'a non-owner cannot delete a workspace');
+  check((await deleteOrganization(deletable!.id, admin.id, 'Stale workspace name')) === 'name-mismatch', 'workspace deletion rejects stale confirmation names');
   const deletion = await deleteOrganization(deletable!.id, admin.id, 'Temporary Workspace');
-  check(deletion.status === 'deleted' && deletion.storageKeys[0] === 'workspace/test-file', 'workspace deletion returns cloud asset keys after a successful transaction');
+  check(deletion === 'deleted', 'the owner can delete a workspace');
   const remainingWorkspaceProjects = await conn.select().from(schema.projects).where(eq(schema.projects.id, storedWorkspaceFile.id));
   const remainingPersonalProjects = await conn.select().from(schema.projects).where(eq(schema.projects.id, personalFile.id));
   const remainingWorkspaceMembers = await conn.select().from(schema.members).where(eq(schema.members.organizationId, deletable!.id));

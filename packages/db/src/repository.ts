@@ -13,7 +13,7 @@ import { nanoid } from 'nanoid';
 import { db } from './client';
 import { invitations, members, organizations, projects, sessions, settings, users, type ProjectRow, type UserRow } from './schema';
 
-type ProjectMetaRow = Omit<ProjectRow, 'doc' | 'riv'>;
+type ProjectMetaRow = Omit<ProjectRow, 'doc' | 'riv' | 'rivStorageKey'>;
 const toMeta = (row: ProjectMetaRow): ProjectMeta => ({
   id: row.id,
   name: row.name,
@@ -91,7 +91,6 @@ const metaColumns = {
   stateMachines: projects.stateMachines,
   sharedWith: projects.sharedWith,
   organizationId: projects.organizationId,
-  rivStorageKey: projects.rivStorageKey,
 };
 
 export async function listProjects(): Promise<ProjectMeta[]> {
@@ -119,21 +118,11 @@ export async function getProjectRiv(id: string): Promise<Uint8Array | null> {
   return row?.riv ?? null;
 }
 
-export async function getProjectAsset(id: string): Promise<{ riv: Uint8Array | null; rivStorageKey: string | null; updatedAt: number } | null> {
-  const conn = await db();
-  const [row] = await conn
-    .select({ riv: projects.riv, rivStorageKey: projects.rivStorageKey, updatedAt: projects.updatedAt })
-    .from(projects)
-    .where(eq(projects.id, safeId(id)));
-  return row ? { riv: row.riv, rivStorageKey: row.rivStorageKey, updatedAt: row.updatedAt } : null;
-}
-
 export interface CreateProject {
   name: string;
   ownerId: string;
   doc: string;
   riv?: Uint8Array;
-  rivStorageKey?: string;
   thumbnail?: string;
   artboards?: number;
   animations?: number;
@@ -154,7 +143,6 @@ export async function createProject(input: CreateProject): Promise<ProjectMeta> 
       updatedAt: now,
       doc: input.doc,
       riv: input.riv,
-      rivStorageKey: input.rivStorageKey,
       thumbnail: input.thumbnail,
       artboards: input.artboards,
       animations: input.animations,
@@ -168,7 +156,6 @@ export async function createProject(input: CreateProject): Promise<ProjectMeta> 
 export type UpdateProject = Partial<Pick<ProjectMeta, 'name' | 'thumbnail' | 'artboards' | 'animations' | 'stateMachines' | 'ownerId' | 'sharedWith'>> & {
   doc?: string;
   riv?: Uint8Array | null;
-  rivStorageKey?: string | null;
 };
 
 export class ConflictError extends Error {
@@ -180,7 +167,7 @@ export class ConflictError extends Error {
 export async function updateProject(
   id: string,
   patch: UpdateProject,
-  options: { expectedUpdatedAt?: number; touchUpdatedAt?: boolean } | number = {},
+  options: { expectedUpdatedAt?: number } | number = {},
 ): Promise<ProjectMeta | null> {
   const opts = typeof options === 'number' ? { expectedUpdatedAt: options } : options;
   const conn = await db();
@@ -191,10 +178,10 @@ export async function updateProject(
   const [row] = await conn
     .update(projects)
     // Keep the optimistic concurrency token strictly increasing even when two
-    // updates arrive in the same millisecond, unless migrating storage in place.
+    // updates arrive in the same millisecond.
     .set({
       ...values,
-      ...(opts.touchUpdatedAt === false ? {} : { updatedAt: sql<number>`GREATEST(${projects.updatedAt} + 1, ${Date.now()})` }),
+      updatedAt: sql<number>`GREATEST(${projects.updatedAt} + 1, ${Date.now()})`,
     })
     .where(and(...where))
     .returning();
@@ -299,9 +286,7 @@ export async function removeOrganizationMember(organizationId: string, actorId: 
   });
 }
 
-export type DeleteOrganizationResult =
-  | { status: 'deleted'; storageKeys: string[] }
-  | { status: 'forbidden' | 'missing' | 'name-mismatch'; storageKeys: [] };
+export type DeleteOrganizationResult = 'deleted' | 'forbidden' | 'missing' | 'name-mismatch';
 
 /** Deletes a workspace and all of its files atomically, only for its current owner. */
 export async function deleteOrganization(
@@ -314,21 +299,19 @@ export async function deleteOrganization(
     const [owner] = await tx.select({ id: members.id, role: members.role }).from(members)
       .where(and(eq(members.organizationId, organizationId), eq(members.userId, ownerId)))
       .for('update').limit(1);
-    if (!owner || !canDeleteWorkspace(owner.role)) return { status: 'forbidden', storageKeys: [] };
+    if (!owner || !canDeleteWorkspace(owner.role)) return 'forbidden';
 
     const [organization] = await tx.select({ name: organizations.name }).from(organizations)
       .where(eq(organizations.id, organizationId)).limit(1);
-    if (!organization) return { status: 'missing', storageKeys: [] };
-    if (organization.name !== expectedName) return { status: 'name-mismatch', storageKeys: [] };
+    if (!organization) return 'missing';
+    if (organization.name !== expectedName) return 'name-mismatch';
 
-    const rows = await tx.select({ rivStorageKey: projects.rivStorageKey }).from(projects)
-      .where(eq(projects.organizationId, organizationId));
     await tx.delete(projects).where(eq(projects.organizationId, organizationId));
     await tx.update(sessions).set({ activeOrganizationId: null, updatedAt: new Date() })
       .where(eq(sessions.activeOrganizationId, organizationId));
     await tx.delete(invitations).where(eq(invitations.organizationId, organizationId));
     await tx.delete(organizations).where(eq(organizations.id, organizationId));
-    return { status: 'deleted', storageKeys: rows.flatMap((row) => row.rivStorageKey ? [row.rivStorageKey] : []) };
+    return 'deleted';
   });
 }
 
@@ -447,7 +430,6 @@ export async function duplicateProject(id: string, ownerId: string): Promise<Pro
       sharedWith: null,
       createdAt: now,
       updatedAt: now,
-      rivStorageKey: null,
     })
     .returning();
   return toMeta(copy!);

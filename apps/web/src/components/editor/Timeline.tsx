@@ -29,7 +29,7 @@ import {
   walkTree,
 } from '@openrive/rive/ops';
 import { prop } from '@openrive/rive/scene';
-import { animationFrames, useActiveArtboard, useEditor } from '@/lib/store/editor';
+import { editAnimation, animationFrames, useActiveArtboard, useEditor } from '@/lib/store/editor';
 import { NumberField, Select } from './controls';
 import { act, MenuItem, openContextMenu, sep } from './ContextMenu';
 import { runAction } from './actions';
@@ -310,9 +310,8 @@ function TimelineView({ ab }: { ab: ArtboardDoc }) {
   const xOf = (fr: number) => LEFT + 16 + fr * ppf;
   const frameAt = (x: number) => Math.round((x - LEFT - 16) / ppf);
   const setAnimProps = (values: Record<string, unknown>) =>
-    s.commit((d) => {
-      const a = findArtboard(d, ab.id)!.animations.find((x) => x.id === anim.id);
-      if (a) Object.assign(a.props, values);
+    editAnimation(ab.id, anim.id, (a) => {
+      Object.assign(a.props, values);
     });
 
   const scrub = (e: React.PointerEvent) => {
@@ -349,8 +348,7 @@ function TimelineView({ ab }: { ab: ArtboardDoc }) {
       const raw = Math.round((ev.clientX - startX) / ppf);
       const df = Math.max(-minStart, raw);
       lastDf = df;
-      s.commit((d) => {
-        const a = findArtboard(d, ab.id)!.animations.find((x) => x.id === anim.id)!;
+      editAnimation(ab.id, anim.id, (a) => {
         for (const { kf: k } of allKeyframes(a)) {
           const f0 = startFrames.get(k.id);
           if (f0 !== undefined) k.props.frame = f0 + df;
@@ -361,8 +359,7 @@ function TimelineView({ ab }: { ab: ArtboardDoc }) {
     const up = () => {
       if (lastDf !== 0) {
         // merge keys that landed on the same frame (last moved wins)
-        s.commit((d) => {
-          const a = findArtboard(d, ab.id)!.animations.find((x) => x.id === anim.id)!;
+        editAnimation(ab.id, anim.id, (a) => {
           for (const ko of a.children ?? []) {
             for (const kp of ko.children ?? []) {
               const byFrame = new Map<number, CoreObj>();
@@ -705,6 +702,20 @@ function targetLabel(ab: ArtboardDoc, o: CoreObj): string {
 
 // ---------------------------------------------------------------------------
 
+function setKeyInterpolation(
+  ab: ArtboardDoc,
+  anim: CoreObj,
+  ids: Set<string>,
+  mode: 'hold' | 'linear' | 'cubic',
+  bezier?: [number, number, number, number],
+  transient = false,
+) {
+  editAnimation(ab.id, anim.id, (an, a) => {
+    const keys = allKeyframes(an).filter(({ kf }) => ids.has(kf.id)).map(({ kf }) => kf);
+    setInterpolation(a, keys, mode, bezier);
+  }, transient);
+}
+
 function KeyframeInspector({ ab, anim, kfs }: { ab: ArtboardDoc; anim: CoreObj; kfs: CoreObj[] }) {
   const s = useEditor.getState();
   const readOnly = useEditor((st) => st.readOnly);
@@ -716,24 +727,9 @@ function KeyframeInspector({ ab, anim, kfs }: { ab: ArtboardDoc; anim: CoreObj; 
     ? [prop(interp, 'x1'), prop(interp, 'y1'), prop(interp, 'x2'), prop(interp, 'y2')]
     : EASE_PRESETS['Ease In Out'];
   const apply = (m: 'hold' | 'linear' | 'cubic', b?: [number, number, number, number], transient = false) =>
-    s.commit((d) => {
-      const a = findArtboard(d, ab.id)!;
-      const an = a.animations.find((x) => x.id === anim.id)!;
-      const ids = new Set(kfs.map((k) => k.id));
-      setInterpolation(
-        a,
-        allKeyframes(an)
-          .filter(({ kf }) => ids.has(kf.id))
-          .map(({ kf }) => kf),
-        m,
-        b,
-      );
-    }, transient);
+    setKeyInterpolation(ab, anim, new Set(kfs.map((k) => k.id)), m, b, transient);
   const del = () => {
-    s.commit((d) => {
-      const a = findArtboard(d, ab.id)!;
-      removeKeyframes(a, a.animations.find((x) => x.id === anim.id)!, new Set(kfs.map((k) => k.id)));
-    });
+    editAnimation(ab.id, anim.id, (an, a) => removeKeyframes(a, an, new Set(kfs.map((k) => k.id))));
     s.set('selectedKeyframes', []);
   };
   const value = first.props.value;
@@ -755,9 +751,8 @@ function KeyframeInspector({ ab, anim, kfs }: { ab: ArtboardDoc; anim: CoreObj; 
             precision={3}
             disabled={readOnly}
             onChange={(v, t) =>
-              s.commit((d) => {
-                const a = findArtboard(d, ab.id)!;
-                const k = allKeyframes(a.animations.find((x) => x.id === anim.id)!).find(({ kf }) => kf.id === first.id);
+              editAnimation(ab.id, anim.id, (an) => {
+                const k = allKeyframes(an).find(({ kf }) => kf.id === first.id);
                 if (k) k.kf.props.value = v;
               }, t)
             }
@@ -868,18 +863,7 @@ function keyframeMenu(ab: ArtboardDoc, anim: CoreObj): MenuItem[] {
   const s = useEditor.getState();
   const ids = new Set(s.selectedKeyframes);
   const setInterp = (mode: 'hold' | 'linear' | 'cubic', bezier?: [number, number, number, number]) =>
-    s.commit((d) => {
-      const a = findArtboard(d, ab.id)!;
-      const an = a.animations.find((x) => x.id === anim.id)!;
-      setInterpolation(
-        a,
-        allKeyframes(an)
-          .filter(({ kf }) => ids.has(kf.id))
-          .map(({ kf }) => kf),
-        mode,
-        bezier,
-      );
-    });
+    setKeyInterpolation(ab, anim, ids, mode, bezier);
   const frames = allKeyframes(anim)
     .filter(({ kf }) => ids.has(kf.id))
     .map(({ kf }) => prop(kf, 'frame'));

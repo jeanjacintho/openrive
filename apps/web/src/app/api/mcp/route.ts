@@ -4,7 +4,7 @@ import { createMcpServer } from '@openrive/cli/mcp-server';
 import { env } from '@openrive/shared/env';
 import { requireMcpUser } from '@/lib/server/auth';
 import { limitedRequest, MAX_MCP_BODY_BYTES, requireSameOrigin } from '@/lib/server/route';
-import { isMcpStateless, statelessMethodError } from '@/lib/server/mcp-mode';
+import { statelessMethodError } from '@/lib/server/mcp-mode';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -20,8 +20,8 @@ type Session = {
 };
 
 // Stateful mode is retained for local/self-hosted clients that use session
-// resumability. Cloud defaults to stateless mode so every request is safe to
-// route to any replica without depending on in-process session memory.
+// resumability. OPENRIVE_MCP_STATELESS makes every request safe to route to any
+// replica without depending on in-process session memory.
 const sessions = new Map<string, Session>();
 const SESSION_TTL_MS = 30 * 60 * 1000;
 const MAX_SESSIONS = 256;
@@ -85,7 +85,7 @@ async function handle(request: Request): Promise<Response> {
   const guard = await userForRequest(request);
   if (guard.response) return guard.response;
   const user = guard.user;
-  if (isMcpStateless(env())) {
+  if (env().OPENRIVE_MCP_STATELESS) {
     const unsupportedMethod = statelessMethodError(request.method);
     if (unsupportedMethod) return unsupportedMethod;
     return statelessHandle(request, user);

@@ -203,7 +203,7 @@ export function McpSettingsView({
               <KeyRound size={18} className="text-t2 mt-0.5 shrink-0" />
               <div>
                 <h2 id="local-mcp-heading" className="font-semibold">No API key needed here</h2>
-                <p className="text-t2 mt-1">{mode === 'desktop' ? 'The desktop app keeps MCP on the local machine and does not require a cloud credential.' : 'This login-free local mode uses the CLI stdio connection instead of remote API keys.'}</p>
+                <p className="text-t2 mt-1">{mode === 'desktop' ? 'The desktop app keeps MCP on the local machine and does not require an API key.' : 'This login-free local mode uses the CLI stdio connection instead of remote API keys.'}</p>
               </div>
             </div>
           </section>

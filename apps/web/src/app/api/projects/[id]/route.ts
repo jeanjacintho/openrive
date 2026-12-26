@@ -1,9 +1,8 @@
-import { ConflictError, deleteProject, getProject, getProjectAsset, getProjectMeta, listUsers, updateProject } from '@openrive/db';
+import { ConflictError, deleteProject, getProject, getProjectMeta, listUsers, updateProject } from '@openrive/db';
 import { updateProjectSchema } from '@openrive/shared';
 import { fromBase64 } from '@openrive/shared/serialize';
 import { body, fail, handler, json, notFound, MAX_PROJECT_JSON_BODY_BYTES } from '@/lib/server/route';
 import { canSeeProject, canTransferProject, requireEdit, requireProjectManager, requireIdAndUser } from '@/lib/server/auth';
-import { cloudEdition, removeProjectRiv, uploadProjectRiv } from '@/lib/server/project-storage';
 
 export const dynamic = 'force-dynamic';
 
@@ -47,31 +46,22 @@ export const PUT = handler(async (request: Request, ctx: RouteContext<'/api/proj
     ...(ownerId !== undefined ? { ownerId } : {}),
     ...(sharedWith !== undefined ? { sharedWith: [...new Set(sharedWith)] } : {}),
   };
-  const bytes = riv ? fromBase64(riv) : undefined;
-  const oldAsset = bytes && cloudEdition() ? await getProjectAsset(id) : null;
-  const effectiveExpectedUpdatedAt = expectedUpdatedAt ?? oldAsset?.updatedAt;
-  const newKey = bytes && cloudEdition() ? await uploadProjectRiv(id, bytes) : undefined;
   let meta: Awaited<ReturnType<typeof updateProject>>;
   try {
     meta = await updateProject(
       id,
       {
         ...patch,
-        ...(bytes ? (cloudEdition() ? { riv: null, rivStorageKey: newKey } : { riv: bytes }) : {}),
+        ...(riv ? { riv: fromBase64(riv) } : {}),
         ...accessPatch,
       },
-      { expectedUpdatedAt: effectiveExpectedUpdatedAt },
+      { expectedUpdatedAt },
     );
   } catch (e) {
-    if (newKey) await removeProjectRiv(newKey);
     if (e instanceof ConflictError) return json({ error: 'Conflict', meta: e.meta }, 409);
     throw e;
   }
-  if (!meta) {
-    if (newKey) await removeProjectRiv(newKey);
-    return notFound();
-  }
-  if (newKey && oldAsset?.rivStorageKey && oldAsset.rivStorageKey !== newKey) await removeProjectRiv(oldAsset.rivStorageKey);
+  if (!meta) return notFound();
   return json(meta);
 });
 
@@ -82,9 +72,7 @@ export const DELETE = handler(async (_request: Request, ctx: RouteContext<'/api/
   if (!existing) return notFound();
   const denied = requireProjectManager(user, existing);
   if (denied) return denied;
-  const asset = await getProjectAsset(id);
   const deleted = await deleteProject(id, { expectedUpdatedAt: existing.updatedAt });
   if (!deleted) return fail('Project changed while it was being deleted; reload and try again', 409);
-  if (cloudEdition()) await removeProjectRiv(asset?.rivStorageKey);
   return json({ ok: true });
 });

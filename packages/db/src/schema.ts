@@ -182,7 +182,7 @@ export const projects = pgTable('projects', {
   doc: text('doc'),
   /** exported Rive file */
   riv: bytes('riv'),
-  /** object-storage key used by cloud deployments; null means the file is in riv */
+  /** unused since the cloud edition was removed; kept so upgrading never drops a column */
   rivStorageKey: text('riv_storage_key'),
 }, (table) => [
   index('projects_owner_id_idx').on(table.ownerId),

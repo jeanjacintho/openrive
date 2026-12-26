@@ -471,6 +471,15 @@ export function useActiveArtboard(): ArtboardDoc | undefined {
   return useEditor((s) => (s.doc ? findArtboard(s.doc, s.activeArtboardId) : undefined));
 }
 
+/** Commits a change to one animation, if it still exists. */
+export function editAnimation(artboardId: string, animationId: string, fn: (anim: CoreObj, ab: ArtboardDoc) => void, transient = false) {
+  useEditor.getState().commit((d) => {
+    const ab = findArtboard(d, artboardId);
+    const anim = ab?.animations.find((a) => a.id === animationId);
+    if (ab && anim) fn(anim, ab);
+  }, transient);
+}
+
 export function getActive() {
   const s = useEditor.getState();
   const ab = s.doc ? findArtboard(s.doc, s.activeArtboardId) : undefined;

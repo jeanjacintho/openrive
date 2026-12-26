@@ -7,8 +7,13 @@
 - Import Rive Markup Language (#17): `openrive rml <folder|file.rml> [out.riv]` compiles RML scenes and Rive CLI project folders to `.riv`, and `openrive import` opens them as projects. Scenes built by the current Rive CLI compile byte-identically (`bun run test:rml-corpus -- <rml-corpus-dir>`). See [docs/rml.md](docs/rml.md).
 - Regenerate the format definitions from the upstream format definitions (adds `TextStyleDecoration` and `ScriptInputComponent`).
 
+### Removed
+
+- The cloud edition: `OPENRIVE_EDITION=cloud`, S3-compatible object storage (`OPENRIVE_STORAGE_*`), `OPENRIVE_ALLOW_INSECURE_INTERNAL_SERVICES`, mandatory email verification and the `/verify-email` page. Local and self-hosted keep `.riv` files in the database as before; `OPENRIVE_EDITION=cloud` now stops startup with a message. The `riv_storage_key` column stays, unused.
+
 ### Fixed
 
+- Creating or duplicating a project through the API without an `ownerId` no longer fails with a 500: it belongs to the current user.
 - Timeline: keyframe rows line up with their property names again, and box selection picks the keyframes inside the box.
 - A drag in the editor now ends when the system cancels the pointer, instead of staying stuck.
 - Restore the `shadcn` dependency that the shared stylesheet imports: a fresh clone failed to start or build. CI now runs the production build.

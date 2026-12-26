@@ -6,7 +6,6 @@ OpenRive has two ways of knowing who you are:
 | --- | --- | --- |
 | **Login-free** | a local run or the desktop app | pick a user from the header, as OpenRive has always worked |
 | **Sign-in** | self-hosted (a `DATABASE_URL` is set) | an email and a password, sessions, and an admin dashboard |
-| **Cloud sign-in** | `OPENRIVE_EDITION=cloud` | mandatory Better Auth sign-in, verified email ownership, PostgreSQL sessions and Redis rate limits |
 
 Set `OPENRIVE_AUTH` to choose explicitly:
 
@@ -16,8 +15,6 @@ OPENRIVE_AUTH=on     # always require sign-in (also with the embedded database)
 OPENRIVE_AUTH=off    # never require sign-in (single user on a trusted machine)
 ```
 
-Cloud deployments always require authentication; `OPENRIVE_AUTH=off` is rejected by startup configuration.
-
 Accounts are handled by [Better Auth](https://better-auth.com): email and password, no external provider. On shared
 servers, workspaces use Better Auth's organization plugin and global account administration uses its admin plugin.
 
@@ -25,15 +22,11 @@ servers, workspaces use Better Auth's organization plugin and global account adm
 
 Open the server in a browser. With nobody registered yet, OpenRive sends you to **/signup** to create the
 administrator account: a name, an email and a password of at least 8 characters. The first account to exist becomes
-the **administrator**; everyone who signs up later is an **editor**. In cloud, OpenRive emails a verification link
-and does not create a usable session until the address is verified. Sign-in attempts for an unverified account resend
-the link, and the verification page can send another link on request.
+the **administrator**; everyone who signs up later is an **editor**.
 
-In cloud, configure `RESEND_API_KEY` and `OPENRIVE_EMAIL_FROM` to send verification and workspace invitation emails.
-The sender must be verified in Resend. OpenRive requires verified email ownership before any cloud service is
-available, including existing browser sessions and MCP/API-key requests. Self-hosted instances can use SMTP via
-`OPENRIVE_SMTP_URL` and `OPENRIVE_EMAIL_FROM`, or Resend by setting `RESEND_API_KEY`; email verification remains
-optional there. Delivery errors do not leave a pending workspace invitation behind.
+Email is optional. To send workspace invitations and verification links, set `OPENRIVE_EMAIL_FROM` with either
+`OPENRIVE_SMTP_URL` or `RESEND_API_KEY` (the sender must be verified in Resend). An invited account verifies its address
+before it can accept the invitation. Delivery errors do not leave a pending workspace invitation behind.
 CLI and MCP API-key clients can select a workspace per request with the
 `X-OpenRive-Organization-Id` header. OpenRive validates membership and role on
 every request; the header never grants access by itself. A stateful MCP session
@@ -158,9 +151,5 @@ With the embedded database, stop the server first — it allows one process at a
 
 `OPENRIVE_ACCESS_TOKEN` is a different thing and can be combined with accounts: it puts HTTP Basic auth in front of
 the whole instance, so nothing is reachable at all without the shared password. Accounts then decide who may do what.
-
-## Upgrading existing cloud deployments
-
-Email verification is enforced for every cloud account after this change. Accounts created before the upgrade whose email is still unverified, including existing sessions and MCP/API keys, must verify their address from `/verify-email` (or the sign-in flow) before they can access OpenRive.
 
 In login-free local mode, the `x-openrive-user-id` header or `openrive:user` cookie can select a local user; local mode has no per-user boundary and is not a security isolation mechanism. When `OPENRIVE_ACCESS_TOKEN` is set, local-user selection is ignored and requests act as the default admin.

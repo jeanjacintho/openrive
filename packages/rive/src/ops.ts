@@ -623,7 +623,7 @@ export interface ClipboardData {
   assets: CoreObj[];
 }
 
-function assetBytes(a: CoreObj): Uint8Array | undefined {
+export function assetBytes(a: CoreObj): Uint8Array | undefined {
   const c = a.children?.find((x) => x.type === 'FileAssetContents');
   return c?.props.bytes instanceof Uint8Array ? c.props.bytes : undefined;
 }

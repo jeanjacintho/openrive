@@ -3,7 +3,6 @@
 import {
   auth,
   authEnabled,
-  emailVerificationRequired,
   canEditProject,
   canManageProject,
   canShareProject,
@@ -52,7 +51,6 @@ async function resolveApiKeyUser(requestHeaders: Headers): Promise<UserResolutio
   }
   const account = await getAccount(result.key.referenceId);
   if (!account || account.disabled) return { user: null, error: fail('The account associated with this MCP API key is disabled or unavailable.', 401) };
-  if (emailVerificationRequired() && !account.emailVerified) return { user: null, error: fail('Verify the account email address before using its MCP API key.', 403) };
   const organizationId = requestHeaders.get('x-openrive-organization-id');
   if (!organizationId) return { user: account };
   const role = await getOrganizationMemberRole(organizationId, account.id);

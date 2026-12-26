@@ -8,7 +8,7 @@ It runs over **stdio** or the web app's authenticated **Streamable HTTP** endpoi
 app. Open the returned editor link to watch the result appear live.
 
 The web app's **AI & API** page is the central connection surface. It shows the correct MCP endpoint for the current
-edition, lets signed-in cloud and self-hosted users create or revoke scoped API keys, and explains the key-free local
+edition, lets signed-in self-hosted users create or revoke scoped API keys, and explains the key-free local
 CLI or desktop connection.
 
 The editor and MCP server share the same Rive editing core. MCP responses include machine-readable structured content
@@ -53,9 +53,9 @@ Using Docker? Run it inside the container:
 { "command": "docker", "args": ["compose", "-f", "/path/to/OpenRive/docker-compose.yml", "exec", "-T", "openrive", "openrive", "mcp", "--standalone"] }
 ```
 
-## Cloud and self-hosted HTTP MCP
+## Self-hosted HTTP MCP
 
-Authenticated self-hosted and cloud deployments expose MCP at `/api/mcp`. Create a short-lived, user-scoped bearer
+Authenticated self-hosted deployments expose MCP at `/api/mcp`. Create a short-lived, user-scoped bearer
 key from a signed-in browser session:
 
 ```bash
@@ -74,9 +74,8 @@ scoped to the account that created it. MCP API keys allow 600 requests per minut
 rotating a key so a temporary throttle is not mistaken for expiration.
 
 Remote clients send `.riv` bytes to `import_riv` as `dataBase64`; `export_riv` returns `dataBase64` when no local path
-is supplied. Remote MCP never accepts server filesystem paths. Cloud HTTP MCP is stateless by default, so requests can
-reach any application replica without sticky routing. Set `OPENRIVE_MCP_STATELESS=false` only for a self-hosted
-deployment that intentionally uses stateful sessions and has load-balancer affinity configured. Stateless mode accepts POST
+is supplied. Remote MCP never accepts server filesystem paths. HTTP MCP keeps sessions in memory; behind
+a load balancer without session affinity, set `OPENRIVE_MCP_STATELESS=true` so requests can reach any replica. Stateless mode accepts POST
 requests only; clients that rely on the optional GET SSE stream or DELETE session termination should use stateful mode.
 
 The local desktop app serves the same `/api/mcp` route on its loopback origin. Its bundled server has authentication
