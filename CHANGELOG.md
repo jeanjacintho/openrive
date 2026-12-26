@@ -13,6 +13,7 @@
 
 ### Fixed
 
+- Desktop: the window uses the system's own minimize, maximize and close buttons on macOS, Windows and Linux instead of Windows-style ones drawn by the app.
 - Creating or duplicating a project through the API without an `ownerId` no longer fails with a 500: it belongs to the current user.
 - Timeline: keyframe rows line up with their property names again, and box selection picks the keyframes inside the box.
 - A drag in the editor now ends when the system cancels the pointer, instead of staying stuck.

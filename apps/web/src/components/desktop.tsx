@@ -1,17 +1,17 @@
 'use client';
 // Desktop-only pieces of the interface.
 //
-// The desktop window is frameless, and OpenRive's own top bars act as the
-// window handle: they carry the drag region (see .window-drag in globals.css)
-// and the window buttons sit at their right end. Desktop-only controls render
-// nothing in a browser tab; Help links fall back to normal browser links.
+// The window buttons are the system's own. On macOS they sit over OpenRive's top
+// bars, which make room for them and act as the window handle (see .window-drag
+// in globals.css). Desktop-only controls render nothing in a browser tab; Help
+// links fall back to normal browser links.
 //
 // The window loads the app over http rather than from views://, so it cannot
 // use Electrobun's bundled RPC bridge. The desktop main process runs a small
 // control server on 127.0.0.1 instead, and answers only requests carrying the
 // token it generated for this run.
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import { Check, Download, LoaderCircle, Minus, RefreshCw, Sparkles, Square, Copy as Restore, X } from 'lucide-react';
+import { Check, Download, LoaderCircle, RefreshCw, Sparkles, X } from 'lucide-react';
 import { APP_VERSION } from '@/lib/appVersion';
 
 export const LINKS = {
@@ -92,7 +92,7 @@ export function useDesktop(): Shell | null {
 
   useEffect(() => {
     if (!port) return;
-    document.documentElement.classList.add('desktop-chrome');
+    if (navigator.platform.startsWith('Mac')) document.documentElement.classList.add('desktop-mac');
     try {
       sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ port, token }));
     } catch {
@@ -129,54 +129,6 @@ export function openExternal(url: string) {
     return;
   }
   window.open(url, '_blank', 'noopener,noreferrer');
-}
-
-/** Minimise / maximise / close, for the right end of the app's top bar. */
-export function WindowControls() {
-  const shell = useDesktop();
-  const [maximized, setMaximized] = useState(false);
-
-  useEffect(() => {
-    if (!shell) return;
-    let active = true;
-    const refresh = async () => {
-      const state = await call<{ maximized?: boolean }>('/state');
-      if (active && typeof state?.maximized === 'boolean') setMaximized(state.maximized);
-    };
-    void refresh();
-    window.addEventListener('focus', refresh);
-    const timer = setInterval(refresh, 2000);
-    return () => {
-      active = false;
-      window.removeEventListener('focus', refresh);
-      clearInterval(timer);
-    };
-  }, [shell]);
-
-  const send = useCallback(async (action: 'minimize' | 'maximize' | 'close') => {
-    const state = await call<{ maximized?: boolean }>(`/${action}`);
-    if (typeof state?.maximized === 'boolean') setMaximized(state.maximized);
-  }, []);
-
-  if (!shell) return null;
-
-  return (
-    <div className="flex items-stretch self-stretch -mr-2 ml-1">
-      <button className="w-11 flex items-center justify-center text-t1 hover:bg-bg3" title="Minimise" onClick={() => void send('minimize')}>
-        <Minus size={14} />
-      </button>
-      <button
-        className="w-11 flex items-center justify-center text-t1 hover:bg-bg3"
-        title={maximized ? 'Restore' : 'Maximise'}
-        onClick={() => void send('maximize')}
-      >
-        {maximized ? <Restore size={12} /> : <Square size={11} />}
-      </button>
-      <button className="w-11 flex items-center justify-center text-t1 hover:bg-[#c42b1c] hover:text-white" title="Close" onClick={() => void send('close')}>
-        <X size={14} />
-      </button>
-    </div>
-  );
 }
 
 // ---------------------------------------------------------------------------

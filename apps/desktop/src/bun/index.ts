@@ -1,16 +1,15 @@
 // OpenRive desktop (Electrobun).
 //
 // The main process starts the bundled Next.js standalone server on a free local
-// port, then opens a frameless window on it. The window has no native chrome:
-// the app's own top bars are the window handle (see apps/web/src/components/
-// desktop.tsx) and they talk back through the small control server below,
-// because the page is served over http rather than from views://.
+// port, then opens a window on it with the system's own window buttons. The page
+// (see apps/web/src/components/desktop.tsx) talks back through the small control
+// server below, because it is served over http rather than from views://.
 //
 // Projects live in the user's application data folder (embedded PostgreSQL), or
 // in DATABASE_URL when one is set.
 import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { BrowserWindow, PATHS, Updater, Utils } from 'electrobun/main';
+import Electrobun, { BrowserWindow, PATHS, Updater, Utils } from 'electrobun/main';
 
 const dataDir = join(Utils.paths.userData, 'data');
 mkdirSync(dataDir, { recursive: true });
@@ -74,10 +73,7 @@ for (let attempt = 0; attempt < 5; attempt++) {
 if (!server) throw new Error('The OpenRive server could not bind a local port after five attempts.');
 
 // ---------------------------------------------------------------------------
-// Window controls for the web-drawn title bar.
-//
-// Dragging needs nothing: Electrobun's preload handles the app-region CSS. The
-// buttons do need to reach the native window, so the main process listens on
+// Control server for the page: external links and updates. It listens on
 // 127.0.0.1 and only answers requests carrying this run's token.
 
 const token = crypto.randomUUID();
@@ -283,13 +279,6 @@ const control = Bun.serve({
     if (searchParams.get('token') !== token) return new Response('no', { status: 403, headers });
 
     switch (pathname) {
-      case '/minimize':
-        window.minimize();
-        break;
-      case '/maximize':
-        if (window.isMaximized()) window.unmaximize();
-        else window.maximize();
-        break;
       case '/close':
         window.close(); void shutdown();
         break;
@@ -299,8 +288,6 @@ const control = Bun.serve({
         if (/^https:\/\//.test(target)) Utils.openExternal(target);
         break;
       }
-      case '/state':
-        return Response.json({ maximized: window.isMaximized() }, { headers });
       case '/update/state':
         if (request.method !== 'GET') return new Response('method not allowed', { status: 405, headers });
         return Response.json(updates, { headers });
@@ -333,19 +320,19 @@ const control = Bun.serve({
       default:
         return new Response('not found', { status: 404, headers });
     }
-    return Response.json({ ok: true, maximized: window.isMaximized() }, { headers });
+    return Response.json({ ok: true }, { headers });
   },
 });
 
-// the page reads these and draws its own title bar
+// the page reads these to reach the control server
 const appUrl = `${url}/?desktop=1&controlPort=${controlPort}&controlToken=${token}`;
 
 const window = new BrowserWindow({
   title: 'OpenRive',
   url: ready ? appUrl : `views://mainview/index.html?controlPort=${controlPort}&controlToken=${token}`,
   frame: { width: 1440, height: 900, x: 60, y: 60 },
-  // no native chrome when the app is loaded: it draws its own title bar; the fallback page keeps native controls
-  titleBarStyle: ready ? 'hidden' : 'default',
+  // macOS puts its window buttons over the app's own top bar; Windows and Linux keep their normal title bar
+  titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
 });
 
 let shuttingDown = false;
@@ -362,6 +349,9 @@ const shutdown = async () => {
 process.once('SIGINT', () => void shutdown());
 process.once('SIGTERM', () => void shutdown());
 process.once('exit', () => { server?.kill(); });
+// The system's close button and Cmd+Q quit natively, without the exit event above.
+// An update asks first too, but may still fail and keep the app running.
+Electrobun.events.on('before-quit', () => { if (!updates.installing) server?.kill(); });
 
 if (!ready) {
   void waitForServer(url, 30_000).then((isReady) => {

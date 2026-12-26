@@ -36,7 +36,7 @@ import { Tool, useEditor } from '@/lib/store/editor';
 import { useCurrentUser } from '@/lib/client/session';
 import { Avatar } from '../Avatar';
 import { AppIcon } from '../AppHeader';
-import { HelpMenuItems, UpdateMenuSection, WindowControls } from '../desktop';
+import { HelpMenuItems, UpdateMenuSection } from '../desktop';
 import { usePrefs } from '@/lib/client/prefs';
 import { useEditorToolbarLayout } from '@/lib/client/useEditorLayout';
 
@@ -284,7 +284,6 @@ export function TopBar({ onSave, onExport, onExportSource, onExportAnimation, on
           <Avatar user={user} size={26} />
         </div>
       )}
-      <WindowControls />
     </div>
   );
 }

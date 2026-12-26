@@ -89,40 +89,31 @@ body {
   overscroll-behavior: none;
 }
 
-/* In the desktop app the window has no native frame: OpenRive's own top bars
-   are the window handle. Anything interactive inside them stays clickable.
-   --electrobun-app-region is what the desktop preload reads when it decides
-   whether a press starts a window move. It comes first because the CSS build
-   drops -webkit-app-region, while a custom property always survives. */
-html.desktop-chrome .window-drag {
+/* On macOS the desktop window has no title bar of its own: OpenRive's top bars
+   are the window handle and leave room for the system's window buttons. Anything
+   interactive inside them stays clickable. --electrobun-app-region is what the
+   desktop preload reads when it decides whether a press starts a window move. It
+   comes first because the CSS build drops -webkit-app-region, while a custom
+   property always survives. */
+html.desktop-mac .window-drag {
+  padding-left: 80px;
   --electrobun-app-region: drag;
   -webkit-app-region: drag;
   app-region: drag;
 }
 
-/* The desktop window is frameless, so give the rendered shell its own subtle
-   corner treatment instead of leaving the app surface perfectly square. */
-html.desktop-chrome {
-  background: transparent;
+/* The window buttons have one fixed position, centered on the editor's bar. */
+html.desktop-mac .app-header {
+  height: calc(var(--spacing) * 11);
 }
 
-html.desktop-chrome,
-html.desktop-chrome body {
-  border-radius: 10px;
-}
-
-html.desktop-chrome body {
-  overflow: auto;
-  border: 1px solid var(--line);
-  box-sizing: border-box;
-}
-html.desktop-chrome .window-drag button,
-html.desktop-chrome .window-drag a,
-html.desktop-chrome .window-drag input,
-html.desktop-chrome .window-drag select,
-html.desktop-chrome .window-drag label,
-html.desktop-chrome .window-drag [role='button'],
-html.desktop-chrome .window-drag [contenteditable='true'] {
+html.desktop-mac .window-drag button,
+html.desktop-mac .window-drag a,
+html.desktop-mac .window-drag input,
+html.desktop-mac .window-drag select,
+html.desktop-mac .window-drag label,
+html.desktop-mac .window-drag [role='button'],
+html.desktop-mac .window-drag [contenteditable='true'] {
   --electrobun-app-region: no-drag;
   -webkit-app-region: no-drag;
   app-region: no-drag;
