@@ -105,7 +105,7 @@ To build the image from this checkout instead of pulling a published image:
 docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 ```
 
-See [Self-hosting](docs/self-hosting.md) for reverse proxies, backups, Docker Desktop, and cloud/team configuration.
+See [Self-hosting](docs/self-hosting.md) for reverse proxies, backups, Docker Desktop, and team configuration.
 
 ## Templates and formats
 

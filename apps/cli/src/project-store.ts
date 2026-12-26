@@ -12,7 +12,6 @@ import { getTemplate, TEMPLATES } from '@openrive/rive/templates';
 import { isAdministratorRole, MAX_RIV_BYTES, type ProjectMeta } from '@openrive/shared';
 import { env } from '@openrive/shared/env';
 import { parseDoc, stringifyDoc } from '@openrive/shared/serialize';
-import { createObjectStorage, projectRivKey, type ObjectStorage } from '@openrive/storage';
 
 /** Repository root (apps/cli/src -> ../../..), used for bundled fonts and examples. */
 export const PROJECT_ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '../../..');
@@ -24,65 +23,20 @@ function publicDir(): string {
   return candidates.find((candidate) => existsSync(candidate)) ?? WEB_PUBLIC;
 }
 
+export { getProjectRiv } from '@openrive/db';
 export { storage, TEMPLATES, EXAMPLES };
 
 export class StoreError extends Error {}
 
-let objectStorage: Promise<ObjectStorage> | null = null;
-const cloudEdition = () => env().OPENRIVE_EDITION === 'cloud';
-const blobs = () =>
-  (objectStorage ??= Promise.resolve()
-    .then(() => createObjectStorage())
-    .catch((error) => {
-      objectStorage = null;
-      throw error;
-    }));
-
 export async function closeProjectStore() {
-  const client = await objectStorage?.catch(() => null);
-  objectStorage = null;
-  client?.close();
   await storage.closeDatabase();
 }
 
-async function prepareProjectRiv(id: string, bytes: Uint8Array) {
-  if (!cloudEdition()) return { patch: { riv: bytes } as const, key: undefined, previousKey: undefined, previousUpdatedAt: undefined };
-  const previous = await storage.getProjectAsset(id);
-  const key = projectRivKey(id);
-  await (await blobs()).put(key, bytes, 'application/octet-stream');
-  return { patch: { riv: null, rivStorageKey: key } as const, key, previousKey: previous?.rivStorageKey, previousUpdatedAt: previous?.updatedAt };
-}
-
-async function createStoredProject(input: Parameters<typeof storage.createProject>[0], bytes: Uint8Array) {
-  const meta = await storage.createProject({ ...input, riv: cloudEdition() ? undefined : bytes });
-  if (!cloudEdition()) return meta;
-  let key: string | undefined;
-  try {
-    key = projectRivKey(meta.id);
-    await (await blobs()).put(key, bytes, 'application/octet-stream');
-    const pointed = await storage.updateProject(meta.id, { riv: null, rivStorageKey: key }, { touchUpdatedAt: false });
-    if (!pointed) throw new StoreError(`Project "${meta.id}" disappeared while saving its file`);
-    return pointed;
-  } catch (error) {
-    await storage.deleteProject(meta.id).catch(() => {});
-    if (key) await (await blobs()).delete(key).catch(() => {});
-    throw error;
-  }
-}
-
-export async function getProjectRiv(id: string): Promise<Uint8Array | null> {
-  const asset = await storage.getProjectAsset(id);
-  if (!asset) return null;
-  if (asset.riv) return asset.riv;
-  return asset.rivStorageKey ? (await blobs()).get(asset.rivStorageKey) : null;
-}
-
 export async function deleteProject(id: string) {
-  const asset = await storage.getProjectAsset(id);
-  if (!asset) return;
-  const deleted = await storage.deleteProject(id, { expectedUpdatedAt: asset.updatedAt });
+  const meta = await storage.getProjectMeta(id);
+  if (!meta) return;
+  const deleted = await storage.deleteProject(id, { expectedUpdatedAt: meta.updatedAt });
   if (!deleted) throw new StoreError(`Project "${id}" changed while it was being deleted; try again`);
-  if (cloudEdition() && asset.rivStorageKey) await (await blobs()).delete(asset.rivStorageKey);
 }
 
 export function loadFont(name = 'Inter') {
@@ -127,23 +81,8 @@ export async function loadDoc(ref: string | ProjectMeta, filter?: (project: Proj
 }
 
 export async function saveDoc(id: string, doc: RiveDoc, expectedUpdatedAt?: number) {
-  const prepared = await prepareProjectRiv(id, exportRiv(doc));
-  const effectiveExpectedUpdatedAt = expectedUpdatedAt ?? prepared.previousUpdatedAt;
-  let updated: ProjectMeta | null;
-  try {
-    updated = await storage.updateProject(id, { doc: stringifyDoc(doc), ...docStats(doc), ...prepared.patch }, { expectedUpdatedAt: effectiveExpectedUpdatedAt });
-    if (!updated) throw new StoreError(`Project "${id}" changed while it was being saved; reload and try again`);
-  } catch (error) {
-    if (prepared.key) await (await blobs()).delete(prepared.key).catch(() => {});
-    throw error;
-  }
-  if (prepared.previousKey && prepared.previousKey !== prepared.key) {
-    try {
-      await (await blobs()).delete(prepared.previousKey);
-    } catch (error) {
-      console.error('Could not remove an old OpenRive object', error instanceof Error ? error.message : error);
-    }
-  }
+  const updated = await storage.updateProject(id, { doc: stringifyDoc(doc), ...docStats(doc), riv: exportRiv(doc) }, { expectedUpdatedAt });
+  if (!updated) throw new StoreError(`Project "${id}" changed while it was being saved; reload and try again`);
   return updated;
 }
 
@@ -191,14 +130,7 @@ export async function createProject(name: string, template = 'blank', ownerId?: 
     throw new StoreError(`Unknown template "${template}". Available: ${[...TEMPLATES, ...EXAMPLES].map((x) => x.id).join(', ')}`);
   }
   const doc = fromTemplate ? fromTemplate.build(loadFont()) : importRiv(new Uint8Array(readFileSync(path.join(publicDir(), example!.file))));
-  const riv = exportRiv(doc);
-  return createStoredProject({
-    name,
-    ownerId: ownerId ?? (await defaultOwner()),
-    ...(organizationId ? { organizationId } : {}),
-    doc: stringifyDoc(doc),
-    ...docStats(doc),
-  }, riv);
+  return importDoc(doc, name, ownerId, organizationId);
 }
 
 /** Name a project folder gives itself in rive.yaml, and its default artboard. */
@@ -291,26 +223,19 @@ export async function importFile(file: string, name?: string, ownerId?: string, 
 /** Imports already-uploaded bytes; used by the HTTP MCP transport as well as the CLI. */
 export async function importBytes(bytes: Uint8Array, name?: string, ownerId?: string, organizationId?: string) {
   if (bytes.byteLength > MAX_RIV_BYTES) throw new StoreError('The .riv file is larger than the 100 MB upload limit');
-  const doc = importRiv(bytes);
-  const riv = exportRiv(doc);
-  return createStoredProject({
-    name: name ?? 'Untitled',
-    ownerId: ownerId ?? (await defaultOwner()),
-    ...(organizationId ? { organizationId } : {}),
-    doc: stringifyDoc(doc),
-    ...docStats(doc),
-  }, riv);
+  return importDoc(importRiv(bytes), name, ownerId, organizationId);
 }
 
-/** Imports an already-decoded editable document using the same storage path for every edition. */
+/** Imports an already-decoded editable document. */
 export async function importDoc(doc: RiveDoc, name = 'Untitled', ownerId?: string, organizationId?: string) {
   const riv = exportRiv(doc);
   if (riv.byteLength > MAX_RIV_BYTES) throw new StoreError('The converted .riv file is larger than the 100 MB upload limit');
-  return createStoredProject({
+  return storage.createProject({
     name,
     ownerId: ownerId ?? (await defaultOwner()),
     ...(organizationId ? { organizationId } : {}),
     doc: stringifyDoc(doc),
     ...docStats(doc),
-  }, riv);
+    riv,
+  });
 }

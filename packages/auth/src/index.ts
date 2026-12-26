@@ -79,9 +79,6 @@ const accountUserRole = accountAdminAccess.newRole({ user: [], session: [] });
 /** Is a sign-in required for this deployment? */
 export const authEnabled = authRequired;
 
-/** Cloud accounts must prove control of their address before using OpenRive. */
-export const emailVerificationRequired = () => env().OPENRIVE_EDITION === 'cloud';
-
 /** Who may create an account from the sign-up page. */
 export const signupMode = () => env().OPENRIVE_SIGNUP;
 
@@ -215,7 +212,7 @@ const verificationEmailHtml = (name: string, url: string) => {
       <div style="padding:36px 32px;background:#fff;border:1px solid #e8e6ee;border-top:0;border-radius:0 0 16px 16px">
         <p style="margin:0 0 18px;font-size:16px">Hi ${safeName},</p>
         <h1 style="margin:0 0 14px;font-size:24px;line-height:1.25;letter-spacing:-.5px">Verify your email address</h1>
-        <p style="margin:0 0 26px;color:#625f6d;font-size:15px;line-height:1.6">Confirm this address to finish setting up your OpenRive account and access your cloud workspace.</p>
+        <p style="margin:0 0 26px;color:#625f6d;font-size:15px;line-height:1.6">Confirm this address to finish setting up your OpenRive account.</p>
         <p style="margin:0 0 28px"><a href="${safeUrl}" style="display:inline-block;padding:13px 20px;border-radius:9px;background:#7857ff;color:#fff;text-decoration:none;font-size:14px;font-weight:700">Verify email address</a></p>
         <p style="margin:0 0 10px;color:#777481;font-size:12px;line-height:1.5">This link expires in 24 hours. If you did not create an OpenRive account, you can ignore this message.</p>
         <p style="margin:0;color:#777481;font-size:12px;line-height:1.5;word-break:break-all">Button not working? Copy this link:<br>${safeUrl}</p>
@@ -260,7 +257,6 @@ async function build() {
     }),
     emailAndPassword: {
       enabled: true,
-      requireEmailVerification: emailVerificationRequired(),
       autoSignIn: true,
       minPasswordLength: 8,
       maxPasswordLength: 200,
@@ -280,7 +276,7 @@ async function build() {
             await sendAuthEmail(
               user.email,
               'Verify your OpenRive email address',
-              `Hi ${user.name},\n\nVerify your email address to finish setting up OpenRive and access your cloud workspace. This link expires in 24 hours.\n\n${url}\n\nIf you did not create an OpenRive account, you can ignore this message.`,
+              `Hi ${user.name},\n\nVerify your email address to finish setting up OpenRive. This link expires in 24 hours.\n\n${url}\n\nIf you did not create an OpenRive account, you can ignore this message.`,
               verificationEmailHtml(user.name, url),
             );
           },
@@ -446,7 +442,6 @@ async function build() {
             if (hasWorkspaceCapability(member.role, 'deleteWorkspace')) throw new APIError('FORBIDDEN', { message: 'Transfer workspace ownership through the owner account before changing this role' });
           },
           beforeAcceptInvitation: async ({ invitation, user }) => {
-            if (emailVerificationRequired() && !user.emailVerified) throw new APIError('FORBIDDEN', { message: 'Verify your email address before accepting this invitation' });
             if (user.email?.trim().toLowerCase() !== invitation.email.trim().toLowerCase()) {
               throw new APIError('FORBIDDEN', { message: 'Sign in with the email address this invitation was sent to' });
             }
@@ -508,15 +503,6 @@ export function auth(): Promise<Auth> {
 
 /** Cookie holding the session token, for anything that has to look at it directly. */
 export const SESSION_COOKIE = 'openrive.session_token';
-
-/** Send a verification message for an account created outside the sign-up endpoint. */
-async function sendAccountVerification(email: string): Promise<void> {
-  const settings = env();
-  const result = await (await auth()).api.sendVerificationEmail({
-    body: { email, callbackURL: new URL('/', settings.OPENRIVE_URL).href },
-  });
-  if (!result.status) throw new Error('Could not send the verification email');
-}
 
 // ---------------------------------------------------------------------------
 // Accounts, in the shape the rest of OpenRive uses (milliseconds, not dates)
@@ -580,7 +566,7 @@ export async function sessionUser(headers: Headers): Promise<Account | null> {
   const session = await instance.api.getSession({ headers }).catch(() => null);
   if (!session?.user) return null;
   const account = await getAccount(session.user.id);
-  if (!account || account.disabled || (emailVerificationRequired() && !account.emailVerified)) return null;
+  if (!account || account.disabled) return null;
   const organizationId = headers.get('x-openrive-organization-id') || session.session.activeOrganizationId;
   if (!organizationId) return account;
   return accountInOrganization(account, organizationId);
@@ -645,15 +631,6 @@ export async function createAccount(input: NewAccount): Promise<Account> {
     await conn.insert(schema.settings).values({ key: FIRST_ADMIN_CLAIM, value: id }).onConflictDoNothing();
   }
   if (input.password) await setPassword(id, input.password);
-  if (input.password && emailVerificationRequired() && email) {
-    try {
-      await sendAccountVerification(email);
-    } catch (error) {
-      // The account exists; keep the admin operation successful and let the
-      // public verification page re-send the link.
-      console.error('Could not send account verification email', error instanceof Error ? error.message : error);
-    }
-  }
   return toAccount(row!, !!input.password);
 }
 
@@ -674,7 +651,6 @@ export async function updateAccount(id: string, patch: AccountPatch): Promise<Ac
   const emailChanged = patch.email !== undefined && existingAccount?.email !== requestedEmail;
   if (patch.name !== undefined) values.name = patch.name.trim();
   if (patch.email !== undefined) values.email = requestedEmail;
-  if (emailChanged && emailVerificationRequired()) values.emailVerified = false;
   if (patch.role !== undefined) values.role = patch.role;
   if (patch.color !== undefined) values.color = patch.color;
   if (patch.disabled !== undefined) values.disabled = patch.disabled;
@@ -711,18 +687,7 @@ export async function updateAccount(id: string, patch: AccountPatch): Promise<Ac
   }
   // Credential, address or access changes invalidate every existing session.
   if (patch.password !== undefined || emailChanged || patch.disabled) await revokeUserSessions(id);
-  const updated = await getAccount(id);
-  if (emailVerificationRequired() && updated?.email && !updated.emailVerified
-    && (emailChanged ? updated.hasPassword : patch.password !== undefined)) {
-    try {
-      await sendAccountVerification(updated.email);
-    } catch (error) {
-      // Email/credential changes are already committed; verification can be
-      // requested again from the public verification page.
-      console.error('Could not send account verification email', error instanceof Error ? error.message : error);
-    }
-  }
-  return updated;
+  return getAccount(id);
 }
 
 /** Sets (or replaces) the password of an account. */

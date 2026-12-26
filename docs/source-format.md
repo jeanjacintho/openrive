@@ -28,8 +28,8 @@ openrive source export "Character" ./character.oriv
 openrive source import ./character.oriv "Character copy"
 ```
 
-The web Files page accepts `.riv` and `.oriv`; the editor's Export menu can save an `.oriv` backup. Local,
-self-hosted and cloud editions use the same source parser and document editing API.
+The web Files page accepts `.riv` and `.oriv`; the editor's Export menu can save an `.oriv` backup. Local and
+self-hosted editions use the same source parser and document editing API.
 
 ## CI checks and rendering
 

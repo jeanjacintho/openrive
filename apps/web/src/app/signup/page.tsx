@@ -2,8 +2,6 @@
 // Creating an account on a self-hosted OpenRive. The first one to exist becomes
 // the administrator; after that OPENRIVE_SIGNUP decides whether this page is
 // open to everyone or account creation belongs to an administrator.
-//
-// Cloud accounts must confirm their email before OpenRive creates a usable session.
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { AuthCard, AuthField, AuthLink } from '@/components/AuthCard';
@@ -12,7 +10,7 @@ import { useAuthPage } from '@/lib/client/useAuthPage';
 
 export default function SignUpPage() {
   const router = useRouter();
-  const { authEnabled, emailVerificationRequired, canSignUp, needsSetup, refresh, loaded } = useAuthPage();
+  const { authEnabled, canSignUp, needsSetup, refresh, loaded } = useAuthPage();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -30,10 +28,6 @@ export default function SignUpPage() {
     if (failure) {
       setError(authError(failure, 'Could not create the account'));
       setBusy(false);
-      return;
-    }
-    if (emailVerificationRequired) {
-      router.replace(`/verify-email?email=${encodeURIComponent(email.trim())}`);
       return;
     }
     await refresh();
@@ -85,7 +79,7 @@ export default function SignUpPage() {
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         placeholder="ada@example.com"
-        hint={emailVerificationRequired ? 'We will email you a link to verify this address before you can use OpenRive.' : 'Used to sign in.'}
+        hint="Used to sign in."
       />
       <AuthField
         label="Password"

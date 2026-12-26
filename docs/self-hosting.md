@@ -176,28 +176,6 @@ To build a standalone server bundle, run `NEXT_OUTPUT=standalone bun run build`;
 
 ---
 
-### Cloud edition
-
-The cloud edition stores `.riv` files in S3-compatible storage and needs PostgreSQL, Redis and a verified email sender.
-No Compose file is included for it: provide those services yourself and set these values in the deployment platform
-rather than committing them:
-
-```env
-OPENRIVE_EDITION=cloud
-OPENRIVE_URL=https://openrive.example.com
-OPENRIVE_AUTH_SECRET=<random 32+ character secret>
-DATABASE_URL=<PostgreSQL URL>
-OPENRIVE_REDIS_URL=<rediss:// URL>
-RESEND_API_KEY=<Resend API key>
-OPENRIVE_EMAIL_FROM=noreply@openrive.example.com
-OPENRIVE_STORAGE_ENDPOINT=<S3, R2 or MinIO endpoint>
-OPENRIVE_STORAGE_BUCKET=openrive
-OPENRIVE_STORAGE_ACCESS_KEY_ID=<storage access key>
-OPENRIVE_STORAGE_SECRET_ACCESS_KEY=<storage secret>
-```
-
-See [Configuration](configuration.md) for every variable. Billing is not part of this edition.
-
 ## HTTPS with a reverse proxy
 
 Put OpenRive behind a proxy that handles TLS.

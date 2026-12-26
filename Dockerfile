@@ -21,7 +21,6 @@ COPY packages/db/package.json packages/db/
 COPY packages/lottie/package.json packages/lottie/
 COPY packages/rive/package.json packages/rive/
 COPY packages/redis/package.json packages/redis/
-COPY packages/storage/package.json packages/storage/
 COPY packages/shared/package.json packages/shared/
 COPY packages/ui/package.json packages/ui/
 # --ignore-scripts: apps/web's postinstall writes into apps/web/public, which is

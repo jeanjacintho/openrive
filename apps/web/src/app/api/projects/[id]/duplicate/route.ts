@@ -1,9 +1,8 @@
 import { authEnabled, canCreateProject } from '@openrive/auth';
-import { deleteProject, duplicateProject, getProjectMeta } from '@openrive/db';
+import { duplicateProject, getProjectMeta } from '@openrive/db';
 import { duplicateProjectSchema } from '@openrive/shared';
 import { body, fail, handler, json, notFound } from '@/lib/server/route';
 import { canSeeProject, requireIdAndUser } from '@/lib/server/auth';
-import { cloudEdition, pointProjectRiv, readProjectRiv, removeProjectRiv, uploadProjectRiv } from '@/lib/server/project-storage';
 
 export const POST = handler(async (request: Request, ctx: RouteContext<'/api/projects/[id]/duplicate'>) => {
   const { id, user, error } = await requireIdAndUser(ctx);
@@ -15,19 +14,6 @@ export const POST = handler(async (request: Request, ctx: RouteContext<'/api/pro
   const parsed = await body(request, duplicateProjectSchema);
   if (parsed.error) return parsed.error;
   // with sign-in on the copy belongs to whoever duplicated it; login-free keeps the picked local user
-  const sourceBytes = cloudEdition() ? await readProjectRiv(id) : null;
-  let meta = await duplicateProject(id, authEnabled() ? user.id : parsed.data.ownerId);
-  if (meta && cloudEdition() && sourceBytes) {
-    let key: string | undefined;
-    try {
-      key = await uploadProjectRiv(meta.id, sourceBytes);
-      await pointProjectRiv(meta.id, key);
-      meta = (await getProjectMeta(meta.id)) ?? meta;
-    } catch (error) {
-      await deleteProject(meta.id);
-      await removeProjectRiv(key);
-      throw error;
-    }
-  }
+  const meta = await duplicateProject(id, authEnabled() ? user.id : parsed.data.ownerId || user.id);
   return meta ? json(meta, 201) : notFound();
 });
