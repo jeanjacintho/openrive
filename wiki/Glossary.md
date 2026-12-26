@@ -7,7 +7,7 @@ Rive and OpenRive terms, in alphabetical order.
 | **Asset** | A file embedded in or referenced by a `.riv`: image, font or audio. Managed in the Assets tab. |
 | **Auto-key** | In Animate mode, changing a property at the playhead creates a keyframe automatically. |
 | **Blend state** | A state that mixes several timelines by an input value. Preserved, but not editable yet. |
-| **Bones** | Skeleton used to deform artwork (skinning). Preserved, but not editable yet. |
+| **Bones** | Skeleton used to deform artwork (skinning). Created and edited with the Bone tool. |
 | **Clipping** | Masking an object's children to a shape. |
 | **Condition** | A rule on a transition (for example `hover == true`). All conditions must be true for it to fire. |
 | **Constraint** | A rule that positions an object relative to another (for example distance, follow). |

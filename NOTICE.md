@@ -17,15 +17,18 @@ to describe interoperability with the `.riv` file format and Rive runtimes.
 - **Core type definitions** — `packages/rive/src/core-defs.json` and `packages/rive/src/schema.ts` are generated
   from the upstream runtime's generated C++ headers (MIT, Copyright (c) 2020 Rive). The MIT license text is
   reproduced below.
+- **Upstream source code** — parts of this project derive from MIT-licensed code (Copyright (c) 2026 Upstand). The MIT
+  license text is reproduced below.
 - **Inter font** — `apps/web/public/fonts/` is distributed under the SIL Open Font License 1.1; see
   `apps/web/public/fonts/OFL.txt`.
 
-### MIT license text (Rive)
+### MIT license text
 
 ```text
 MIT License
 
 Copyright (c) 2020 Rive
+Copyright (c) 2026 Upstand
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

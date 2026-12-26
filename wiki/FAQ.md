@@ -18,7 +18,7 @@ No. Everything runs on your machine or your own server. The Rive runtime is serv
 
 **Can I open files made in the Rive editor?**
 Yes, if you exported them as `.riv` (File › Export for runtime in the Rive editor). Everything in them is preserved and plays.
-Some features (bones, meshes, nested artboards, …) can't be edited in OpenRive yet. See
+Some features (new image meshes, nested artboards, layouts, …) can't be edited in OpenRive yet. See
 [File Format](File-Format#what-can-be-edited).
 
 **Can I open `.rev` files?**

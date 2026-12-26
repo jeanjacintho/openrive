@@ -43,7 +43,7 @@ MinIO and `false` for AWS S3 or R2:
 | `OPENRIVE_TRUST_PROXY_HEADERS` | `false` | Trust forwarded host/protocol headers only when a trusted reverse proxy removes client-supplied copies. Existing reverse-proxy installs that relied on forwarded headers must set this to `true` after upgrading. |
 | `OPENRIVE_SESSION_DAYS` | `30` | How long a sign-in lasts |
 | `OPENRIVE_AUTH_SECRET` | generated | Optional 32+ character secret. If omitted, a durable secret is generated in the database. |
-| `OPENRIVE_SIGNUP` | `first` (`open` in cloud Compose) | `open`, `first`, or `off`; cloud Compose defaults to `open`, so set `first` or `off` on public deployments to restrict sign-ups. |
+| `OPENRIVE_SIGNUP` | `first` | `open`, `first`, or `off`. |
 | `RESEND_API_KEY` | – | Resend API key. Required for the cloud edition; also enables Resend delivery on self-hosted instances. |
 | `OPENRIVE_EMAIL_FROM` | – | Verified sender address used by Resend in cloud or SMTP when configured; required for cloud and with `OPENRIVE_SMTP_URL`. |
 | `OPENRIVE_SMTP_URL` | – | Optional SMTP transport (`smtp://` or `smtps://`) for self-hosted email. Resend is used when `RESEND_API_KEY` is set. |
@@ -67,15 +67,10 @@ MinIO and `false` for AWS S3 or R2:
 | `OPENRIVE_PORT` | `3000` | Host port published by compose |
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | `openrive` | Credentials of the bundled PostgreSQL. **Change the password.** |
 
-The regular `docker-compose.yml` is self-hosted. The private cloud stack is `docker-compose.cloud.yml`; it adds
-persistent MinIO object storage while keeping Redis memory-only. It requires `OPENRIVE_URL`, `OPENRIVE_AUTH_SECRET`,
-`POSTGRES_PASSWORD`, `MINIO_ROOT_USER`, and `MINIO_ROOT_PASSWORD`.
-The cloud stack requires `RESEND_API_KEY` and `OPENRIVE_EMAIL_FROM` for email verification and workspace invitations.
-Use a sender domain verified in Resend. New cloud accounts and any existing cloud sessions or API keys remain
-blocked from OpenRive until the account email is verified. The stack defaults `OPENRIVE_SIGNUP` to `open` so users
-can create accounts; the first account is still the administrator. Set it to `first` or `off` to restrict sign-up. The bundled
-`minio`/`minio-init` services are unused when `OPENRIVE_STORAGE_ENDPOINT` points at external S3/R2 storage; they are
-still started by the stack.
+`docker-compose.yml` runs the self-hosted edition. No Compose file is included for the
+[cloud edition](self-hosting.md#cloud-edition), which requires `RESEND_API_KEY` and `OPENRIVE_EMAIL_FROM` for email
+verification and workspace invitations. Use a sender domain verified in Resend. New cloud accounts and any existing
+cloud sessions or API keys remain blocked from OpenRive until the account email is verified.
 
 ## CLI, MCP and the desktop app
 

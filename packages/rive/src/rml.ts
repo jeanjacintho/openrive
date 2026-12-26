@@ -152,6 +152,8 @@ const ENUMS: Record<string, Record<string, number>> = {
     'tab', 'tabList', 'dialog', 'alertDialog', 'radioGroup', 'radioButton',
   ),
   loopValue: list('oneShot', 'loop', 'pingPong'),
+  'Stroke.cap': list('butt', 'round', 'square'),
+  'Stroke.join': list('miter', 'round', 'bevel'),
   fit: list('fill', 'contain', 'cover', 'fitWidth', 'fitHeight', 'none', 'scaleDown', 'layout'),
   trackType: list('autoSize', 'points', 'percent', 'fr'),
   collection: list('templateColumns', 'templateRows', 'autoColumns', 'autoRows'),
@@ -258,6 +260,16 @@ const FLAG_ATTRS: Record<string, [prop: string, bit: number]> = {
     ).map(([n, b]) => [n, ['stateFlags', b]]),
   ),
 };
+
+/**
+ * The runtime's ListenerAction::ParentKind, bits 1-2 of an action's flags: it
+ * looks for the owner there, and drops an action whose owner isn't of that kind.
+ */
+function actionParentKind(parentType: string | undefined): number {
+  if (parentType && isA(parentType, 'StateTransition')) return 1;
+  if (parentType && isA(parentType, 'LayerState')) return 2;
+  return 0; // a listener
+}
 
 // ---------------------------------------------------------------------------
 // Property order. The CLI writes a type's own properties first, then each base
@@ -430,6 +442,11 @@ export function importRml(sources: string | string[], options: RmlImportOptions 
       if (value === undefined) continue;
       if (name in defaults) delete obj.props[name]; // explicit values take the normal position
       if (!sameValue(value, defaultValue(type, name))) obj.props[name] = value;
+    }
+    if (isA(type, 'ListenerAction')) {
+      const flags = (Number(obj.props.flags ?? 0) & ~0b110) | (actionParentKind(parent && typeOf(parent)) << 1);
+      if (flags) obj.props.flags = flags;
+      else delete obj.props.flags;
     }
     if (componentParent !== undefined && isA(type, 'Component')) obj.props.parentId = componentParent;
     const lead = (LEADING_DEFAULTS[type] ?? []).filter((k) => !(k in el.attrs));
