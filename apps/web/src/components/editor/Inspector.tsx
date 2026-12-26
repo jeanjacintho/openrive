@@ -33,7 +33,7 @@ import { BoneParentControl, SkinControls, SkinWeightControls } from './RiggingCo
 import { artboardPos, buildScene, isEmpty, objectBounds, prop, sampleAnimation, Overrides, invert, setArtboardPos } from '@openrive/rive/scene';
 import { isA } from '@openrive/rive/schema';
 import { alignSelection } from './actions';
-import { useEditor } from '@/lib/store/editor';
+import { editAnimation, useEditor } from '@/lib/store/editor';
 import { ColorSwatch, KeyButton, NumberField, Row, Select, TextField } from './controls';
 import { bindingOf } from '@openrive/rive/theme';
 import { BUNDLED_FONTS, ensureFontAsset, fontAssets, textRuns, textStyles } from '@openrive/rive/text';
@@ -98,10 +98,7 @@ function useBinding(ab: ArtboardDoc | undefined, overrides: Overrides) {
     },
     toggleKey: (o: CoreObj, names: string[]) => {
       if (!anim || !ab) return;
-      useEditor.getState().commit((d) => {
-        const a = findArtboard(d, ab.id);
-        if (!a) return;
-        const an = a.animations.find((x) => x.id === anim.id)!;
+      editAnimation(ab.id, anim.id, (an, a) => {
         const target = findObj(a, o.id)!;
         const existing = names.map((n) => keyframeAt(an, o.id, o.type, n, frame)).filter((k): k is CoreObj => !!k);
         if (existing.length === names.length) {

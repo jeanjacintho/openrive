@@ -172,16 +172,20 @@ export class StageEngine {
     return this.pendingDoc !== null;
   }
 
-  private releaseInstances() {
+  private releasePlayback() {
     this.anim?.delete();
     this.anim = null;
     this.sm?.delete();
     this.sm = null;
     for (const vmi of this.vmis) vmi.unref?.();
     this.vmis = [];
+    this.inputs = [];
+  }
+
+  private releaseInstances() {
+    this.releasePlayback();
     for (const a of this.artboards) a.delete();
     this.artboards = [];
-    this.inputs = [];
     this.lastArtboardIndex = -1;
   }
 
@@ -189,13 +193,7 @@ export class StageEngine {
     const key = `${state.activeArtboardIndex}|${state.mode}|${state.animationIndex}|${state.previewStateMachineIndex}`;
     if (key === this.instanceKey || !this.file) return;
     this.instanceKey = key;
-    this.anim?.delete();
-    this.anim = null;
-    this.sm?.delete();
-    this.sm = null;
-    for (const vmi of this.vmis) vmi.unref?.();
-    this.vmis = [];
-    this.inputs = [];
+    this.releasePlayback();
     this.events = [];
     // fresh artboard instance = setup pose
     const i = state.activeArtboardIndex;

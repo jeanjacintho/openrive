@@ -554,28 +554,21 @@ export function hitTestShape(scene: Scene, x: number, y: number, tolerance = 4):
   return null;
 }
 
-export function isHidden(scene: Scene, id: string): boolean {
-  // Drawables hidden via the editor's collapse/hide flag (drawableFlags bit 0)
+/** Whether the object or one of its ancestors has this drawableFlags bit. */
+function hasDrawableFlag(scene: Scene, id: string, bit: number): boolean {
   let cur: string | null = id;
   let guard = 0;
   while (cur && guard++ < 100) {
     const n = scene.nodes.get(cur);
     if (!n) return false;
-    if (isA(n.obj.type, 'Drawable') && n.obj.type !== 'Artboard' && (prop(n.obj, 'drawableFlags', scene.overrides) & 1)) return true;
+    if (isA(n.obj.type, 'Drawable') && n.obj.type !== 'Artboard' && prop(n.obj, 'drawableFlags', scene.overrides) & bit) return true;
     cur = n.parent;
   }
   return false;
 }
 
-export function isLocked(scene: Scene, id: string): boolean {
-  // editor-only lock flag (drawableFlags bit 1), inherited from ancestors
-  let cur: string | null = id;
-  let guard = 0;
-  while (cur && guard++ < 100) {
-    const n = scene.nodes.get(cur);
-    if (!n) return false;
-    if (isA(n.obj.type, 'Drawable') && n.obj.type !== 'Artboard' && prop(n.obj, 'drawableFlags', scene.overrides) & 2) return true;
-    cur = n.parent;
-  }
-  return false;
-}
+/** Hidden with the editor's collapse/hide flag. */
+export const isHidden = (scene: Scene, id: string) => hasDrawableFlag(scene, id, 1);
+
+/** Locked in the editor; the runtime ignores this flag. */
+export const isLocked = (scene: Scene, id: string) => hasDrawableFlag(scene, id, 2);

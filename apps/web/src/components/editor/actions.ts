@@ -30,7 +30,7 @@ import { isA } from '@openrive/rive/schema';
 import { convertInputsToProperties, usesInputs } from '@openrive/rive/databind';
 import { toast } from '@/lib/client/toast';
 import { getPrefs, usePrefs } from '@/lib/client/prefs';
-import { animationFrames, getActive, Tool, useEditor } from '@/lib/store/editor';
+import { editAnimation, animationFrames, getActive, Tool, useEditor } from '@/lib/store/editor';
 import { deleteSmSelection } from './StateMachinePanel';
 
 export type ActionCategory = 'File' | 'Edit' | 'Object' | 'Arrange' | 'Tools' | 'View' | 'Animate';
@@ -156,10 +156,7 @@ function cutKeys() {
   const { s, ab, anim } = getActive();
   if (!copyKeys() || !ab || !anim) return;
   const ids = new Set(s.selectedKeyframes);
-  s.commit((d) => {
-    const artboard = findArtboard(d, ab.id)!;
-    removeKeyframes(artboard, artboard.animations.find((a) => a.id === anim.id)!, ids);
-  });
+  editAnimation(ab.id, anim.id, (an, a) => removeKeyframes(a, an, ids));
   s.set('selectedKeyframes', []);
 }
 
@@ -170,9 +167,8 @@ function pasteKeys() {
   if (!clip || !ab || !anim) return;
   const retargetTo = s.selection.length === 1 ? s.selection[0] : undefined;
   let result: { keyframes: string[]; skipped: number } = { keyframes: [], skipped: 0 };
-  s.commit((d) => {
-    const artboard = findArtboard(d, ab.id)!;
-    result = pasteKeyframes(artboard, artboard.animations.find((a) => a.id === anim.id)!, clip, s.frame, retargetTo);
+  editAnimation(ab.id, anim.id, (an, a) => {
+    result = pasteKeyframes(a, an, clip, s.frame, retargetTo);
   });
   s.set('selectedKeyframes', result.keyframes);
   if (result.skipped) {
@@ -219,7 +215,7 @@ export function deleteSelection() {
   if (!ab) return;
   if (s.mode === 'animate' && s.selectedKeyframes.length && anim && !s.stateMachineId) {
     const ids = new Set(s.selectedKeyframes);
-    editArtboard((a) => removeKeyframes(a, a.animations.find((x) => x.id === anim.id)!, ids));
+    editAnimation(ab.id, anim.id, (an, a) => removeKeyframes(a, an, ids));
     s.set('selectedKeyframes', []);
     return;
   }

@@ -1,8 +1,10 @@
 // File assets (embedded images and fonts) and placing images on artboards.
 import { ArtboardDoc, CoreObj, refSpaceOf, RiveDoc } from './document';
 import { obj } from './factory';
-import { deleteObjects, insertObjects } from './ops';
+import { assetBytes, deleteObjects, insertObjects } from './ops';
 import { isA } from './schema';
+
+export { assetBytes };
 
 export type AssetKind = 'image' | 'font' | 'audio' | 'other';
 
@@ -15,11 +17,6 @@ export function assetKind(o: CoreObj): AssetKind {
 
 export function fileAssets(doc: RiveDoc): CoreObj[] {
   return doc.top.filter((o) => isA(o.type, 'FileAsset') && o.type !== 'ManifestAsset');
-}
-
-export function assetBytes(a: CoreObj): Uint8Array | undefined {
-  const c = a.children?.find((x) => x.type === 'FileAssetContents');
-  return c?.props.bytes instanceof Uint8Array ? c.props.bytes : undefined;
 }
 
 function insertAsset(doc: RiveDoc, asset: CoreObj) {

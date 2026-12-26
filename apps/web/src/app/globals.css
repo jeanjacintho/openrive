@@ -228,9 +228,6 @@ select.field {
 .btn-danger:hover:not(:disabled) {
   background: #6a2828;
 }
-.btn-ghost {
-  background: transparent;
-}
 .icon-btn {
   display: inline-flex;
   align-items: center;

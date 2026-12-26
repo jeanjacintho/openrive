@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { AuthGate } from '@/components/AuthGate';
 import { UpdateNotice } from '@/components/desktop';
-import { DialogProvider, DirectionProvider, TooltipProvider } from '@openrive/ui';
+import { DialogProvider, DirectionProvider } from '@openrive/ui';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -15,12 +15,10 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
       <body className="h-full">
         <AuthGate>
           <DirectionProvider direction="ltr">
-            <TooltipProvider>
-              <DialogProvider>
-                {children}
-                <UpdateNotice />
-              </DialogProvider>
-            </TooltipProvider>
+            <DialogProvider>
+              {children}
+              <UpdateNotice />
+            </DialogProvider>
           </DirectionProvider>
         </AuthGate>
       </body>
