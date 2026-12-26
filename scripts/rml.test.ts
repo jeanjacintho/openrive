@@ -111,6 +111,45 @@ assert([...(propsOf(boundRiv, 'DataBindContext').get(propKey('DataBindContext', 
 assert(propsOf(boundRiv, 'ViewModelInstanceNumber').get(propKey('ViewModelInstanceNumber', 'viewModelPropertyId')) === 1, 'instance values index their property');
 assert(propsOf(boundRiv, 'ViewModelInstance').get(propKey('ViewModelInstance', 'name')) === 'Instance', 'unnamed instances get the editor name');
 
+// --- actions on states, transitions and listeners ------------------------------
+
+const change = (value: boolean, attrs = '') => `<ListenerViewModelChange${attrs}>
+  <BindablePropertyBoolean propertyValue="${value}"><DataBindContext sourcePathIds="0:900-0:902" propertyKey="634" direction="true"/></BindablePropertyBoolean>
+</ListenerViewModelChange>`;
+const actions = importRml(`<Rive version="1" kind="fragment">
+  <Artboard viewModelId="0:900" defaultStateMachineId="0:7" width="100" height="100" name="root" id="0:1">
+    <Shape name="target" id="0:2"/>
+    <StateMachine name="Main" id="0:7">
+      <StateMachineLayer>
+        <EntryState><StateTransition stateToId="0:30">${change(true)}</StateTransition></EntryState>
+        <AnimationState id="0:30">${change(true)}${change(false, ' flags="1"')}</AnimationState>
+      </StateMachineLayer>
+      <StateMachineListenerSingle targetId="0:2" listenerTypeValue="down">${change(true)}</StateMachineListenerSingle>
+    </StateMachine>
+  </Artboard>
+  <ViewModel name="VM" id="0:900">
+    <ViewModelPropertyBoolean name="on" id="0:902"/>
+    <ViewModelInstance id="0:901"><ViewModelInstanceBoolean viewModelPropertyId="0:902"/></ViewModelInstance>
+  </ViewModel>
+</Rive>`);
+assert(actions.warnings.length === 0, `actions compile cleanly (${actions.warnings})`);
+const actionRiv = exportRiv(actions.doc);
+const actionFlags = readRiv(actionRiv)
+  .objects.filter((o) => typeDefByKey(o.typeKey)?.name === 'ListenerViewModelChange')
+  .map((o) => o.props.find((p) => p.key === propKey('ListenerViewModelChange', 'flags'))?.value ?? 0);
+assert(actionFlags.join() === '2,4,5,0', `an action's flags name its owner: transition, state, state at end, listener (${actionFlags})`);
+assert(Buffer.from(exportRiv(importRiv(actionRiv))).equals(Buffer.from(actionRiv)), 'actions survive a round trip');
+
+// --- stroke caps and joins -----------------------------------------------------
+
+for (const [cap, join, values] of [['butt', 'miter', '0,0'], ['round', 'round', '1,1'], ['square', 'bevel', '2,2']]) {
+  const { doc, warnings } = importRml(`<Rive version="1" kind="fragment"><Artboard width="10" height="10" id="0:1">
+    <Shape><Stroke thickness="2" cap="${cap}" join="${join}"><SolidColor/></Stroke></Shape></Artboard></Rive>`);
+  const stroke = propsOf(exportRiv(doc), 'Stroke');
+  const got = ['cap', 'join'].map((p) => stroke.get(propKey('Stroke', p)) ?? 0).join();
+  assert(!warnings.length && got === values, `stroke cap ${cap} and join ${join} resolve (${got}; ${warnings})`);
+}
+
 // --- multiple files and the main artboard ------------------------------------
 
 const a = '<Rive version="1" kind="fragment"><Artboard width="10" height="10" name="A" id="0:1"/></Rive>';

@@ -10,6 +10,7 @@
 ### Fixed
 
 - Restore the `shadcn` dependency that the shared stylesheet imports: a fresh clone failed to start or build. CI now runs the production build.
+- RML: actions on states and transitions (`ListenerViewModelChange`, …) now record their owner, so the runtime no longer drops them, and stroke `cap` / `join` names (`round`, `square`, `bevel`, …) are understood.
 - Address the Linux installer failing with `Installation failed` / `TarUnsupportedFileType` (#15): add `scripts/repack-linux-installer.ts` to repack the Linux payload as ustar and smoke-test the installer manually before publishing. Linux updates download the full bundle instead of a delta patch; desktop/release workflow wiring is not included in this repository yet.
 
 ## 0.2.13 - 2026-11-18
