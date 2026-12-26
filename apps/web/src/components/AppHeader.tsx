@@ -6,7 +6,7 @@ import { Bot, Building2, Check, ChevronDown, LogOut, Shield, Users } from 'lucid
 import { useCurrentUser, useSession } from '@/lib/client/session';
 import { isAdministratorRole, ROLE_INFO } from '@openrive/shared';
 import { Avatar } from './Avatar';
-import { HelpMenuItems, UpdateMenuSection, WindowControls } from './desktop';
+import { HelpMenuItems, UpdateMenuSection } from './desktop';
 
 export function Logo() {
   return (
@@ -127,7 +127,6 @@ export function AppHeader() {
       </nav>
       <div className="flex-1" />
       <UserSwitcher />
-      <WindowControls />
     </header>
   );
 }

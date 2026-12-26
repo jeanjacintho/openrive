@@ -49,19 +49,17 @@ builds.
 
 ## The window
 
-The desktop window has no native title bar (`titleBarStyle: 'hidden'`): OpenRive draws its own, so the chrome matches
-the editor instead of the operating system.
+The window buttons are the operating system's own. On macOS they sit over OpenRive's top bar
+(`titleBarStyle: 'hiddenInset'`), which doubles as the title bar; Windows and Linux keep their normal title bar above it.
 
 | Part | What it does |
 | --- | --- |
-| Logo and name | Drag anywhere on the empty part of the bar to move the window |
+| Top bar (macOS) | Drag anywhere on the empty part of the bar to move the window |
 | **?** menu | Documentation, keyboard shortcuts, the GitHub repository, releases, reporting an issue, and the licence — all open in your normal browser |
-| Minimise / Maximise / Close | The usual window buttons, on the right |
 
-Dragging works through Electrobun's app-region CSS. The buttons and the external links reach the native window
-through a tiny control server the main process listens on at `127.0.0.1`, which only answers requests carrying a
-token generated for that run — the page is served over `http://` rather than from `views://`, so it cannot use the
-bundled RPC bridge.
+Dragging works through Electrobun's app-region CSS. External links and updates reach the main process through a tiny
+control server it runs on `127.0.0.1`, which only answers requests carrying a token generated for that run — the page is
+served over `http://` rather than from `views://`, so it cannot use the bundled RPC bridge.
 
 The same Help links are in the editor's own menu (the OpenRive button, top left), so they are there in a browser too.
 
