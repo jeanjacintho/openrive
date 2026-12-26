@@ -4,16 +4,15 @@ import {
   ChevronDown,
   ChevronRight,
   Copy,
-  Film,
   Pause,
   Play,
   Plus,
   Repeat,
-  Repeat1,
   SkipBack,
   SkipForward,
   Trash2,
   Workflow,
+  MoveRight,
   BetweenVerticalStart,
   Maximize2,
   ZoomIn,
@@ -34,9 +33,10 @@ import {
 } from '@openrive/rive/ops';
 import { prop } from '@openrive/rive/scene';
 import { editAnimation, animationFrames, useActiveArtboard, useEditor } from '@/lib/store/editor';
-import { NumberField, Select } from './controls';
+import { NumberField, Row, Select } from './controls';
 import { act, MenuItem, openContextMenu, sep } from './ContextMenu';
 import { runAction } from './actions';
+import { PanelSection } from './PanelSection';
 import { displayName } from './Hierarchy';
 import { StateMachineGraph } from './StateMachinePanel';
 import { trackPointer } from '@/lib/pointer';
@@ -78,7 +78,7 @@ export function AnimatePanel() {
   };
   if (!ab) return null;
   return (
-    <div className="flex border-t border-line bg-bg1 relative" style={{ height }}>
+    <div className="flex shrink-0 border-t border-line bg-bg1 relative" style={{ height }}>
       <div
         className="absolute -top-1 left-0 right-0 h-2 cursor-ns-resize z-10"
         role="separator"
@@ -92,10 +92,14 @@ export function AnimatePanel() {
         onPointerDown={startResize}
         onKeyDown={resizeByKeyboard}
       />
-      <AnimationList ab={ab} />
       {stateMachineId ? <StateMachineGraph /> : <TimelineView ab={ab} />}
     </div>
   );
+}
+
+export function AnimationsPanel() {
+  const ab = useActiveArtboard();
+  return ab ? <AnimationList ab={ab} /> : null;
 }
 
 function AnimationList({ ab }: { ab: ArtboardDoc }) {
@@ -103,8 +107,6 @@ function AnimationList({ ab }: { ab: ArtboardDoc }) {
   const stateMachineId = useEditor((s) => s.stateMachineId);
   const readOnly = useEditor((s) => s.readOnly);
   const [renaming, setRenaming] = useState<string | null>(null);
-  const [showTimelines, setShowTimelines] = useState(true);
-  const [showSMs, setShowSMs] = useState(true);
   const s = useEditor.getState();
 
   const uniqueName = (base: string, list: CoreObj[]) => {
@@ -172,7 +174,7 @@ function AnimationList({ ab }: { ab: ArtboardDoc }) {
     return (
       <div
         key={o.id}
-        className={`flex items-center gap-2 h-7 px-3 cursor-default ${active ? 'bg-selected' : 'hover:bg-bg2'}`}
+        className={`flex items-center gap-2 h-7 shrink-0 px-3 cursor-default ${active ? 'bg-selected' : 'hover:bg-bg2'}`}
         onClick={() => (isSM ? s.setStateMachine(o.id) : s.setAnimation(o.id))}
         onDoubleClick={() => !readOnly && setRenaming(o.id)}
         onContextMenu={(e) =>
@@ -186,7 +188,7 @@ function AnimationList({ ab }: { ab: ArtboardDoc }) {
           ])
         }
       >
-        <span className={isSM ? 'text-editor-accent' : 'text-anim'}>{isSM ? <Workflow size={16} /> : <Film size={16} />}</span>
+        <span className="text-t2">{animationIcon(o)}</span>
         {renaming === o.id ? (
           <input
             autoFocus
@@ -207,32 +209,44 @@ function AnimationList({ ab }: { ab: ArtboardDoc }) {
   };
 
   return (
-    <div className="w-56 shrink-0 border-r border-line flex flex-col overflow-auto">
-      <div className="flex items-center h-8 px-2 border-b border-line">
-        <button className="flex items-center gap-1 flex-1 panel-title" onClick={() => setShowTimelines(!showTimelines)}>
-          {showTimelines ? <ChevronDown size={12} /> : <ChevronRight size={12} />} Timelines
-        </button>
-        <button className="icon-btn" disabled={readOnly} onClick={addTimeline} title="New timeline">
+    <PanelSection
+      id="animations"
+      title="Animations"
+      actions={
+        <button
+          className="icon-btn"
+          disabled={readOnly}
+          title="New timeline or state machine"
+          onClick={(e) =>
+            openContextMenu(e, [
+              { label: 'New timeline', icon: <MoveRight size={12} />, run: addTimeline },
+              { label: 'New state machine', icon: <Workflow size={12} />, run: addSM },
+            ])
+          }
+        >
           <Plus size={16} />
         </button>
+      }
+    >
+      <div className="flex-1 flex flex-col overflow-auto pb-1">
+        {ab.stateMachines.map((m) => item(m, true))}
+        {ab.animations.map((a) => item(a, false))}
+        {!ab.stateMachines.length && !ab.animations.length && <p className="px-3 py-1 text-t3">No animations yet.</p>}
       </div>
-      {showTimelines && ab.animations.map((a) => item(a, false))}
-      <div className="flex items-center h-8 px-2 border-y border-line mt-1">
-        <button className="flex items-center gap-1 flex-1 panel-title" onClick={() => setShowSMs(!showSMs)}>
-          {showSMs ? <ChevronDown size={12} /> : <ChevronRight size={12} />} State Machines
-        </button>
-        <button className="icon-btn" disabled={readOnly} onClick={addSM} title="New state machine">
-          <Plus size={16} />
-        </button>
-      </div>
-      {showSMs && ab.stateMachines.map((m) => item(m, true))}
-    </div>
+    </PanelSection>
   );
+}
+
+/** The same marks everywhere: a flow for state machines; an arrow, a loop or a ping pong for timelines. */
+function animationIcon(o: CoreObj) {
+  if (o.type === 'StateMachine') return <Workflow size={12} />;
+  const loop = prop(o, 'loopValue');
+  return loop === 1 ? <Repeat size={12} /> : loop === 2 ? <ArrowRightLeft size={12} /> : <MoveRight size={12} />;
 }
 
 // ---------------------------------------------------------------------------
 
-const LABEL_W = 192; // w-48
+const LABEL_W = 240; // w-60
 
 interface Track {
   key: string;
@@ -382,12 +396,8 @@ function TimelineView({ ab }: { ab: ArtboardDoc }) {
     trackPointer(move, up);
   };
 
-  // the h-6 rows
-  const ROW = 24;
-  const selectedKfObjs = allKeyframes(anim)
-    .filter(({ kf }) => selectedKeyframes.includes(kf.id))
-    .map(({ kf }) => kf);
-
+  // the h-7 rows
+  const ROW = 28;
   const onAreaPointerDown = (e: React.PointerEvent) => {
     const el = areaRef.current!;
     const point = (ev: { clientX: number; clientY: number }) => {
@@ -443,12 +453,7 @@ function TimelineView({ ab }: { ab: ArtboardDoc }) {
   return (
     <div className="flex-1 flex min-w-0">
       <div className="flex-1 flex flex-col min-w-0">
-        {/* toolbar */}
-        <div className="h-8 flex items-center border-b border-line shrink-0">
-        <div className="editor-topbar h-full flex-1 min-w-0 flex items-center gap-1 px-2 whitespace-nowrap">
-          <button className="icon-btn" onClick={() => s.setFrame(workStart ?? 0)} title="Go to start">
-            <SkipBack size={16} />
-          </button>
+        <div className="editor-strip">
           <button
             className="icon-btn"
             onClick={() => {
@@ -459,14 +464,12 @@ function TimelineView({ ab }: { ab: ArtboardDoc }) {
           >
             {playing ? <Pause size={16} /> : <Play size={16} />}
           </button>
-          <button className="icon-btn" onClick={() => s.setFrame(workEnd ?? f.duration)} title="Go to end">
-            <SkipForward size={16} />
-          </button>
-          <div className="w-14 ml-1">
-            <NumberField value={Math.round(frame)} precision={0} min={0} max={f.duration} onChange={(v) => s.setFrame(v)} />
-          </div>
-          <span className="text-t2 text-xs w-10">{(frame / f.fps).toFixed(2)}s</span>
-          <div className="w-px h-4 bg-line2 mx-1" />
+          <span className="editor-tab max-w-50">
+            <span className="text-t2">{animationIcon(anim)}</span>
+            <span className="truncate">{String(anim.props.name || 'Timeline')}</span>
+          </span>
+        <div className="editor-topbar h-full flex-1 min-w-0 flex items-center gap-1 px-2 whitespace-nowrap">
+          <div className="flex-1" />
           <span className="label">Duration</span>
           <div className="w-14">
             <NumberField
@@ -487,11 +490,11 @@ function TimelineView({ ab }: { ab: ArtboardDoc }) {
           <div className="w-12">
             <NumberField value={f.speed} precision={2} step={0.05} disabled={readOnly} onChange={(v) => setAnimProps({ speed: v })} />
           </div>
-          <div className="flex bg-bg3 rounded-md ml-1">
+          <div className="flex ml-1">
             {[
-              { v: 0, icon: <ArrowRightLeft size={16} className="rotate-0" />, t: 'One shot' },
+              { v: 0, icon: <MoveRight size={16} />, t: 'One shot' },
               { v: 1, icon: <Repeat size={16} />, t: 'Loop' },
-              { v: 2, icon: <Repeat1 size={16} />, t: 'Ping pong' },
+              { v: 2, icon: <ArrowRightLeft size={16} />, t: 'Ping pong' },
             ].map((o) => (
               <button
                 key={o.v}
@@ -500,7 +503,7 @@ function TimelineView({ ab }: { ab: ArtboardDoc }) {
                 onClick={() => setAnimProps({ loopValue: o.v })}
                 title={o.t}
               >
-                {o.v === 0 ? <span className="text-2xs font-semibold">1×</span> : o.icon}
+                {o.icon}
               </button>
             ))}
           </div>
@@ -520,7 +523,7 @@ function TimelineView({ ab }: { ab: ArtboardDoc }) {
             <BetweenVerticalStart size={16} />
           </button>
         </div>
-        <div className="flex gap-1 px-2 shrink-0">
+        <div className="flex gap-1 shrink-0">
           <button className="icon-btn" onClick={() => setPxPerFrame(Math.max(0.5, ppf / 1.4))} title="Zoom out">
             <ZoomOut size={16} />
           </button>
@@ -535,14 +538,27 @@ function TimelineView({ ab }: { ab: ArtboardDoc }) {
         <div ref={areaRef} className="flex-1 min-h-0 overflow-auto relative">
           <div className="flex min-h-full" style={{ width: LABEL_W + totalW }}>
             {/* track labels */}
-            <div className="w-48 shrink-0 border-r border-line sticky left-0 z-20 bg-bg1">
-              <div className="h-7 border-b border-line bg-bg1 sticky top-0 z-30 flex items-center px-2 text-t2 text-xs">
-                {tracks.length ? 'Keyed properties' : 'Change a property to add a key'}
+            <div className="w-60 shrink-0 border-r border-line sticky left-0 z-20 bg-bg1">
+              <div className="h-7 border-b border-line bg-bg1 sticky top-0 z-30 flex items-center gap-1 px-2">
+                <button className="icon-btn" onClick={() => s.setFrame(workStart ?? 0)} title="Go to start">
+                  <SkipBack size={12} />
+                </button>
+                <button className="icon-btn" onClick={() => s.setFrame(workEnd ?? f.duration)} title="Go to end">
+                  <SkipForward size={12} />
+                </button>
+                <div className="flex-1" />
+                <span className="text-t2 tabular-nums" title="Current time">
+                  {(frame / f.fps).toFixed(2)}s
+                </span>
+                <div className="w-14" title="Current frame">
+                  <NumberField value={Math.round(frame)} precision={0} min={0} max={f.duration} onChange={(v) => s.setFrame(v)} />
+                </div>
               </div>
+              {!tracks.length && <p className="p-3 text-t2">Change a property to add a key.</p>}
               {tracks.map((t) => (
                 <div
                   key={t.key}
-                  className={`h-6 flex items-center gap-1 pr-2 truncate cursor-default ${
+                  className={`h-7 flex items-center gap-1 pr-2 truncate cursor-default ${
                     selection.includes(t.objId) && t.isGroup ? 'text-editor-accent' : t.isGroup ? 'text-t0' : 'text-t1'
                   }`}
                   style={{ paddingLeft: 6 + t.depth * 16 }}
@@ -597,7 +613,7 @@ function TimelineView({ ab }: { ab: ArtboardDoc }) {
                 style={{ minHeight: tracks.length * ROW + 40 }}
               >
                 {tracks.map((t, i) => (
-                  <div key={t.key} className={`absolute left-0 right-0 h-6 ${t.isGroup ? 'bg-bg2/50' : ''}`} style={{ top: i * ROW }}>
+                  <div key={t.key} className={`absolute left-0 right-0 h-7 border-b border-line/60`} style={{ top: i * ROW }}>
                     {!t.isGroup && <Segments t={t} xOf={xOf} />}
                     {(t.isGroup ? dedupeFrames(t.keyframes) : t.keyframes).map((k) => {
                       const sel = t.isGroup
@@ -654,7 +670,6 @@ function TimelineView({ ab }: { ab: ArtboardDoc }) {
           </div>
         </div>
       </div>
-      {selectedKfObjs.length > 0 && <KeyframeInspector ab={ab} anim={anim} kfs={selectedKfObjs} />}
     </div>
   );
 }
@@ -724,6 +739,18 @@ function setKeyInterpolation(
   }, transient);
 }
 
+/** Value and easing of the selected keys, pinned under the inspector. */
+export function KeyframePanel() {
+  const ab = useActiveArtboard();
+  const animationId = useEditor((s) => s.animationId);
+  const stateMachineId = useEditor((s) => s.stateMachineId);
+  const selected = useEditor((s) => s.selectedKeyframes);
+  const anim = ab?.animations.find((a) => a.id === animationId);
+  if (!ab || !anim || stateMachineId) return null;
+  const kfs = allKeyframes(anim).filter(({ kf }) => selected.includes(kf.id)).map(({ kf }) => kf);
+  return kfs.length ? <KeyframeInspector ab={ab} anim={anim} kfs={kfs} /> : null;
+}
+
 function KeyframeInspector({ ab, anim, kfs }: { ab: ArtboardDoc; anim: CoreObj; kfs: CoreObj[] }) {
   const s = useEditor.getState();
   const readOnly = useEditor((st) => st.readOnly);
@@ -742,7 +769,7 @@ function KeyframeInspector({ ab, anim, kfs }: { ab: ArtboardDoc; anim: CoreObj; 
   };
   const value = first.props.value;
   return (
-    <div className="w-56 shrink-0 border-l border-line p-3 flex flex-col gap-2 overflow-auto">
+    <div className="shrink-0 max-h-1/2 border-t border-line p-3 flex flex-col gap-2 overflow-auto">
       <div className="flex items-center">
         <span className="panel-title flex-1">
           {kfs.length} keyframe{kfs.length > 1 ? 's' : ''}
@@ -752,8 +779,7 @@ function KeyframeInspector({ ab, anim, kfs }: { ab: ArtboardDoc; anim: CoreObj; 
         </button>
       </div>
       {kfs.length === 1 && typeof value === 'number' && first.type === 'KeyFrameDouble' && (
-        <div className="flex items-center gap-2">
-          <span className="label w-12">Value</span>
+        <Row label="Value">
           <NumberField
             value={value}
             precision={3}
@@ -765,19 +791,19 @@ function KeyframeInspector({ ab, anim, kfs }: { ab: ArtboardDoc; anim: CoreObj; 
               }, t)
             }
           />
-        </div>
+        </Row>
       )}
-      <div className="flex items-center gap-2">
-        <span className="label w-12">Frame</span>
-        <span>{prop(first, 'frame')}</span>
-      </div>
+      <Row label="Frame">
+        <span className="px-2">{prop(first, 'frame')}</span>
+      </Row>
       <div className="label">Interpolation (to next key)</div>
-      <div className="flex bg-bg3 rounded-md p-0.5">
+      <div className="segments">
         {(['hold', 'linear', 'cubic'] as const).map((m) => (
           <button
             key={m}
             disabled={readOnly}
-            className={`flex-1 h-6 rounded-md capitalize ${mode === m ? 'bg-editor-accent-strong text-white' : 'text-t1'}`}
+            aria-pressed={mode === m}
+            className="flex-1 h-6 capitalize"
             onClick={() => apply(m, bez)}
           >
             {m}
@@ -850,7 +876,7 @@ function BezierEditor({
     trackPointer(move, up);
   };
   return (
-    <svg width={W} height={H} className="bg-bg2 rounded-md">
+    <svg width={W} height={H} className="bg-well rounded-md self-center">
       <rect x={ix(0)} y={iy(1)} width={ix(1) - ix(0)} height={iy(0) - iy(1)} fill="none" stroke="#333" />
       <line x1={ix(0)} y1={iy(0)} x2={ix(x1)} y2={iy(y1)} stroke="#57a5e0" />
       <line x1={ix(1)} y1={iy(1)} x2={ix(x2)} y2={iy(y2)} stroke="#57a5e0" />

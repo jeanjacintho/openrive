@@ -8,7 +8,7 @@ description: Design rules and visual check for OpenRive screens. Use whenever a 
 1. Read `DESIGN.md` in full before you write any markup. It holds the only spacing, text, size, corner and color
    values allowed.
 2. Reuse before you build: `packages/ui` (Modal, Tabs, ListRow, PanelHeader), and the classes `btn`, `btn-sm`,
-   `icon-btn`, `icon-btn-lg`, `field`, `section`, `panel`, `panel-title`, `label`, `menu`.
+   `icon-btn`, `icon-btn-lg`, `field`, `section`, `panel`, `panel-title`, `segments`, `editor-strip`, `editor-tab`, `label`, `menu`.
 3. Decide the hierarchy: what the screen is for, its one main action, and what can be quieter.
 4. Write it with the scales. If a value seems to be missing, use the nearest one. Change `DESIGN.md` and the tokens in
    `packages/ui/src/styles/globals.css` only when a whole kind of element needs it.

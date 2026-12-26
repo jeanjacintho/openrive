@@ -6,7 +6,7 @@ and switch themes to recolor the whole file.
 
 ## Using theme colors
 
-1. Open the **Theme** tab in the left panel (`Alt T` cycles Layers → Theme → Assets).
+1. Open the **Theme** panel in the left column (`Alt T` cycles Hierarchy → Theme → Assets).
 2. Click **+** to add a color, name it (for example *Brand*), and pick its value.
 3. Select a shape and open its fill color picker. Click a color in the **Theme colors** row to link it. Linked
    colors show a chain icon.
@@ -18,7 +18,7 @@ To unlink, pick a plain color in the picker.
 
 ## Themes
 
-- **New theme** copies the current theme. Change its colors, then switch between themes from the Theme tab.
+- **New theme** copies the current theme. Change its colors, then switch between themes from the Theme panel.
 - Each theme stores its own value for every theme color.
 - The active theme is saved with the project.
 

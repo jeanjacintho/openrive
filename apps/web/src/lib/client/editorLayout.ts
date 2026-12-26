@@ -2,17 +2,20 @@
 
 import { create } from 'zustand';
 
+export type LeftPanel = 'layers' | 'theme' | 'assets' | 'animations';
+
 export const EDITOR_LAYOUT_DEFAULTS = {
   leftSidebarWidth: 240,
   rightInspectorWidth: 272,
   leftSidebarCollapsed: false,
   rightInspectorCollapsed: false,
+  leftPanels: { layers: true, theme: false, assets: false, animations: true } as Record<LeftPanel, boolean>,
 };
 
 const STORAGE_KEY = 'openrive:editor-layout';
 const MIN_LEFT_WIDTH = 180;
 const MAX_LEFT_WIDTH = 360;
-const MIN_RIGHT_WIDTH = 220;
+const MIN_RIGHT_WIDTH = 240;
 const MAX_RIGHT_WIDTH = 420;
 
 function clamp(value: number, min: number, max: number) {
@@ -29,13 +32,14 @@ function readLayout() {
       rightInspectorWidth: clamp(saved.rightInspectorWidth ?? EDITOR_LAYOUT_DEFAULTS.rightInspectorWidth, MIN_RIGHT_WIDTH, MAX_RIGHT_WIDTH),
       leftSidebarCollapsed: saved.leftSidebarCollapsed ?? EDITOR_LAYOUT_DEFAULTS.leftSidebarCollapsed,
       rightInspectorCollapsed: saved.rightInspectorCollapsed ?? EDITOR_LAYOUT_DEFAULTS.rightInspectorCollapsed,
+      leftPanels: { ...EDITOR_LAYOUT_DEFAULTS.leftPanels, ...saved.leftPanels },
     };
   } catch {
     return EDITOR_LAYOUT_DEFAULTS;
   }
 }
 
-function saveLayout(state: Pick<EditorLayoutState, 'leftSidebarWidth' | 'rightInspectorWidth' | 'leftSidebarCollapsed' | 'rightInspectorCollapsed'>) {
+function saveLayout(state: Pick<EditorLayoutState, keyof typeof EDITOR_LAYOUT_DEFAULTS>) {
   try {
     localStorage.setItem(
       STORAGE_KEY,
@@ -44,6 +48,7 @@ function saveLayout(state: Pick<EditorLayoutState, 'leftSidebarWidth' | 'rightIn
         rightInspectorWidth: state.rightInspectorWidth,
         leftSidebarCollapsed: state.leftSidebarCollapsed,
         rightInspectorCollapsed: state.rightInspectorCollapsed,
+        leftPanels: state.leftPanels,
       }),
     );
   } catch {
@@ -57,6 +62,7 @@ export interface EditorLayoutState {
   leftSidebarCollapsed: boolean;
   compact: boolean;
   rightInspectorCollapsed: boolean;
+  leftPanels: Record<LeftPanel, boolean>;
   leftDrawerOpen: boolean;
   rightDrawerOpen: boolean;
   loaded: boolean;
@@ -65,6 +71,9 @@ export interface EditorLayoutState {
   setRightInspectorWidth(width: number): void;
   resetLeftSidebarWidth(): void;
   resetRightInspectorWidth(): void;
+  toggleLeftPanel(panel: LeftPanel): void;
+  /** Opens one of layers, theme and assets and folds the other two. */
+  showLeftPanel(panel: Exclude<LeftPanel, 'animations'>): void;
   toggleLeftSidebar(): void;
   toggleRightInspector(): void;
   openLeftDrawer(): void;
@@ -108,6 +117,17 @@ export const useEditorLayout = create<EditorLayoutState>((set, get) => ({
     const next = { rightInspectorWidth: EDITOR_LAYOUT_DEFAULTS.rightInspectorWidth };
     set(next);
     saveLayout({ ...get(), ...next });
+  },
+
+  toggleLeftPanel(panel) {
+    const leftPanels = { ...get().leftPanels, [panel]: !get().leftPanels[panel] };
+    set({ leftPanels });
+    saveLayout(get());
+  },
+
+  showLeftPanel(panel) {
+    set({ leftPanels: { ...get().leftPanels, layers: false, theme: false, assets: false, [panel]: true } });
+    saveLayout(get());
   },
 
   toggleLeftSidebar() {

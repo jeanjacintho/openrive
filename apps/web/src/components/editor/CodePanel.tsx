@@ -1,6 +1,6 @@
 'use client';
 import { useMemo, useState } from 'react';
-import { Braces, Check, Copy, Info, Play, Plus, Trash2, X } from 'lucide-react';
+import { Check, CodeXml, Copy, Info, Play, Plus, Trash2 } from 'lucide-react';
 import * as openriveApi from '@openrive/rive/api';
 import * as assetsApi from '@openrive/rive/assets';
 import * as themeApi from '@openrive/rive/theme';
@@ -10,6 +10,7 @@ import { findArtboard } from '@openrive/rive/ops';
 import { properties as dataProperties } from '@openrive/rive/databind';
 import { isA } from '@openrive/rive/schema';
 import { ensureEditorMeta } from '@openrive/rive/theme';
+import { TabClose } from './StageHeader';
 import { ListRow, TabStrip } from '@openrive/ui';
 import { useEditor } from '@/lib/store/editor';
 
@@ -160,7 +161,7 @@ function ScriptsTab() {
 
   return (
     <div className="flex-1 flex min-h-0">
-      <div className="w-44 border-r border-line flex flex-col">
+      <div className="w-40 shrink-0 border-r border-line flex flex-col">
         <div className="flex-1 overflow-auto py-1">
           {scripts.map((sc) => (
             <ListRow
@@ -216,14 +217,14 @@ function ScriptsTab() {
         <div className="flex-1 flex flex-col min-w-0">
           <div className="h-8 flex items-center gap-2 px-2 border-b border-line">
             <input
-              className="field w-48"
+              className="field w-32"
               value={name}
               disabled={readOnly}
               onFocus={() => s.beginGesture()}
               onBlur={() => { commitDraft(); s.endGesture(); }}
               onChange={(e) => editDraft({ name: e.target.value })}
             />
-            <span className="text-t3 text-xs truncate flex-1">
+            <span className="text-t3 text-xs truncate flex-1 min-w-0">
               Globals: <code>doc</code>, <code>api</code> (OpenRive API: addShape, addText, addAnimation, addKeyframes, addStateMachine, setProperties, outline…),{' '}
               <code>artboard</code> (active artboard id), <code>log()</code>
             </span>
@@ -231,9 +232,9 @@ function ScriptsTab() {
               <Play size={12} /> Run
             </button>
           </div>
-          <div className="flex-1 flex min-h-0">
+          <div className="flex-1 flex flex-col min-h-0">
             <textarea
-              className="flex-1 bg-bg0 text-t0 font-mono text-xs leading-normal p-2 outline-none resize-none"
+              className="flex-1 bg-stage text-t0 font-mono text-xs leading-normal p-2 outline-none resize-none"
               spellCheck={false}
               value={code}
               disabled={readOnly}
@@ -255,7 +256,7 @@ function ScriptsTab() {
                 }
               }}
             />
-            <div className="w-72 border-l border-line overflow-auto p-2 font-mono text-xs whitespace-pre-wrap">
+            <div className="h-24 shrink-0 border-t border-line overflow-auto p-2 font-mono text-xs whitespace-pre-wrap">
               <div className="label mb-1 font-sans">Console</div>
               {output.map((l, i) => (
                 <div key={i} className={l.error ? 'text-danger-text' : 'text-t1'}>
@@ -266,7 +267,7 @@ function ScriptsTab() {
           </div>
         </div>
       ) : (
-        <div className="flex-1 flex items-center justify-center text-t3">Create a script to automate edits with the OpenRive API.</div>
+        <div className="flex-1 flex items-center justify-center p-6 text-center text-t2">Create a script to automate edits with the OpenRive API.</div>
       )}
     </div>
   );
@@ -466,7 +467,7 @@ function EmbedTab() {
   const code = SNIPPETS[target].code(info).replace(/\n{3,}/g, '\n\n');
   return (
     <div className="flex-1 flex min-h-0">
-      <div className="w-44 border-r border-line py-1">
+      <div className="w-40 shrink-0 border-r border-line py-1">
         {Object.entries(SNIPPETS).map(([k, v]) => (
           <div
             key={k}
@@ -503,7 +504,7 @@ function EmbedTab() {
         >
           {copied ? <Check size={12} /> : <Copy size={12} />} {copied ? 'Copied' : 'Copy'}
         </button>
-        <pre className="h-full overflow-auto bg-bg0 p-3 font-mono text-xs leading-normal text-t0">{code}</pre>
+        <pre className="h-full overflow-auto bg-stage p-3 font-mono text-xs leading-normal text-t0">{code}</pre>
       </div>
     </div>
   );
@@ -543,10 +544,13 @@ function AboutRiveScripting() {
 export function CodePanel() {
   const [tab, setTab] = useState<'scripts' | 'embed' | 'about'>('scripts');
   return (
-    <div className="h-72 shrink-0 border-t border-line bg-bg1 flex flex-col">
-      <div className="h-8 flex items-center gap-1 px-2 border-b border-line">
-        <Braces size={16} className="text-t2" />
-        <span className="panel-title mr-2">Code</span>
+    <div className="flex-1 min-w-0 min-h-0 border-l border-line bg-bg1 flex flex-col @max-3xl:border-l-0 @max-3xl:border-t">
+      <div className="editor-strip">
+        <span className="editor-tab">
+          <CodeXml size={12} className="text-t2" /> Code
+          <TabClose title="Close (Alt+C)" onClick={() => useEditor.getState().set('codeOpen', false)} />
+        </span>
+        <div className="flex-1" />
         <TabStrip
           variant="pill"
           items={[
@@ -557,10 +561,6 @@ export function CodePanel() {
           value={tab}
           onChange={setTab}
         />
-        <div className="flex-1" />
-        <button className="icon-btn" title="Close (Alt+C)" onClick={() => useEditor.getState().set('codeOpen', false)}>
-          <X size={16} />
-        </button>
       </div>
       {tab === 'scripts' ? <ScriptsTab /> : tab === 'embed' ? <EmbedTab /> : <AboutRiveScripting />}
     </div>

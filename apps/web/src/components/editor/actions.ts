@@ -2,6 +2,7 @@
 // Every editor command in one place. Keyboard shortcuts, context menus, the
 // menu bar and the shortcuts dialog all read from this registry, and users can
 // rebind any shortcut (stored in preferences).
+import { useEditorLayout } from '@/lib/client/editorLayout';
 import { ArtboardDoc, CoreObj } from '@openrive/rive/document';
 import {
   ClipboardData,
@@ -748,10 +749,13 @@ export const ACTIONS: Action[] = [
   { id: 'view.toggleMode', label: 'Toggle Design / Animate', category: 'View', keys: ['Tab'], run: () => st().setMode(st().mode === 'design' ? 'animate' : 'design') },
   {
     id: 'view.themePanel',
-    label: 'Cycle layers / theme / assets panel',
+    label: 'Cycle hierarchy / theme / assets panel',
     category: 'View',
     keys: ['Alt+T'],
-    run: () => st().set('leftTab', st().leftTab === 'layers' ? 'theme' : st().leftTab === 'theme' ? 'assets' : 'layers'),
+    run: () => {
+      const { leftPanels, showLeftPanel } = useEditorLayout.getState();
+      showLeftPanel(leftPanels.layers ? 'theme' : leftPanels.theme ? 'assets' : 'layers');
+    },
   },
   {
     id: 'view.selectGroups',

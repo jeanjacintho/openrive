@@ -2053,9 +2053,9 @@ export function Stage() {
           {engineError}
         </div>
       )}
-      {previewing && (
-        <div className="absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-anim-strong text-white text-xs font-medium pointer-events-none">
-          {engineHasPendingDoc ? 'Edits queued — stop Preview to apply them' : 'Previewing state machine: interact with the artboard'}
+      {previewing && engineHasPendingDoc && (
+        <div className="absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-bg3 text-t1 text-xs pointer-events-none">
+          Edits queued. Stop the preview to apply them.
         </div>
       )}
       {pen && (
@@ -2086,27 +2086,6 @@ export function Stage() {
           </button>
         </div>
       )}
-      <div className="absolute right-3 bottom-3 flex items-center gap-1 bg-bg2/90 rounded-md px-1 py-0.5 text-t1">
-        <button
-          className="icon-btn"
-          onPointerDown={(e) => e.stopPropagation()}
-          onClick={() => zoomBy(1 / 1.25)}
-          title="Zoom out"
-        >
-          −
-        </button>
-        <button
-          className="px-1 min-w-12 text-center"
-          onPointerDown={(e) => e.stopPropagation()}
-          onClick={() => zoomToFit()}
-          title="Zoom to fit (Shift+1)"
-        >
-          {Math.round(view.zoom * 100)}%
-        </button>
-        <button className="icon-btn" onPointerDown={(e) => e.stopPropagation()} onClick={() => zoomBy(1.25)} title="Zoom in">
-          +
-        </button>
-      </div>
     </div>
   );
 

@@ -14,13 +14,13 @@ Rive text objects are fully supported and render with the Rive text engine.
 Fonts are embedded in the `.riv` in full. Inter adds about 340 KB; the current format pipeline intentionally keeps the
 bundled font data complete for predictable offline rendering.
 
-## Assets tab
+## Assets panel
 
-The **Assets** tab (next to Theme) lists every file asset in the project: images, fonts and others.
+The **Assets** panel (under Theme, in the left column) lists every file asset in the project: images, fonts and others.
 
 ### Importing
 
-Click **Import asset**, or drop files onto the Assets tab **or directly onto the canvas**:
+Click **+** in the panel's header, or drop files onto the open panel **or directly onto the canvas**:
 
 | File | Result |
 | --- | --- |

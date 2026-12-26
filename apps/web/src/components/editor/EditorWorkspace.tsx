@@ -1,32 +1,30 @@
 'use client';
 
-import { FileImage, GripVertical, Layers, Palette, PanelLeftClose, PanelRightClose, PanelRightOpen } from 'lucide-react';
-import { TabStrip } from '@openrive/ui';
+import { FileImage, Film, GripVertical, Layers, Palette, PanelLeftClose, PanelRightClose, PanelRightOpen } from 'lucide-react';
+import { type LeftPanel, useEditorLayout } from '@/lib/client/editorLayout';
 import { useEditorLayoutController } from '@/lib/client/useEditorLayout';
 import { AssetsPanel } from './AssetsPanel';
 import { CodePanel } from './CodePanel';
 import { Hierarchy } from './Hierarchy';
-import { Inspector } from './Inspector';
+import { Inspector, InspectorTitle } from './Inspector';
 import { Stage } from './Stage';
+import { StageHeader } from './StageHeader';
 import { ThemePanel } from './ThemePanel';
-import { AnimatePanel } from './Timeline';
+import { AnimatePanel, AnimationsPanel, KeyframePanel } from './Timeline';
 
-type LeftTab = 'layers' | 'theme' | 'assets';
-
-const leftTabs = [
-  { id: 'layers' as const, label: 'Layers', icon: <Layers size={12} />, title: 'Layers (Alt+T to switch)' },
-  { id: 'theme' as const, label: 'Theme', icon: <Palette size={12} />, title: 'Theme (Alt+T to switch)' },
-  { id: 'assets' as const, label: 'Assets', icon: <FileImage size={12} />, title: 'Assets (Alt+T to switch)' },
+const leftPanels: { id: LeftPanel; label: string; icon: React.ReactNode }[] = [
+  { id: 'layers', label: 'Hierarchy', icon: <Layers size={16} /> },
+  { id: 'theme', label: 'Theme', icon: <Palette size={16} /> },
+  { id: 'assets', label: 'Assets', icon: <FileImage size={16} /> },
+  { id: 'animations', label: 'Animations', icon: <Film size={16} /> },
 ];
 
 interface EditorWorkspaceProps {
   mode: 'design' | 'animate';
-  leftTab: LeftTab;
   codeOpen: boolean;
-  onLeftTabChange: (tab: LeftTab) => void;
 }
 
-export function EditorWorkspace({ mode, leftTab, codeOpen, onLeftTabChange }: EditorWorkspaceProps) {
+export function EditorWorkspace({ mode, codeOpen }: EditorWorkspaceProps) {
   const {
     rootRef,
     mode: layoutMode,
@@ -48,13 +46,12 @@ export function EditorWorkspace({ mode, leftTab, codeOpen, onLeftTabChange }: Ed
     closeRightDrawer,
   } = useEditorLayoutController();
 
-  const selectTab = (tab: LeftTab) => {
-    onLeftTabChange(tab);
+  const openPanel = (id: LeftPanel) => {
+    if (id !== 'animations') useEditorLayout.getState().showLeftPanel(id);
+    else if (!useEditorLayout.getState().leftPanels.animations) useEditorLayout.getState().toggleLeftPanel(id);
     if (layoutMode === 'compact') openLeftDrawer();
     else if (!leftOpen) toggleLeftSidebar();
   };
-
-  const leftPanel = leftTab === 'layers' ? <Hierarchy /> : leftTab === 'theme' ? <ThemePanel /> : <AssetsPanel />;
 
   return (
     <div ref={rootRef} className={`editor-workspace editor-layout-${layoutMode} relative flex-1 flex min-h-0 min-w-0`} data-layout-loaded={loaded}>
@@ -69,29 +66,27 @@ export function EditorWorkspace({ mode, leftTab, codeOpen, onLeftTabChange }: Ed
       >
         {leftOpen ? (
           <>
-            <div className="editor-panel-tabs">
-              <TabStrip items={leftTabs} value={leftTab} onChange={selectTab} className="flex-1 min-w-0" />
-              {layoutMode === 'compact' && (
+            {layoutMode === 'compact' && (
+              <div className="editor-panel-header justify-end">
                 <button className="icon-btn" title="Close left panel" aria-label="Close left panel" onClick={closeLeftDrawer}>
                   <PanelLeftClose size={16} />
                 </button>
-              )}
-            </div>
-            {leftPanel}
+              </div>
+            )}
+            <Hierarchy />
+            <ThemePanel />
+            <AssetsPanel />
+            {mode === 'animate' && <AnimationsPanel />}
           </>
         ) : (
           <div className="editor-panel-rail">
-            {leftTabs.map((tab) => (
-              <button
-                key={tab.id}
-                className={`icon-btn ${leftTab === tab.id ? 'active' : ''}`}
-                title={`${tab.label} panel`}
-                aria-label={`Open ${tab.label} panel`}
-                onClick={() => selectTab(tab.id)}
-              >
-                {tab.icon}
-              </button>
-            ))}
+            {leftPanels
+              .filter((panel) => mode === 'animate' || panel.id !== 'animations')
+              .map((panel) => (
+                <button key={panel.id} className="icon-btn icon-btn-lg" title={`${panel.label} panel`} aria-label={`Open ${panel.label} panel`} onClick={() => openPanel(panel.id)}>
+                  {panel.icon}
+                </button>
+              ))}
           </div>
         )}
         {layoutMode === 'wide' && leftOpen && (
@@ -108,8 +103,15 @@ export function EditorWorkspace({ mode, leftTab, codeOpen, onLeftTabChange }: Ed
       </aside>
 
       <div className="editor-canvas-column flex-1 flex flex-col min-w-0 min-h-0">
-        <Stage />
-        {codeOpen && <CodePanel />}
+        <div className="@container flex-1 flex min-h-0">
+          <div className="flex-1 flex min-w-0 min-h-0 @max-3xl:flex-col">
+            <div className="flex-1 flex flex-col min-w-0 min-h-0">
+              <StageHeader />
+              <Stage />
+            </div>
+            {codeOpen && <CodePanel />}
+          </div>
+        </div>
         {mode === 'animate' && <AnimatePanel />}
       </div>
 
@@ -120,13 +122,14 @@ export function EditorWorkspace({ mode, leftTab, codeOpen, onLeftTabChange }: Ed
       >
         {rightOpen ? (
           <>
-            <div className="editor-inspector-header">
-              <span className="panel-title flex-1">Inspector</span>
+            <div className="editor-panel-header">
+              <InspectorTitle />
               <button className="icon-btn" title="Collapse inspector" aria-label="Collapse inspector" onClick={layoutMode === 'compact' ? closeRightDrawer : toggleRightInspector}>
                 <PanelRightClose size={16} />
               </button>
             </div>
             <Inspector />
+            {mode === 'animate' && <KeyframePanel />}
           </>
         ) : (
           <div className="editor-panel-rail editor-panel-rail-right">
@@ -139,7 +142,7 @@ export function EditorWorkspace({ mode, leftTab, codeOpen, onLeftTabChange }: Ed
           <Splitter
             label="Resize inspector"
             value={rightWidth}
-            min={220}
+            min={240}
             max={420}
             onPointerDown={(event) => startResize('right', event)}
             onKeyDown={(event) => onSplitterKeyDown('right', event)}

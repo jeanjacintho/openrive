@@ -13,6 +13,8 @@
 
 - Interface: one scale for spacing, text, control sizes, corners and icons on every screen. Controls are larger and less cramped, hints and white-on-blue text are easier to read, and dialogs use the editor's colors. The timeline toolbar no longer wraps; Work area is now an icon button.
 
+- Editor layout: Hierarchy, Theme, Assets and Animations are panels stacked in the left column that fold and share the height, instead of tabs. Code opens beside the canvas, zoom is above it, and the easing of selected keyframes is in the right column. The state machine's data is on the right of its graph. Click selects groups, Hand and Paint bone weights moved into the menus beside Select and Bone. The interface has a lighter neutral palette, and inspector values show no box until you reach them.
+
 ### Removed
 
 - The cloud edition: `OPENRIVE_EDITION=cloud`, S3-compatible object storage (`OPENRIVE_STORAGE_*`), `OPENRIVE_ALLOW_INSECURE_INTERNAL_SERVICES`, mandatory email verification and the `/verify-email` page. Local and self-hosted keep `.riv` files in the database as before; `OPENRIVE_EDITION=cloud` now stops startup with a message. The `riv_storage_key` column stays, unused.
