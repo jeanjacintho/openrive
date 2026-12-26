@@ -381,6 +381,7 @@ function TimelineView({ ab }: { ab: ArtboardDoc }) {
     trackPointer(move, up);
   };
 
+  // px, like the h-[24px] rows: rem heights do not match it because the root font is 12px
   const ROW = 24;
   const selectedKfObjs = allKeyframes(anim)
     .filter(({ kf }) => selectedKeyframes.includes(kf.id))
@@ -530,13 +531,13 @@ function TimelineView({ ab }: { ab: ArtboardDoc }) {
           <div className="flex min-h-full" style={{ width: LABEL_W + totalW }}>
             {/* track labels */}
             <div className="w-[190px] shrink-0 border-r border-line sticky left-0 z-20 bg-bg1">
-              <div className="h-7 border-b border-line bg-bg1 sticky top-0 z-30 flex items-center px-2 text-t2 text-[11px]">
+              <div className="h-[28px] border-b border-line bg-bg1 sticky top-0 z-30 flex items-center px-2 text-t2 text-[11px]">
                 {tracks.length ? 'Keyed properties' : 'Change a property to add a key'}
               </div>
               {tracks.map((t) => (
                 <div
                   key={t.key}
-                  className={`h-6 flex items-center gap-1 pr-2 truncate cursor-default ${
+                  className={`h-[24px] flex items-center gap-1 pr-2 truncate cursor-default ${
                     selection.includes(t.objId) && t.isGroup ? 'text-editor-accent' : t.isGroup ? 'text-t0' : 'text-t1'
                   }`}
                   style={{ paddingLeft: 6 + t.depth * 16 }}
@@ -562,7 +563,7 @@ function TimelineView({ ab }: { ab: ArtboardDoc }) {
             </div>
             {/* keyframe area */}
             <div style={{ width: totalW }} className="relative z-0 shrink-0">
-                <div className="h-7 border-b border-line bg-bg1 sticky top-0 z-10 cursor-ew-resize" onPointerDown={scrub}>
+                <div className="h-[28px] border-b border-line bg-bg1 sticky top-0 z-10 cursor-ew-resize" onPointerDown={scrub}>
                 {ticks}
                 {workStart !== null && workEnd !== null && (
                   <div
@@ -591,7 +592,7 @@ function TimelineView({ ab }: { ab: ArtboardDoc }) {
                 style={{ minHeight: tracks.length * ROW + 40 }}
               >
                 {tracks.map((t, i) => (
-                  <div key={t.key} className={`absolute left-0 right-0 h-6 ${t.isGroup ? 'bg-bg2/50' : ''}`} style={{ top: i * ROW }}>
+                  <div key={t.key} className={`absolute left-0 right-0 h-[24px] ${t.isGroup ? 'bg-bg2/50' : ''}`} style={{ top: i * ROW }}>
                     {!t.isGroup && <Segments t={t} xOf={xOf} />}
                     {(t.isGroup ? dedupeFrames(t.keyframes) : t.keyframes).map((k) => {
                       const sel = t.isGroup
