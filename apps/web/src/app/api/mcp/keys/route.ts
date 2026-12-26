@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { auth, authEnabled, requireUser } from '@/lib/server/auth';
-import { body, fail, handler, json, requireSameOrigin } from '@/lib/server/route';
+import { body, fail, handler, json } from '@/lib/server/route';
 import { headers } from 'next/headers';
 
 const createKeySchema = z.object({
@@ -9,22 +9,19 @@ const createKeySchema = z.object({
 });
 const deleteKeySchema = z.object({ keyId: z.string().trim().min(1).max(128) });
 
-async function browserUser() {
-  const requestHeaders = await headers();
-  if (/^Bearer(?:\s|$)/i.test(requestHeaders.get('authorization') ?? '')) {
-    return { error: fail('Sign in with the browser session to manage MCP keys', 403) } as const;
+/** Keys are managed from a signed-in browser session, never with another key. */
+async function denyKeyAccess(): Promise<Response | null> {
+  if (!authEnabled()) return fail('API keys are only needed for authenticated self-hosted or cloud deployments', 400);
+  if (/^Bearer(?:\s|$)/i.test((await headers()).get('authorization') ?? '')) {
+    return fail('Sign in with the browser session to manage MCP keys', 403);
   }
-  const guard = await requireUser();
-  return guard.error ? { error: guard.error } as const : { user: guard.user } as const;
+  return (await requireUser()).error ?? null;
 }
 
 /** Creates a user-scoped MCP bearer key. The secret is returned only once. */
 export const POST = handler(async (request: Request) => {
-  const originError = requireSameOrigin(request);
-  if (originError) return originError;
-  if (!authEnabled()) return fail('API keys are only needed for authenticated self-hosted or cloud deployments', 400);
-  const guard = await browserUser();
-  if (guard.error) return guard.error;
+  const denied = await denyKeyAccess();
+  if (denied) return denied;
   const parsed = await body(request, createKeySchema);
   if (parsed.error) return parsed.error;
   const result = await (await auth()).api.createApiKey({
@@ -41,19 +38,15 @@ export const POST = handler(async (request: Request) => {
 
 /** Lists metadata only; Better Auth never returns the secret after creation. */
 export const GET = handler(async () => {
-  if (!authEnabled()) return fail('API keys are only needed for authenticated self-hosted or cloud deployments', 400);
-  const guard = await browserUser();
-  if (guard.error) return guard.error;
+  const denied = await denyKeyAccess();
+  if (denied) return denied;
   return json(await (await auth()).api.listApiKeys({ headers: await headers(), query: { configId: 'mcp' } }));
 });
 
 /** Revokes a key immediately. */
 export const DELETE = handler(async (request: Request) => {
-  const originError = requireSameOrigin(request);
-  if (originError) return originError;
-  if (!authEnabled()) return fail('API keys are only needed for authenticated self-hosted or cloud deployments', 400);
-  const guard = await browserUser();
-  if (guard.error) return guard.error;
+  const denied = await denyKeyAccess();
+  if (denied) return denied;
   const parsed = await body(request, deleteKeySchema);
   if (parsed.error) return parsed.error;
   return json(await (await auth()).api.deleteApiKey({ headers: await headers(), body: { configId: 'mcp', keyId: parsed.data.keyId } }));

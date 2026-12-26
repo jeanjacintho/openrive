@@ -3,7 +3,7 @@
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 import * as storage from '@openrive/db';
-import { exportRiv, importRiv, type RiveDoc } from '@openrive/rive/document';
+import { docStats, exportRiv, importRiv, type RiveDoc } from '@openrive/rive/document';
 import { convertLottie, MAX_LOTTIE_INPUT_BYTES, MAX_TGS_COMPRESSED_BYTES } from '@openrive/lottie';
 import { EXAMPLES, getExample } from '@openrive/rive/examples';
 import { importRml, type RmlImportResult } from '@openrive/rive/rml';
@@ -95,14 +95,6 @@ export function loadFont(name = 'Inter') {
   }
 }
 
-export function stats(doc: RiveDoc) {
-  return {
-    artboards: doc.artboards.length,
-    animations: doc.artboards.reduce((n, a) => n + a.animations.length, 0),
-    stateMachines: doc.artboards.reduce((n, a) => n + a.stateMachines.length, 0),
-  };
-}
-
 /** The user new files belong to: OPENRIVE_USER (id or name), else the first admin. */
 export async function defaultOwner(): Promise<string> {
   const users = await storage.listUsers();
@@ -139,7 +131,7 @@ export async function saveDoc(id: string, doc: RiveDoc, expectedUpdatedAt?: numb
   const effectiveExpectedUpdatedAt = expectedUpdatedAt ?? prepared.previousUpdatedAt;
   let updated: ProjectMeta | null;
   try {
-    updated = await storage.updateProject(id, { doc: stringifyDoc(doc), ...stats(doc), ...prepared.patch }, { expectedUpdatedAt: effectiveExpectedUpdatedAt });
+    updated = await storage.updateProject(id, { doc: stringifyDoc(doc), ...docStats(doc), ...prepared.patch }, { expectedUpdatedAt: effectiveExpectedUpdatedAt });
     if (!updated) throw new StoreError(`Project "${id}" changed while it was being saved; reload and try again`);
   } catch (error) {
     if (prepared.key) await (await blobs()).delete(prepared.key).catch(() => {});
@@ -205,7 +197,7 @@ export async function createProject(name: string, template = 'blank', ownerId?: 
     ownerId: ownerId ?? (await defaultOwner()),
     ...(organizationId ? { organizationId } : {}),
     doc: stringifyDoc(doc),
-    ...stats(doc),
+    ...docStats(doc),
   }, riv);
 }
 
@@ -306,7 +298,7 @@ export async function importBytes(bytes: Uint8Array, name?: string, ownerId?: st
     ownerId: ownerId ?? (await defaultOwner()),
     ...(organizationId ? { organizationId } : {}),
     doc: stringifyDoc(doc),
-    ...stats(doc),
+    ...docStats(doc),
   }, riv);
 }
 
@@ -319,6 +311,6 @@ export async function importDoc(doc: RiveDoc, name = 'Untitled', ownerId?: strin
     ownerId: ownerId ?? (await defaultOwner()),
     ...(organizationId ? { organizationId } : {}),
     doc: stringifyDoc(doc),
-    ...stats(doc),
+    ...docStats(doc),
   }, riv);
 }

@@ -35,6 +35,7 @@ import { act, MenuItem, openContextMenu, sep } from './ContextMenu';
 import { runAction } from './actions';
 import { displayName } from './Hierarchy';
 import { StateMachineGraph } from './StateMachinePanel';
+import { trackPointer } from '@/lib/pointer';
 
 const PROP_LABELS: Record<string, string> = {
   x: 'X',
@@ -62,12 +63,7 @@ export function AnimatePanel() {
     const h0 = height;
     const move = (ev: PointerEvent) =>
       useEditor.getState().set('timelineHeight', Math.min(window.innerHeight - 200, Math.max(160, h0 - (ev.clientY - y0))));
-    const up = () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
-    };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
+    trackPointer(move);
   };
   const resizeByKeyboard = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown' && e.key !== 'Home' && e.key !== 'End') return;
@@ -326,13 +322,7 @@ function TimelineView({ ab }: { ab: ArtboardDoc }) {
       s.setFrame(Math.min(f.duration, Math.max(0, frameAt(ev.clientX - rect.left + el.scrollLeft - LABEL_W))));
     at(e);
     s.set('playing', false);
-    const move = (ev: PointerEvent) => at(ev);
-    const up = () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
-    };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
+    trackPointer(at);
   };
 
   const startKeyDrag = (e: React.PointerEvent, clicked: CoreObj[]) => {
@@ -369,9 +359,6 @@ function TimelineView({ ab }: { ab: ArtboardDoc }) {
       if (startFrames.has(kf.id)) s.setFrame((startFrames.get(kf.id) ?? 0) + df);
     };
     const up = () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
-      window.removeEventListener('pointercancel', up);
       if (lastDf !== 0) {
         // merge keys that landed on the same frame (last moved wins)
         s.commit((d) => {
@@ -391,9 +378,7 @@ function TimelineView({ ab }: { ab: ArtboardDoc }) {
       }
       s.endGesture();
     };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
-    window.addEventListener('pointercancel', up);
+    trackPointer(move, up);
   };
 
   const ROW = 24;
@@ -417,8 +402,8 @@ function TimelineView({ ab }: { ab: ArtboardDoc }) {
         return { ...m, x1: p.x, y1: p.y };
       });
     const up = (ev: PointerEvent) => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
+      setMarquee(null);
+      if (ev.type === 'pointercancel') return;
       const { x: x1, y: y1 } = point(ev);
       const minX = Math.min(x, x1), maxX = Math.max(x, x1), minY = Math.min(y, y1) - 28, maxY = Math.max(y, y1) - 28;
       const ids: string[] = [];
@@ -432,10 +417,8 @@ function TimelineView({ ab }: { ab: ArtboardDoc }) {
         }
       });
       if (Math.abs(x1 - x) > 3) s.set('selectedKeyframes', e.shiftKey ? [...new Set([...useEditor.getState().selectedKeyframes, ...ids])] : ids);
-      setMarquee(null);
     };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
+    trackPointer(move, up);
   };
 
   const ticks: React.ReactNode[] = [];
@@ -858,12 +841,9 @@ function BezierEditor({
       onChange(v, true);
     };
     const up = () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
       useEditor.getState().endGesture();
     };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
+    trackPointer(move, up);
   };
   return (
     <svg width={W} height={H} className="bg-bg2 rounded">

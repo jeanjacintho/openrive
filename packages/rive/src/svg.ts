@@ -279,18 +279,16 @@ export function parsePathData(d: string): { verts: AbsVertex[]; closed: boolean 
         lineTo(x, y);
         lastCtrl = lastQuad = null;
         break;
-      case 'C': {
-        const c1x = num() + ox, c1y = num() + oy, c2x = num() + ox, c2y = num() + oy;
-        x = num() + ox;
-        y = num() + oy;
-        cubicTo(c1x, c1y, c2x, c2y, x, y);
-        lastCtrl = [c2x, c2y];
-        lastQuad = null;
-        break;
-      }
+      case 'C':
       case 'S': {
-        const c1x = lastCtrl ? 2 * x - lastCtrl[0] : x;
-        const c1y = lastCtrl ? 2 * y - lastCtrl[1] : y;
+        let c1x: number, c1y: number;
+        if (C === 'C') {
+          c1x = num() + ox;
+          c1y = num() + oy;
+        } else {
+          c1x = lastCtrl ? 2 * x - lastCtrl[0] : x;
+          c1y = lastCtrl ? 2 * y - lastCtrl[1] : y;
+        }
         const c2x = num() + ox, c2y = num() + oy;
         x = num() + ox;
         y = num() + oy;

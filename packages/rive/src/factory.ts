@@ -157,6 +157,3 @@ export function vertexFromPen(parentId: string, p: PenPoint): CoreObj {
 export function newNode(parentId: string, name = 'Group', x = 0, y = 0): CoreObj {
   return obj('Node', { name, parentId, x, y });
 }
-
-export const argb = (a: number, r: number, g: number, b: number) =>
-  (((a & 255) << 24) | ((r & 255) << 16) | ((g & 255) << 8) | (b & 255)) >>> 0;

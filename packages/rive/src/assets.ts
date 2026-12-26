@@ -22,11 +22,6 @@ export function assetBytes(a: CoreObj): Uint8Array | undefined {
   return c?.props.bytes instanceof Uint8Array ? c.props.bytes : undefined;
 }
 
-/** True when the asset's data is not embedded (e.g. hosted on Rive's CDN). */
-export function isReferenced(a: CoreObj): boolean {
-  return !assetBytes(a);
-}
-
 function insertAsset(doc: RiveDoc, asset: CoreObj) {
   const lastAsset = doc.top.map((o) => isA(o.type, 'FileAsset')).lastIndexOf(true);
   const backboard = doc.top.findIndex((o) => o.type === 'Backboard');

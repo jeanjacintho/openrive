@@ -144,5 +144,3 @@ export function backingClass(t: FieldType): 0 | 1 | 2 | 3 {
       return 0;
   }
 }
-
-export const allTypes = () => [...types.values()];

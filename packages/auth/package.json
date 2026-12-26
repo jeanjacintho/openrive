@@ -18,8 +18,7 @@
     "better-auth": "1.7.7",
     "drizzle-orm": "catalog:",
     "nanoid": "catalog:",
-    "nodemailer": "^10.1.0",
-    "zod": "catalog:"
+    "nodemailer": "^10.1.0"
   },
   "devDependencies": {
     "@openrive/config": "workspace:*",

@@ -5,6 +5,7 @@ import { useEditor } from '@/lib/store/editor';
 import { addSwatch } from '@openrive/rive/theme';
 import { Link2, Unlink } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger, promptDialog } from '@openrive/ui';
+import { trackPointer } from '@/lib/pointer';
 
 type KeyState = 'none' | 'animated' | 'keyed';
 
@@ -71,14 +72,9 @@ export function NumberField({
       onChange(clamp(round(start + (ev.clientX - startX) * step * mult, precision) / scale), true);
     };
     const up = () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
-      window.removeEventListener('pointercancel', up);
       useEditor.getState().endGesture();
     };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
-    window.addEventListener('pointercancel', up);
+    trackPointer(move, up);
   };
   return (
     <div className={`relative flex items-center min-w-0 ${className}`}>
@@ -264,16 +260,10 @@ export function ColorPicker({
         Math.min(1, Math.max(0, (ev.clientY - rect.top) / rect.height)),
       );
     at(e);
-    const move = (ev: PointerEvent) => at(ev);
     const up = () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
-      window.removeEventListener('pointercancel', up);
       useEditor.getState().endGesture();
     };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
-    window.addEventListener('pointercancel', up);
+    trackPointer(at, up);
   };
   const [h, s, v] = hsv;
   const [hr, hg, hb] = hsvToRgb(h, 1, 1);

@@ -3,20 +3,18 @@
 import { buildBundle, bundleFileName } from '@openrive/rive/bundle';
 import { importRiv } from '@openrive/rive/document';
 import { getProjectMeta } from '@openrive/db';
-import { handler, notFound, routeId } from '@/lib/server/route';
-import { canSeeProject, requireUser } from '@/lib/server/auth';
+import { handler, notFound } from '@/lib/server/route';
+import { canSeeProject, requireIdAndUser } from '@/lib/server/auth';
 import { runtimeFiles, runtimeInfo } from '@/lib/server/riveRuntime';
 import { readProjectRiv } from '@/lib/server/project-storage';
 
 export const dynamic = 'force-dynamic';
 
 export const GET = handler(async (request: Request, ctx: RouteContext<'/api/projects/[id]/bundle'>) => {
-  const { id, error } = routeId((await ctx.params).id);
+  const { id, user, error } = await requireIdAndUser(ctx);
   if (error) return error;
-  const guard = await requireUser();
-  if (guard.error) return guard.error;
   const meta = await getProjectMeta(id);
-  if (!meta || !canSeeProject(guard.user, meta)) return notFound();
+  if (!meta || !canSeeProject(user, meta)) return notFound();
   const stored = await readProjectRiv(id);
   if (!stored) return notFound();
 

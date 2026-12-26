@@ -1,14 +1,12 @@
 import { deleteAccountAndTransferProjects } from '@openrive/auth';
 import { CannotDeleteLastAdminError, TransferHeirError, deleteLocalUserAndTransferProjects, listOwnedOrganizationIds, listUsers, updateLocalUser } from '@openrive/db';
 import { isAdministratorRole, updateUserSchema } from '@openrive/shared';
-import { body, fail, handler, json, notFound, routeId } from '@/lib/server/route';
-import { authEnabled, requireAdmin } from '@/lib/server/auth';
+import { body, fail, handler, json, notFound } from '@/lib/server/route';
+import { authEnabled, requireAdmin, requireIdAndUser } from '@/lib/server/auth';
 
 export const PUT = handler(async (request: Request, ctx: RouteContext<'/api/users/[id]'>) => {
-  const { id, error } = routeId((await ctx.params).id);
+  const { id, error } = await requireIdAndUser(ctx, requireAdmin);
   if (error) return error;
-  const guard = await requireAdmin();
-  if (guard.error) return guard.error;
   const parsed = await body(request, updateUserSchema);
   if (parsed.error) return parsed.error;
   const users = await listUsers();
@@ -28,10 +26,8 @@ export const PUT = handler(async (request: Request, ctx: RouteContext<'/api/user
 });
 
 export const DELETE = handler(async (request: Request, ctx: RouteContext<'/api/users/[id]'>) => {
-  const { id, error } = routeId((await ctx.params).id);
+  const { id, error } = await requireIdAndUser(ctx, requireAdmin);
   if (error) return error;
-  const guard = await requireAdmin();
-  if (guard.error) return guard.error;
   const users = await listUsers();
   const user = users.find((u) => u.id === id);
   if (!user) return notFound();

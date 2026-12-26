@@ -1,7 +1,7 @@
 // Request and response schemas for the REST API. The route handlers parse with
 // these, and the CLI/MCP client parses responses with them, so both sides agree.
 import { z } from 'zod';
-import { projectMetaSchema, roleSchema, userSchema } from './types';
+import { roleSchema } from './types';
 
 /** Maximum size accepted for a .riv payload at any HTTP/MCP boundary. */
 export const MAX_RIV_BYTES = 100 * 1024 * 1024;
@@ -65,18 +65,6 @@ export const updateUserSchema = z.object({
     .optional(),
 });
 
-export const projectDocSchema = z.object({ meta: projectMetaSchema, doc: z.unknown().nullable() });
-export const healthSchema = z.object({
-  ok: z.boolean(),
-  storage: z.string(),
-  edition: z.enum(['local', 'self_hosted', 'cloud']).optional(),
-  objectStorage: z.enum(['disabled', 'ready']).optional(),
-  redis: z.enum(['disabled', 'ready']).optional(),
-  error: z.string().optional(),
-});
-export const usersSchema = z.array(userSchema);
-export const projectsSchema = z.array(projectMetaSchema);
-
 /** Turns a zod error into one readable line for API responses and CLI output. */
 export function formatIssues(error: z.ZodError): string {
   return error.issues.map((i) => `${i.path.join('.') || 'body'}: ${i.message}`).join('; ');
@@ -109,17 +97,4 @@ export const adminUpdateUserSchema = z.object({
     .string()
     .regex(/^#[0-9a-fA-F]{6}$/)
     .optional(),
-});
-
-export const accountSchema = userSchema.extend({
-  email: z.string().nullable(),
-  disabled: z.boolean(),
-  lastLoginAt: z.number().nullable(),
-  hasPassword: z.boolean(),
-});
-
-export const sessionInfoSchema = z.object({
-  authEnabled: z.boolean(),
-  needsSetup: z.boolean(),
-  user: accountSchema.nullable(),
 });

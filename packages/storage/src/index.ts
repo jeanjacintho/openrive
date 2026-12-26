@@ -111,7 +111,3 @@ export function createObjectStorage(config?: ObjectStorageConfig): ObjectStorage
 export function projectRivKey(projectId: string): string {
   return `projects/${projectId}/riv/${crypto.randomUUID()}.riv`;
 }
-
-export function legacyProjectRivKey(projectId: string): string {
-  return `projects/${projectId}/riv/legacy.riv`;
-}

@@ -2,27 +2,18 @@
 // Signing in to a self-hosted OpenRive: an email and a password. Accounts are created on /signup (the first one runs the
 // server) or by an administrator.
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { AuthCard, AuthField, AuthLink } from '@/components/AuthCard';
 import { authClient, authError, postAuthPath } from '@/lib/client/auth';
-import { useSession } from '@/lib/client/session';
+import { useAuthPage } from '@/lib/client/useAuthPage';
 
 export default function LoginPage() {
   const router = useRouter();
-  const { authEnabled, emailVerificationRequired, canSignUp, account, refresh, loaded } = useSession();
+  const { emailVerificationRequired, canSignUp, refresh } = useAuthPage();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    if (!loaded) void refresh();
-  }, [loaded, refresh]);
-
-  // already signed in, or this server does not use sign-in at all
-  useEffect(() => {
-    if (loaded && (!authEnabled || account)) router.replace(postAuthPath());
-  }, [loaded, authEnabled, account, router]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();

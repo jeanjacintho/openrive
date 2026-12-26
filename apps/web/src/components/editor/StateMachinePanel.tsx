@@ -32,6 +32,7 @@ import { NumberField, Row, Select, TextField } from './controls';
 import { displayName } from './Hierarchy';
 import { engineRef } from './engineRef';
 import { MenuItem, openContextMenu, sep } from './ContextMenu';
+import { trackPointer } from '@/lib/pointer';
 
 const NODE_W = 132;
 const NODE_H = 34;
@@ -267,12 +268,9 @@ export function StateMachineGraph() {
       });
     };
     const up = () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
       s.endGesture();
     };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
+    trackPointer(move, up);
   };
 
   const startLink = (e: React.PointerEvent, st: CoreObj) => {
@@ -285,9 +283,8 @@ export function StateMachineGraph() {
       setLinking((l) => (l ? { ...l, x: q.x, y: q.y } : l));
     };
     const up = (ev: PointerEvent) => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
       setLinking(null);
+      if (ev.type === 'pointercancel') return;
       const q = graphPoint(ev);
       const target = states.find((t, i) => {
         const tp = posOf(t, i);
@@ -302,8 +299,7 @@ export function StateMachineGraph() {
       });
       s.set('smSelection', { kind: 'transition', id: tr.id });
     };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
+    trackPointer(move, up);
   };
 
   const panGraph = (e: React.PointerEvent) => {
@@ -313,12 +309,7 @@ export function StateMachineGraph() {
     const y0 = e.clientY;
     const p0 = pan;
     const move = (ev: PointerEvent) => setPan({ x: p0.x + ev.clientX - x0, y: p0.y + ev.clientY - y0 });
-    const up = () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
-    };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
+    trackPointer(move);
   };
 
   // transitions

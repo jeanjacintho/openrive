@@ -85,10 +85,8 @@ export type ConditionOp = keyof typeof CONDITION_OPS;
 const TO_SOURCE = 1;
 
 const PROPERTY_TYPES = Object.entries(TYPES).map(([k, v]) => [v.property, k as PropertyType] as const);
-const INSTANCE_TYPES = Object.entries(TYPES).map(([k, v]) => [v.instance, k as PropertyType] as const);
 
 export const propertyTypeOf = (coreType: string): PropertyType | undefined => PROPERTY_TYPES.find(([t]) => t === coreType)?.[1];
-const instanceTypeOf = (coreType: string): PropertyType | undefined => INSTANCE_TYPES.find(([t]) => t === coreType)?.[1];
 
 export interface PropertyDoc {
   /** the ViewModelProperty object */
