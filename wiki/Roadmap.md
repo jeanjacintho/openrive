@@ -6,7 +6,9 @@ Where OpenRive is heading. Priorities follow community interest, so 👍 the mat
 
 - Design: artboards, parametric shapes, pen paths, groups, text, fills and strokes, gradients, trim paths, blend modes
 - Assets: embedded images, SVG import to vector shapes, fonts
+- Rigging: bone creation and editing, skinning, auto, smooth and painted weights
 - Animation: timelines, auto-key, easing presets, curve editor and 1D blend states
+- Export: `.riv`, animated GIF, sprite sheets, PNG frames and preview bundles
 - Interactivity: state machines, layers, property conditions, pointer listeners, custom Rive events, align-to-pointer actions and live preview
 - Constraints: distance constraint authoring (closer than, farther than, exact distance)
 - Theme colors with multiple themes
@@ -19,7 +21,6 @@ Where OpenRive is heading. Priorities follow community interest, so 👍 the mat
 
 | Area | Planned work |
 | --- | --- |
-| Rigging | Bone creation and editing, then skinning and weights |
 | Constraints | Follow-path, IK, translation, rotation and scale constraint editing (preserved already) |
 | Meshes | Image mesh deformation |
 | Composition | Nested artboards editing, components |
@@ -28,7 +29,7 @@ Where OpenRive is heading. Priorities follow community interest, so 👍 the mat
 | Layouts | Rive layout (flexbox) editing |
 | Text | Font subsetting to shrink files, text modifiers |
 | Collaboration | Live multi-user editing on a self-hosted server |
-| Export | GIF/MP4/WebM video export, sprite sheets |
+| Export | MP4/WebM video export, rendering state machines from the CLI |
 
 ## Ideas under discussion
 
