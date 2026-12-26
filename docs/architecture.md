@@ -76,8 +76,8 @@ resolves the data folder. Because both sides share these schemas, the API, the C
 the existing embedded/PostgreSQL behavior and database-backed `.riv` compatibility. Cloud requires PostgreSQL, Redis,
 Better Auth, and an S3-compatible provider. Project metadata and editor documents remain in PostgreSQL; cloud `.riv`
 files are uploaded first to a versioned object key and then referenced by `projects.riv_storage_key`. This leaves the
-previous readable object intact if an upload or database write fails. MinIO is used only by the private cloud Compose
-stack; AWS S3 and Cloudflare R2 use the same adapter and environment contract.
+previous readable object intact if an upload or database write fails. MinIO, AWS S3 and
+Cloudflare R2 use the same adapter and environment contract.
 
 ### Editor UI: `apps/web/src/components/editor`
 
