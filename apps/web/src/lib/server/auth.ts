@@ -19,7 +19,7 @@ import { getOrganizationMemberRole, listUsers } from '@openrive/db';
 import { env } from '@openrive/shared/env';
 import type { ProjectMeta } from '@openrive/shared';
 import { headers as nextHeaders } from 'next/headers';
-import { apiKeyVerificationFailure, fail } from './route';
+import { apiKeyVerificationFailure, fail, routeId } from './route';
 
 export { auth, authEnabled, canEditProject, canManageProject, canShareProject, canSeeProject, canTransferProject, isAdmin, SESSION_COOKIE };
 export type { Account };
@@ -82,10 +82,6 @@ async function sessionOrLocalUser(requestHeaders: Headers): Promise<Account | nu
   return local ? { ...local, email: null, emailVerified: false, disabled: false, lastLoginAt: null, hasPassword: false } : null;
 }
 
-export async function currentUserFromHeaders(requestHeaders: Headers): Promise<Account | null> {
-  return sessionOrLocalUser(requestHeaders);
-}
-
 export async function userFromApiKey(requestHeaders: Headers): Promise<Account | null> {
   return (await resolveApiKeyUser(requestHeaders)).user;
 }
@@ -103,6 +99,17 @@ export async function requireAdmin(): Promise<{ user: Account; error?: never } |
   if (result.error) return result;
   if (!isAdmin(result.user)) return { error: fail('Administrators only', 403) };
   return result;
+}
+
+/** What every /[id] route needs first: a valid id and an account allowed to call it. */
+export async function requireIdAndUser(
+  ctx: { params: Promise<{ id: string }> },
+  requireAccount = requireUser,
+): Promise<{ id: string; user: Account; error?: never } | { id?: never; user?: never; error: Response }> {
+  const { id, error } = routeId((await ctx.params).id);
+  if (error) return { error };
+  const guard = await requireAccount();
+  return guard.error ? { error: guard.error } : { id, user: guard.user };
 }
 
 /** Requires an MCP caller: a scoped API key for remote HTTP or a normal session/local user. */

@@ -3,8 +3,8 @@
 // so humans and AI agents build files through the same code as the editor.
 import { ArtboardDoc, CoreObj, refSpaceOf, RiveDoc } from './document';
 import { newAnimation, newArtboard, newLayer, newParametricShape, newPenShape, obj, PenPoint, ShapeKind, solidFill, solidStroke } from './factory';
-import { childrenOf, cleanupInterpolators, deleteObjects, detachSkin, EASE_PRESETS, findObj, insertObjects, isAncestor, isAnimatable, parentIdOf, reparent, setInterpolation, upsertKeyframe } from './ops';
-import { apply, artboardPos, buildScene, invert, Mat, prop, vertexControls, vertexWorldMatrix } from './scene';
+import { childrenOf, cleanupInterpolators, deleteObjects, detachSkin, EASE_PRESETS, findObj, insertObjects, isAncestor, isAnimatable, reparent, setInterpolation, upsertKeyframe } from './ops';
+import { apply, artboardPos, buildScene, Mat, prop, vertexControls, vertexWorldMatrix } from './scene';
 import { adjustInfluence, Influence, packInfluences, pointSegmentDistance, unpackInfluences } from './weights';
 import {
   artboardViewModel,

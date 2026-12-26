@@ -1,5 +1,5 @@
 import { createProject, deleteProject, getProjectMeta } from '@openrive/db';
-import { exportRiv, importRiv } from '@openrive/rive/document';
+import { docStats, exportRiv, importRiv } from '@openrive/rive/document';
 import { MAX_RIV_BYTES } from '@openrive/shared';
 import { stringifyDoc } from '@openrive/shared/serialize';
 import { cloudEdition, pointProjectRiv, removeProjectRiv, uploadProjectRiv } from './project-storage';
@@ -9,14 +9,6 @@ export class InvalidRivError extends Error {
     super(message);
     this.name = 'InvalidRivError';
   }
-}
-
-function stats(doc: ReturnType<typeof importRiv>) {
-  return {
-    artboards: doc.artboards.length,
-    animations: doc.artboards.reduce((count, artboard) => count + artboard.animations.length, 0),
-    stateMachines: doc.artboards.reduce((count, artboard) => count + artboard.stateMachines.length, 0),
-  };
 }
 
 /**
@@ -39,7 +31,7 @@ export async function importProjectBytes(name: string, ownerId: string, bytes: U
     ownerId,
     organizationId,
     doc: stringifyDoc(doc),
-    ...stats(doc),
+    ...docStats(doc),
     riv: cloudEdition() ? undefined : riv,
   });
 

@@ -471,13 +471,6 @@ export function useActiveArtboard(): ArtboardDoc | undefined {
   return useEditor((s) => (s.doc ? findArtboard(s.doc, s.activeArtboardId) : undefined));
 }
 
-export function useActiveAnimation(): CoreObj | undefined {
-  return useEditor((s) => {
-    const ab = s.doc ? findArtboard(s.doc, s.activeArtboardId) : undefined;
-    return ab?.animations.find((a) => a.id === s.animationId);
-  });
-}
-
 export function getActive() {
   const s = useEditor.getState();
   const ab = s.doc ? findArtboard(s.doc, s.activeArtboardId) : undefined;

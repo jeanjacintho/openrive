@@ -1,10 +1,10 @@
 'use client';
 import { startTransition, useCallback, useEffect, useRef, useState } from 'react';
-import { exportRiv, RiveDoc } from '@openrive/rive/document';
+import { docStats, exportRiv, RiveDoc } from '@openrive/rive/document';
 import { diagnoseDocument, type FileHealthReport } from '@openrive/rive/diagnostics';
 import { exportSource } from '@openrive/rive/source';
 import { artboardPos, prop } from '@openrive/rive/scene';
-import { downloadBytes, docStats } from '@/lib/client/projects';
+import { downloadBytes } from '@/lib/client/projects';
 import { parseDoc, stringifyDoc, toBase64 } from '@openrive/shared/serialize';
 import { api, localUserHeaders } from '@/lib/client/session';
 import { usePrefs } from '@/lib/client/prefs';

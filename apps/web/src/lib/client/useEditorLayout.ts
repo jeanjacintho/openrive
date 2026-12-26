@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef } from 'react';
 import { EDITOR_LAYOUT_LIMITS, useEditorLayout } from './editorLayout';
+import { trackPointer } from '@/lib/pointer';
 
 export type EditorLayoutMode = 'wide' | 'compact';
 
@@ -83,17 +84,12 @@ export function useEditorLayoutController() {
         else setRightWidth(startWidth - delta);
       };
       const stop = () => {
-        window.removeEventListener('pointermove', move);
-        window.removeEventListener('pointerup', stop);
-        window.removeEventListener('pointercancel', stop);
         document.body.style.cursor = '';
         document.body.style.userSelect = '';
       };
       document.body.style.cursor = 'col-resize';
       document.body.style.userSelect = 'none';
-      window.addEventListener('pointermove', move);
-      window.addEventListener('pointerup', stop);
-      window.addEventListener('pointercancel', stop);
+      trackPointer(move, stop);
     },
     [leftWidth, mode, rightWidth, setLeftWidth, setRightWidth],
   );

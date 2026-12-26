@@ -3,13 +3,12 @@
 import {
   canAssignWorkspaceRole,
   canDeleteWorkspace,
-  hasWorkspaceCapability,
   idSchema,
   isAdministratorRole,
   type ProjectMeta,
   type User,
 } from '@openrive/shared';
-import { and, asc, desc, eq, inArray, notInArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
 import { db } from './client';
 import { invitations, members, organizations, projects, sessions, settings, users, type ProjectRow, type UserRow } from './schema';
@@ -76,59 +75,35 @@ export async function listUsers(): Promise<User[]> {
   return readOrCreateAdmin();
 }
 
-/** Replaces the whole user list (the user manager edits it as one array). */
-export async function saveUsers(list: User[]) {
-  const conn = await db();
-  const ids = list.map((u) => u.id);
-  await conn.transaction(async (tx) => {
-    if (ids.length) await tx.delete(users).where(notInArray(users.id, ids));
-    else await tx.delete(users);
-    for (const [position, user] of list.entries()) {
-      const row = { ...user, createdAt: new Date(user.createdAt), position };
-      await tx.insert(users).values(row).onConflictDoUpdate({ target: users.id, set: row });
-    }
-  });
-}
-
 // ---------------------------------------------------------------------------
 // Projects
+
+// everything toMeta needs, without loading the document or the .riv bytes
+const metaColumns = {
+  id: projects.id,
+  name: projects.name,
+  ownerId: projects.ownerId,
+  createdAt: projects.createdAt,
+  updatedAt: projects.updatedAt,
+  thumbnail: projects.thumbnail,
+  artboards: projects.artboards,
+  animations: projects.animations,
+  stateMachines: projects.stateMachines,
+  sharedWith: projects.sharedWith,
+  organizationId: projects.organizationId,
+  rivStorageKey: projects.rivStorageKey,
+};
 
 export async function listProjects(): Promise<ProjectMeta[]> {
   await ensureSeeded();
   const conn = await db();
-  const rows = await conn.select({
-    id: projects.id,
-    name: projects.name,
-    ownerId: projects.ownerId,
-    createdAt: projects.createdAt,
-    updatedAt: projects.updatedAt,
-    thumbnail: projects.thumbnail,
-    artboards: projects.artboards,
-    animations: projects.animations,
-    stateMachines: projects.stateMachines,
-    sharedWith: projects.sharedWith,
-    organizationId: projects.organizationId,
-    rivStorageKey: projects.rivStorageKey,
-  }).from(projects).orderBy(desc(projects.updatedAt));
+  const rows = await conn.select(metaColumns).from(projects).orderBy(desc(projects.updatedAt));
   return rows.map(toMeta);
 }
 
 export async function getProjectMeta(id: string): Promise<ProjectMeta | null> {
   const conn = await db();
-  const [row] = await conn.select({
-    id: projects.id,
-    name: projects.name,
-    ownerId: projects.ownerId,
-    createdAt: projects.createdAt,
-    updatedAt: projects.updatedAt,
-    thumbnail: projects.thumbnail,
-    artboards: projects.artboards,
-    animations: projects.animations,
-    stateMachines: projects.stateMachines,
-    sharedWith: projects.sharedWith,
-    organizationId: projects.organizationId,
-    rivStorageKey: projects.rivStorageKey,
-  }).from(projects).where(eq(projects.id, safeId(id)));
+  const [row] = await conn.select(metaColumns).from(projects).where(eq(projects.id, safeId(id)));
   return row ? toMeta(row) : null;
 }
 

@@ -6,7 +6,6 @@ import { obj } from './factory';
 import { prop } from './scene';
 import { isA } from './schema';
 
-export const DEFAULT_FONT = { name: 'Inter', url: '/fonts/Inter-Regular.ttf' };
 export const BUNDLED_FONTS = [
   { name: 'Inter', url: '/fonts/Inter-Regular.ttf', file: 'Inter-Regular.ttf' },
   { name: 'Inter Bold', url: '/fonts/Inter-Bold.ttf', file: 'Inter-Bold.ttf' },

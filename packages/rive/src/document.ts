@@ -541,4 +541,11 @@ export function deepClone<T>(v: T): T {
   return v;
 }
 
-export const cloneDoc = deepClone;
+/** The counts shown for a file in project lists. */
+export function docStats(doc: RiveDoc) {
+  return {
+    artboards: doc.artboards.length,
+    animations: doc.artboards.reduce((n, a) => n + a.animations.length, 0),
+    stateMachines: doc.artboards.reduce((n, a) => n + a.stateMachines.length, 0),
+  };
+}

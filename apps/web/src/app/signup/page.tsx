@@ -5,28 +5,20 @@
 //
 // Cloud accounts must confirm their email before OpenRive creates a usable session.
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { AuthCard, AuthField, AuthLink } from '@/components/AuthCard';
 import { authClient, authError, postAuthPath } from '@/lib/client/auth';
-import { useSession } from '@/lib/client/session';
+import { useAuthPage } from '@/lib/client/useAuthPage';
 
 export default function SignUpPage() {
   const router = useRouter();
-  const { authEnabled, emailVerificationRequired, canSignUp, needsSetup, account, refresh, loaded } = useSession();
+  const { authEnabled, emailVerificationRequired, canSignUp, needsSetup, refresh, loaded } = useAuthPage();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    if (!loaded) void refresh();
-  }, [loaded, refresh]);
-
-  useEffect(() => {
-    if (loaded && (!authEnabled || account)) router.replace(postAuthPath());
-  }, [loaded, authEnabled, account, router]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();

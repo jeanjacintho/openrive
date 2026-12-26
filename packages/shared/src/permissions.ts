@@ -47,10 +47,6 @@ export function hasWorkspaceCapability(role: string | null | undefined, capabili
   );
 }
 
-export function workspaceCapabilitiesForRole(role: WorkspaceRole): readonly WorkspaceCapability[] {
-  return WORKSPACE_CAPABILITIES[role];
-}
-
 export function workspaceRoleForDisplay(role: string | null | undefined): WorkspaceRole | null {
   if (!role) return null;
   return WORKSPACE_ROLES.find((candidate) => role.split(',').some((assigned) => assigned.trim() === candidate)) ?? null;
@@ -122,14 +118,6 @@ export function isActiveAdministrator(user: { role: string; disabled?: boolean; 
 
 export function canManageWorkspace(role: string | null | undefined): boolean {
   return hasWorkspaceCapability(role, 'manageMembers');
-}
-
-export function canInviteWorkspaceMembers(role: string | null | undefined): boolean {
-  return hasWorkspaceCapability(role, 'inviteMembers');
-}
-
-export function canManageWorkspaceInvitations(role: string | null | undefined): boolean {
-  return hasWorkspaceCapability(role, 'manageInvitations');
 }
 
 export function canAssignWorkspaceAdministrators(role: string | null | undefined): boolean {

@@ -2,7 +2,7 @@
 import { ArtboardDoc, CoreObj, deepClone, newId, refSpaceOf, RiveDoc } from './document';
 import { obj } from './factory';
 import { apply, buildScene, compose, invert, Mat, mul, prop, vertexSceneControls } from './scene';
-import { defaultValue, isA, propDef, propDefByKey } from './schema';
+import { isA, propDef, propDefByKey } from './schema';
 
 export function findArtboard(doc: RiveDoc, id: string | null | undefined): ArtboardDoc | undefined {
   return doc.artboards.find((a) => a.id === id);
@@ -342,6 +342,23 @@ export function keyedPropertyFor(anim: CoreObj, objId: string, propKey: number):
   return ko?.children?.find((kp) => kp.props.propertyKey === propKey);
 }
 
+/** Like keyedPropertyFor, but adds the containers the animation does not have yet. */
+function ensureKeyedProperty(anim: CoreObj, objId: string, propKey: number): CoreObj {
+  anim.children ??= [];
+  let ko = anim.children.find((k) => k.type === 'KeyedObject' && k.props.objectId === objId);
+  if (!ko) {
+    ko = obj('KeyedObject', { objectId: objId }, []);
+    anim.children.push(ko);
+  }
+  ko.children ??= [];
+  let kp = ko.children.find((k) => k.props.propertyKey === propKey);
+  if (!kp) {
+    kp = obj('KeyedProperty', { propertyKey: propKey }, []);
+    ko.children.push(kp);
+  }
+  return kp;
+}
+
 export function isKeyed(anim: CoreObj | undefined, objId: string, type: string, propName: string) {
   if (!anim) return false;
   const pd = propDef(type, propName);
@@ -367,18 +384,7 @@ export function upsertKeyframe(
   if (!pd) return;
   const kfType = KEYFRAME_TYPE[pd.type];
   if (!kfType) return;
-  anim.children ??= [];
-  let ko = anim.children.find((k) => k.type === 'KeyedObject' && k.props.objectId === target.id);
-  if (!ko) {
-    ko = obj('KeyedObject', { objectId: target.id }, []);
-    anim.children.push(ko);
-  }
-  ko.children ??= [];
-  let kp = ko.children.find((k) => k.props.propertyKey === pd.key);
-  if (!kp) {
-    kp = obj('KeyedProperty', { propertyKey: pd.key }, []);
-    ko.children.push(kp);
-  }
+  const kp = ensureKeyedProperty(anim, target.id, pd.key);
   kp.children ??= [];
   let kf = kp.children.find((k) => prop(k, 'frame') === frame);
   if (!kf) {
@@ -494,18 +500,7 @@ export function pasteKeyframes(
       continue;
     }
     const frame = Math.max(0, rawFrame);
-    anim.children ??= [];
-    let ko = anim.children.find((k) => k.type === 'KeyedObject' && k.props.objectId === targetId);
-    if (!ko) {
-      ko = obj('KeyedObject', { objectId: targetId }, []);
-      anim.children.push(ko);
-    }
-    ko.children ??= [];
-    let kp = ko.children.find((k) => k.props.propertyKey === pd.key);
-    if (!kp) {
-      kp = obj('KeyedProperty', { propertyKey: pd.key }, []);
-      ko.children.push(kp);
-    }
+    const kp = ensureKeyedProperty(anim, targetId, pd.key);
     kp.children = (kp.children ?? []).filter((k) => prop(k, 'frame') !== frame);
     const kf = obj(kfType, { frame, value: entry.value, interpolationType: entry.interpolationType });
     kp.children.push(kf);
@@ -586,10 +581,6 @@ export function hexToColor(hex: string, alpha = 1): number | null {
 export function colorCss(c: number) {
   const a = colorAlpha(c);
   return `rgba(${(c >>> 16) & 255},${(c >>> 8) & 255},${c & 255},${a})`;
-}
-
-export function propValue(o: CoreObj, name: string) {
-  return o.props[name] ?? defaultValue(o.type, name);
 }
 
 export { compose };

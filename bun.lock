@@ -37,7 +37,6 @@
         "@opentui/core": "^0.5.12",
         "@opentui/react": "^0.5.12",
         "@rive-app/canvas-advanced": "^2.50.0",
-        "nanoid": "catalog:",
         "playwright-core": "1.64.0",
         "react": "catalog:",
         "zod": "catalog:",
@@ -108,7 +107,6 @@
         "drizzle-orm": "catalog:",
         "nanoid": "catalog:",
         "nodemailer": "^10.1.0",
-        "zod": "catalog:",
       },
       "devDependencies": {
         "@openrive/config": "workspace:*",

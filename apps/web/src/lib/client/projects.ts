@@ -1,27 +1,14 @@
 'use client';
-import { exportRiv, RiveDoc } from '@openrive/rive/document';
-import { newDoc } from '@openrive/rive/factory';
+import { docStats, exportRiv, RiveDoc } from '@openrive/rive/document';
 import { stringifyDoc, toBase64 } from '@openrive/shared/serialize';
 import type { ProjectMeta } from '@openrive/shared';
 import { api, localUserHeaders } from './session';
-
-export function docStats(doc: RiveDoc) {
-  return {
-    artboards: doc.artboards.length,
-    animations: doc.artboards.reduce((n, a) => n + a.animations.length, 0),
-    stateMachines: doc.artboards.reduce((n, a) => n + a.stateMachines.length, 0),
-  };
-}
 
 export async function createProjectFromDoc(name: string, ownerId: string, doc: RiveDoc) {
   return api.json<ProjectMeta>('/api/projects', {
     method: 'POST',
     body: JSON.stringify({ name, ownerId, doc: stringifyDoc(doc), riv: toBase64(exportRiv(doc)), ...docStats(doc) }),
   });
-}
-
-export async function createBlankProject(ownerId: string, name = 'Untitled') {
-  return createProjectFromDoc(name, ownerId, newDoc('Artboard'));
 }
 
 export async function importRivFile(file: File) {
