@@ -26,7 +26,7 @@ export function McpSettingsController() {
   const endpoint = origin ? `${origin}/api/mcp` : '/api/mcp';
   const mode: McpConnectionMode = authEnabled ? 'remote' : desktop ? 'desktop' : 'local';
 
-  if (!loaded) return <div className="p-6 text-t2 text-[12px]">Loading…</div>;
+  if (!loaded) return <div className="p-6 text-t2 text-xs">Loading…</div>;
 
   const revoke = async (key: Parameters<typeof settings.revoke>[0]) => {
     const confirmed = await confirmDialog({

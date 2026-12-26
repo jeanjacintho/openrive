@@ -188,11 +188,11 @@ function ScriptsTab() {
               <span className="truncate block">{sc.name}</span>
             </ListRow>
           ))}
-          {!scripts.length && <div className="px-2 py-2 text-t3 text-[11px]">No scripts yet. Start from an example:</div>}
+          {!scripts.length && <div className="px-2 py-2 text-t3 text-xs">No scripts yet. Start from an example:</div>}
         </div>
         <div className="border-t border-line p-1.5 flex flex-col gap-1">
           <select
-            className="field h-7"
+            className="field"
             value=""
             disabled={readOnly}
             onChange={(e) => {
@@ -207,7 +207,7 @@ function ScriptsTab() {
               </option>
             ))}
           </select>
-          <button className="btn h-7 justify-center" disabled={readOnly} onClick={() => addScript(`Script ${scripts.length + 1}`, '// doc, api, artboard and log are available\n')}>
+          <button className="btn btn-sm justify-center" disabled={readOnly} onClick={() => addScript(`Script ${scripts.length + 1}`, '// doc, api, artboard and log are available\n')}>
             <Plus size={12} /> New script
           </button>
         </div>
@@ -216,24 +216,24 @@ function ScriptsTab() {
         <div className="flex-1 flex flex-col min-w-0">
           <div className="h-8 flex items-center gap-2 px-2 border-b border-line">
             <input
-              className="field h-6 w-48"
+              className="field w-48"
               value={name}
               disabled={readOnly}
               onFocus={() => s.beginGesture()}
               onBlur={() => { commitDraft(); s.endGesture(); }}
               onChange={(e) => editDraft({ name: e.target.value })}
             />
-            <span className="text-t3 text-[11px] truncate flex-1">
+            <span className="text-t3 text-xs truncate flex-1">
               Globals: <code>doc</code>, <code>api</code> (OpenRive API: addShape, addText, addAnimation, addKeyframes, addStateMachine, setProperties, outline…),{' '}
               <code>artboard</code> (active artboard id), <code>log()</code>
             </span>
-            <button className="btn btn-primary h-6" disabled={readOnly || !activeArtboardId} onClick={run} title="Run (Ctrl+Enter)">
+            <button className="btn btn-sm btn-primary" disabled={readOnly || !activeArtboardId} onClick={run} title="Run (Ctrl+Enter)">
               <Play size={12} /> Run
             </button>
           </div>
           <div className="flex-1 flex min-h-0">
             <textarea
-              className="flex-1 bg-bg0 text-t0 font-mono text-[12px] leading-[1.5] p-2 outline-none resize-none"
+              className="flex-1 bg-bg0 text-t0 font-mono text-xs leading-normal p-2 outline-none resize-none"
               spellCheck={false}
               value={code}
               disabled={readOnly}
@@ -255,10 +255,10 @@ function ScriptsTab() {
                 }
               }}
             />
-            <div className="w-72 border-l border-line overflow-auto p-2 font-mono text-[11px] whitespace-pre-wrap">
+            <div className="w-72 border-l border-line overflow-auto p-2 font-mono text-xs whitespace-pre-wrap">
               <div className="label mb-1 font-sans">Console</div>
               {output.map((l, i) => (
-                <div key={i} className={l.error ? 'text-[#ff9b9b]' : 'text-t1'}>
+                <div key={i} className={l.error ? 'text-danger-text' : 'text-t1'}>
                   {l.text}
                 </div>
               ))}
@@ -476,7 +476,7 @@ function EmbedTab() {
             {v.label}
           </div>
         ))}
-        <div className="px-2 pt-3 text-t3 text-[11px] leading-snug">
+        <div className="px-2 pt-3 text-t3 text-xs leading-snug">
           Uses artboard <b className="text-t1">{info.artboard}</b>
           {info.stateMachine ? (
             <>
@@ -494,7 +494,7 @@ function EmbedTab() {
       </div>
       <div className="flex-1 relative min-w-0">
         <button
-          className="btn h-6 absolute right-3 top-2"
+          className="btn btn-sm absolute right-3 top-2"
           onClick={() => {
             navigator.clipboard.writeText(code);
             setCopied(true);
@@ -503,7 +503,7 @@ function EmbedTab() {
         >
           {copied ? <Check size={12} /> : <Copy size={12} />} {copied ? 'Copied' : 'Copy'}
         </button>
-        <pre className="h-full overflow-auto bg-bg0 p-3 font-mono text-[12px] leading-[1.5] text-t0">{code}</pre>
+        <pre className="h-full overflow-auto bg-bg0 p-3 font-mono text-xs leading-normal text-t0">{code}</pre>
       </div>
     </div>
   );
@@ -513,7 +513,7 @@ function AboutRiveScripting() {
   const doc = useEditor((s) => s.doc);
   const scriptAssets = (doc?.top ?? []).filter((o) => o.type === 'ScriptAsset' || o.type === 'ScriptModuleAsset').length;
   return (
-    <div className="flex-1 overflow-auto p-4 max-w-3xl text-t1 leading-relaxed text-[12px] flex flex-col gap-2">
+    <div className="flex-1 overflow-auto p-4 max-w-3xl text-t1 leading-relaxed text-xs flex flex-col gap-2">
       <p>
         <b className="text-t0">Rive Scripting</b> (the Code section in the Rive editor) lets you write Luau scripts that run inside the Rive runtime: custom drawing,
         layouts, path effects and logic that talks to state machines and view models.
@@ -523,7 +523,7 @@ function AboutRiveScripting() {
         signature and skip scripts that aren&apos;t signed by Rive. A third-party editor like OpenRive can&apos;t produce runnable Rive scripts, so it offers two
         alternatives:
       </p>
-      <ul className="list-disc pl-5">
+      <ul className="list-disc pl-4">
         <li>
           <b className="text-t0">Scripts</b>: JavaScript that builds and edits the file at design time with the same API as the CLI and MCP server. The output is a normal
           .riv that works in every runtime.
@@ -543,23 +543,23 @@ function AboutRiveScripting() {
 export function CodePanel() {
   const [tab, setTab] = useState<'scripts' | 'embed' | 'about'>('scripts');
   return (
-    <div className="h-[300px] shrink-0 border-t border-line bg-bg1 flex flex-col">
+    <div className="h-72 shrink-0 border-t border-line bg-bg1 flex flex-col">
       <div className="h-8 flex items-center gap-1 px-2 border-b border-line">
-        <Braces size={13} className="text-t2" />
+        <Braces size={16} className="text-t2" />
         <span className="panel-title mr-2">Code</span>
         <TabStrip
           variant="pill"
           items={[
             { id: 'scripts', label: 'Scripts' },
             { id: 'embed', label: 'Embed' },
-            { id: 'about', label: 'Rive scripting', icon: <Info size={11} /> },
+            { id: 'about', label: 'Rive scripting', icon: <Info size={12} /> },
           ]}
           value={tab}
           onChange={setTab}
         />
         <div className="flex-1" />
         <button className="icon-btn" title="Close (Alt+C)" onClick={() => useEditor.getState().set('codeOpen', false)}>
-          <X size={13} />
+          <X size={16} />
         </button>
       </div>
       {tab === 'scripts' ? <ScriptsTab /> : tab === 'embed' ? <EmbedTab /> : <AboutRiveScripting />}

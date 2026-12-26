@@ -333,6 +333,8 @@ const window = new BrowserWindow({
   frame: { width: 1440, height: 900, x: 60, y: 60 },
   // macOS puts its window buttons over the app's own top bar; Windows and Linux keep their normal title bar
   titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
+  // centers them on the 44px bar (h-11)
+  trafficLightOffset: { x: 6, y: 6 },
 });
 
 let shuttingDown = false;

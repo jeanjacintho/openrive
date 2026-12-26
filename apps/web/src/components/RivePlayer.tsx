@@ -319,7 +319,7 @@ export function RivePlayer({
   return (
     <div className={`${/\b(absolute|fixed)\b/.test(className) ? '' : 'relative'} ${className}`}>
       <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" />
-      {error && <div className="absolute inset-0 flex items-center justify-center text-[#ffb4b4] text-[11px] p-2 text-center">{error}</div>}
+      {error && <div className="absolute inset-0 flex items-center justify-center text-danger-text text-xs p-2 text-center">{error}</div>}
     </div>
   );
 }

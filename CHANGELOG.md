@@ -7,12 +7,20 @@
 - Import Rive Markup Language (#17): `openrive rml <folder|file.rml> [out.riv]` compiles RML scenes and Rive CLI project folders to `.riv`, and `openrive import` opens them as projects. Scenes built by the current Rive CLI compile byte-identically (`bun run test:rml-corpus -- <rml-corpus-dir>`). See [docs/rml.md](docs/rml.md).
 - Regenerate the format definitions from the upstream format definitions (adds `TextStyleDecoration` and `ScriptInputComponent`).
 
+- `DESIGN.md`, the design rules of the interface (Fluent 2), with the `openrive-design` skill and `bun run test:design`, which fails on sizes, corners and colors outside the scales.
+
+### Changed
+
+- Interface: one scale for spacing, text, control sizes, corners and icons on every screen. Controls are larger and less cramped, hints and white-on-blue text are easier to read, and dialogs use the editor's colors. The timeline toolbar no longer wraps; Work area is now an icon button.
+
 ### Removed
 
 - The cloud edition: `OPENRIVE_EDITION=cloud`, S3-compatible object storage (`OPENRIVE_STORAGE_*`), `OPENRIVE_ALLOW_INSECURE_INTERNAL_SERVICES`, mandatory email verification and the `/verify-email` page. Local and self-hosted keep `.riv` files in the database as before; `OPENRIVE_EDITION=cloud` now stops startup with a message. The `riv_storage_key` column stays, unused.
 
 ### Fixed
 
+- Workspaces and invitations: their cards have a background and a border.
+- Narrow windows: the folded side panels no longer cover the canvas and the timeline, the file name stays readable, and the Files, Users and Preview pages fit a phone.
 - Desktop: the window uses the system's own minimize, maximize and close buttons on macOS, Windows and Linux instead of Windows-style ones drawn by the app.
 - Creating or duplicating a project through the API without an `ownerId` no longer fails with a 500: it belongs to the current user.
 - Timeline: keyframe rows line up with their property names again, and box selection picks the keyframes inside the box.

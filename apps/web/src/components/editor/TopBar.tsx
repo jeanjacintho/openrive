@@ -41,11 +41,11 @@ import { usePrefs } from '@/lib/client/prefs';
 import { useEditorToolbarLayout } from '@/lib/client/useEditorLayout';
 
 const SHAPE_TOOLS: { tool: Tool; label: string; key: string; icon: React.ReactNode }[] = [
-  { tool: 'rectangle', label: 'Rectangle', key: 'R', icon: <Square size={15} /> },
-  { tool: 'ellipse', label: 'Ellipse', key: 'O', icon: <Circle size={15} /> },
-  { tool: 'triangle', label: 'Triangle', key: '', icon: <Triangle size={15} /> },
-  { tool: 'polygon', label: 'Polygon', key: '', icon: <Hexagon size={15} /> },
-  { tool: 'star', label: 'Star', key: '', icon: <Star size={15} /> },
+  { tool: 'rectangle', label: 'Rectangle', key: 'R', icon: <Square size={16} /> },
+  { tool: 'ellipse', label: 'Ellipse', key: 'O', icon: <Circle size={16} /> },
+  { tool: 'triangle', label: 'Triangle', key: '', icon: <Triangle size={16} /> },
+  { tool: 'polygon', label: 'Polygon', key: '', icon: <Hexagon size={16} /> },
+  { tool: 'star', label: 'Star', key: '', icon: <Star size={16} /> },
 ];
 
 export function TopBar({ onSave, onExport, onExportSource, onExportAnimation, onDiagnose, saveState }: { onSave: () => void; onExport: () => void; onExportSource: () => void; onExportAnimation: () => void; onDiagnose: () => void; saveState: string }) {
@@ -92,7 +92,7 @@ export function TopBar({ onSave, onExport, onExportSource, onExportAnimation, on
   }, [menu, updateShapeMenuPosition]);
 
   const toolBtn = (t: Tool, icon: React.ReactNode, title: string) => (
-    <button className={`icon-btn w-8 h-8 ${tool === t ? 'active' : ''}`} disabled={readOnly && t !== 'select' && t !== 'hand'} onClick={() => s.set('tool', t)} title={title}>
+    <button className={`icon-btn icon-btn-lg ${tool === t ? 'active' : ''}`} disabled={readOnly && t !== 'select' && t !== 'hand'} onClick={() => s.set('tool', t)} title={title}>
       {icon}
     </button>
   );
@@ -100,9 +100,9 @@ export function TopBar({ onSave, onExport, onExportSource, onExportAnimation, on
   return (
     <div ref={ref} className="window-drag editor-topbar h-11 flex items-center gap-1 px-2 border-b border-line bg-bg1 shrink-0 relative z-30">
       <div className="relative">
-        <button className="flex items-center gap-1 h-8 px-1 rounded hover:bg-bg3" onClick={() => setMenu(menu === 'file' ? null : 'file')} title="OpenRive menu">
-          <AppIcon size={22} />
-          <Menu size={13} className="text-t2" />
+        <button className="flex items-center gap-1 h-8 px-1 rounded-md hover:bg-bg3" onClick={() => setMenu(menu === 'file' ? null : 'file')} title="OpenRive menu">
+          <AppIcon size={24} />
+          <Menu size={16} className="text-t2" />
         </button>
         {menu === 'file' && (
           <div className="menu editor-file-menu absolute left-0 top-10 w-72">
@@ -111,48 +111,48 @@ export function TopBar({ onSave, onExport, onExportSource, onExportAnimation, on
             </Link>
             <div className="menu-sep" />
             <button className="menu-item" disabled={readOnly} onClick={() => (onSave(), setMenu(null))}>
-              <Save size={13} /> Save <span className="shortcut">Ctrl S</span>
+              <Save size={16} /> Save <span className="shortcut">Ctrl S</span>
             </button>
             <button className="menu-item" onClick={() => (onExport(), setMenu(null))}>
-              <Download size={13} /> Export .riv <span className="shortcut">Ctrl E</span>
+              <Download size={16} /> Export .riv <span className="shortcut">Ctrl E</span>
             </button>
             <button className="menu-item" onClick={() => (onExportSource(), setMenu(null))}>
-              <Package size={13} /> Export editable source <span className="shortcut">.oriv</span>
+              <Package size={16} /> Export editable source <span className="shortcut">.oriv</span>
             </button>
             <button className="menu-item" onClick={() => (onExportAnimation(), setMenu(null))}>
-              <Film size={13} /> Export GIF or sprite sheet
+              <Film size={16} /> Export GIF or sprite sheet
             </button>
             <button
               className="menu-item whitespace-nowrap"
               onClick={() => (runAction('file.exportBundle'), setMenu(null))}
               title="A zip with index.html, index.js and the runtime that plays this file anywhere"
             >
-              <Package size={13} /> Export preview bundle <span className="shortcut">Ctrl Shift E</span>
+              <Package size={16} /> Export preview bundle <span className="shortcut">Ctrl Shift E</span>
             </button>
             <div className="menu-sep" />
             <button className="menu-item" onClick={() => (onDiagnose(), setMenu(null))}>
-              <Search size={13} /> Check this file
+              <Search size={16} /> Check this file
             </button>
             <div className="menu-sep" />
             <button className="menu-item" disabled={!canUndo} onClick={() => (s.undo(), setMenu(null))}>
-              <Undo2 size={13} /> Undo <span className="shortcut">Ctrl Z</span>
+              <Undo2 size={16} /> Undo <span className="shortcut">Ctrl Z</span>
             </button>
             <button className="menu-item" disabled={!canRedo} onClick={() => (s.redo(), setMenu(null))}>
-              <Redo2 size={13} /> Redo <span className="shortcut">Ctrl Shift Z</span>
+              <Redo2 size={16} /> Redo <span className="shortcut">Ctrl Shift Z</span>
             </button>
             <div className="menu-sep" />
             <button className="menu-item" onClick={() => (window.dispatchEvent(new Event('editor:fit')), setMenu(null))}>
               Zoom to fit <span className="shortcut">Shift 1</span>
             </button>
             <button className="menu-item" onClick={() => (runAction('file.preview'), setMenu(null))}>
-              <Play size={13} /> Open preview <span className="shortcut">Ctrl P</span>
+              <Play size={16} /> Open preview <span className="shortcut">Ctrl P</span>
             </button>
             <div className="menu-sep" />
             <button className="menu-item" onClick={() => (runAction('file.prefs'), setMenu(null))}>
-              <Settings size={13} /> Preferences <span className="shortcut">Ctrl ,</span>
+              <Settings size={16} /> Preferences <span className="shortcut">Ctrl ,</span>
             </button>
             <button className="menu-item" onClick={() => (runAction('file.shortcuts'), setMenu(null))}>
-              <Keyboard size={13} /> Keyboard shortcuts <span className="shortcut">?</span>
+              <Keyboard size={16} /> Keyboard shortcuts <span className="shortcut">?</span>
             </button>
             <HelpMenuItems onDone={() => setMenu(null)} />
             <UpdateMenuSection />
@@ -160,18 +160,18 @@ export function TopBar({ onSave, onExport, onExportSource, onExportAnimation, on
         )}
       </div>
       <button
-        className="icon-btn w-8 h-8"
+        className="icon-btn icon-btn-lg"
         onClick={toggleLeftSidebar}
         title={leftOpen ? 'Collapse left sidebar' : 'Expand left sidebar'}
         aria-label={leftOpen ? 'Collapse left sidebar' : 'Expand left sidebar'}
         aria-expanded={leftOpen}
         type="button"
       >
-        {leftOpen ? <PanelLeftClose size={15} /> : <PanelLeft size={15} />}
+        {leftOpen ? <PanelLeftClose size={16} /> : <PanelLeft size={16} />}
       </button>
       <div className="w-px h-5 bg-line2 mx-1" />
-      {toolBtn('select', <MousePointer2 size={15} />, 'Select (V)')}
-      {toolBtn('artboard', <Frame size={15} />, 'Artboard (A)')}
+      {toolBtn('select', <MousePointer2 size={16} />, 'Select (V)')}
+      {toolBtn('artboard', <Frame size={16} />, 'Artboard (A)')}
       <div className="relative flex">
         {toolBtn(lastShape.tool, lastShape.icon, `${lastShape.label}${lastShape.key ? ` (${lastShape.key})` : ''}`)}
         <button
@@ -209,21 +209,21 @@ export function TopBar({ onSave, onExport, onExportSource, onExportAnimation, on
           </div>
         )}
       </div>
-      {toolBtn('text', <Type size={15} />, 'Text (T)')}
-      {toolBtn('bone', <Bone size={15} />, 'Bone (B)')}
-      <button className={`icon-btn w-8 h-8 ${tool === 'weight' ? 'active' : ''}`} aria-label="Paint bone weights (Shift B)" title="Select a bound path to paint bone weights (Shift B)" disabled={!weightEnabled} onClick={() => runAction('tool.weight')}><Paintbrush size={15} /></button>
-      {toolBtn('pen', <PenTool size={15} />, 'Pen (P)')}
+      {toolBtn('text', <Type size={16} />, 'Text (T)')}
+      {toolBtn('bone', <Bone size={16} />, 'Bone (B)')}
+      <button className={`icon-btn icon-btn-lg ${tool === 'weight' ? 'active' : ''}`} aria-label="Paint bone weights (Shift B)" title="Select a bound path to paint bone weights (Shift B)" disabled={!weightEnabled} onClick={() => runAction('tool.weight')}><Paintbrush size={16} /></button>
+      {toolBtn('pen', <PenTool size={16} />, 'Pen (P)')}
       <button
-        className="icon-btn w-8 h-8"
+        className="icon-btn icon-btn-lg"
         disabled={readOnly}
         onClick={() => runAction('object.group')}
         title="Group selection (Ctrl G)"
       >
-        <FolderPlus size={15} />
+        <FolderPlus size={16} />
       </button>
-      {toolBtn('hand', <Hand size={15} />, 'Hand (H, or hold Space)')}
+      {toolBtn('hand', <Hand size={16} />, 'Hand (H, or hold Space)')}
       <label
-        className="flex items-center gap-1.5 h-8 px-2 rounded-md hover:bg-bg3 cursor-pointer select-none"
+        className="max-lg:hidden flex items-center gap-1.5 h-8 px-2 rounded-md hover:bg-bg3 cursor-pointer select-none"
         title={
           selectMode === 'group'
             ? 'Clicking selects whole groups. Double-click a group to select inside it. (Alt G)'
@@ -239,26 +239,26 @@ export function TopBar({ onSave, onExport, onExportSource, onExportAnimation, on
             s.set('selectionContext', null);
           }}
         />
-        <span className="editor-groups-label text-[11px] text-t1">Groups</span>
+        <span className="text-xs text-t1">Groups</span>
       </label>
       <div className="w-px h-5 bg-line2 mx-1" />
-      <button className="icon-btn w-8 h-8" disabled={!canUndo || readOnly} onClick={() => s.undo()} title="Undo">
-        <Undo2 size={15} />
+      <button className="icon-btn icon-btn-lg editor-history" disabled={!canUndo || readOnly} onClick={() => s.undo()} title="Undo">
+        <Undo2 size={16} />
       </button>
-      <button className="icon-btn w-8 h-8" disabled={!canRedo || readOnly} onClick={() => s.redo()} title="Redo">
-        <Redo2 size={15} />
+      <button className="icon-btn icon-btn-lg editor-history" disabled={!canRedo || readOnly} onClick={() => s.redo()} title="Redo">
+        <Redo2 size={16} />
       </button>
 
-      <div className="flex-1 flex items-center justify-center gap-2 min-w-0">
+      <div className="flex-1 flex items-center justify-center gap-2 min-w-24 overflow-hidden">
         <NameField />
-        <span className="editor-save-state text-t3 text-[11px] whitespace-nowrap">{readOnly ? 'Read only' : saveState}</span>
+        <span className="editor-save-state text-t3 text-xs whitespace-nowrap">{readOnly ? 'Read only' : saveState}</span>
       </div>
 
       <div className="flex bg-bg3 rounded-md p-0.5 mr-2">
         {(['design', 'animate'] as const).map((m) => (
           <button
             key={m}
-            className={`px-3 h-7 rounded capitalize font-medium ${mode === m ? (m === 'animate' ? 'bg-anim text-white' : 'bg-editor-accent-strong bg-[#3d8bd0] text-white') : 'text-t1'}`}
+            className={`px-3 h-7 rounded-md capitalize font-medium ${mode === m ? (m === 'animate' ? 'bg-anim-strong text-white' : 'bg-editor-accent-strong text-white') : 'text-t1'}`}
             onClick={() => s.setMode(m)}
             title={`${m === 'design' ? 'Design' : 'Animate'} mode (Tab)`}
           >
@@ -267,21 +267,21 @@ export function TopBar({ onSave, onExport, onExportSource, onExportAnimation, on
         ))}
       </div>
       <button
-        className={`btn h-8 mr-1 ${codeOpen ? 'bg-bg3 text-t0' : ''}`}
+        className={`btn mr-1 ${codeOpen ? 'bg-bg3 text-t0' : ''}`}
         onClick={() => s.set('codeOpen', !codeOpen)}
         title="Code: automation scripts and embed snippets (Alt+C)"
       >
-        <Braces size={14} /> <span className="editor-action-label">Code</span>
+        <Braces size={16} /> <span className="editor-action-label">Code</span>
       </button>
-      <button className="btn h-8 mr-1" onClick={() => runAction('file.preview')} title="Open a live preview in a new tab (Ctrl+P)">
-        <Play size={14} /> <span className="editor-action-label">Preview</span>
+      <button className="btn mr-1" onClick={() => runAction('file.preview')} title="Open a live preview in a new tab (Ctrl+P)">
+        <Play size={16} /> <span className="editor-action-label">Preview</span>
       </button>
-      <button className="btn btn-primary h-8 editor-export-button" onClick={onExport} title="Export .riv file" aria-label="Export .riv file" type="button">
-        <Download size={14} /> <span className="editor-action-label">Export</span>
+      <button className="btn btn-primary editor-export-button" onClick={onExport} title="Export .riv file" aria-label="Export .riv file" type="button">
+        <Download size={16} /> <span className="editor-action-label">Export</span>
       </button>
       {user && (
         <div className="ml-2">
-          <Avatar user={user} size={26} />
+          <Avatar user={user} size={24} />
         </div>
       )}
     </div>
@@ -296,7 +296,7 @@ function NameField() {
     return (
       <input
         autoFocus
-        className="field w-56 h-7 text-center"
+        className="field w-56 text-center"
         defaultValue={name}
         onBlur={(e) => {
           setEditing(false);
@@ -312,7 +312,7 @@ function NameField() {
     );
   }
   return (
-    <button className="font-medium truncate max-w-[300px] px-2 h-7 rounded hover:bg-bg3" onClick={() => setEditing(true)}>
+    <button className="font-medium truncate min-w-0 max-w-75 px-2 h-7 rounded-md hover:bg-bg3" onClick={() => setEditing(true)}>
       {name}
     </button>
   );

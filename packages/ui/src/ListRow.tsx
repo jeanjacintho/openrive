@@ -24,7 +24,7 @@ export function ListRow({ selected, actions, icon, className, children, ...rest 
       size="xs"
       variant={selected ? 'muted' : 'default'}
       className={cn(
-        'group/list-row h-7 min-w-0 flex-nowrap gap-2 rounded-md border-transparent px-1 py-0 text-[11px]',
+        'group/list-row h-7 min-w-0 flex-nowrap gap-2 rounded-md border-transparent px-1 py-0 text-xs',
         selected ? 'text-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
         className,
       )}

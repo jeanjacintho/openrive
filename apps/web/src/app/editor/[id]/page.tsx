@@ -47,7 +47,7 @@ export default function EditorPage({ params }: PageProps<'/editor/[id]'>) {
   if (error) {
     return (
       <div className="h-full flex flex-col items-center justify-center gap-3">
-        <div className="text-[#ffb4b4]">{error}</div>
+        <div className="text-danger-text">{error}</div>
         <Link href="/" className="btn">
           Back to files
         </Link>

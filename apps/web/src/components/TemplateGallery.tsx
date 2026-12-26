@@ -33,25 +33,25 @@ export function buildTemplate(t: Template, font: Font | null, size?: { w: number
 function TemplateCard({ t, font, onUse, disabled }: { t: Template; font: Font | null; onUse: () => void; disabled?: boolean }) {
   const bytes = useMemo(() => (t.usesText && !font ? null : exportRiv(buildTemplate(t, font))), [t, font]);
   return (
-    <div className="rounded-xl bg-bg1 border border-line hover:border-line2 overflow-hidden flex flex-col">
-      <div className="aspect-[4/2.6] bg-[#0e0e0e] relative">
+    <div className="rounded-lg bg-bg1 border border-line hover:border-line2 overflow-hidden flex flex-col">
+      <div className="aspect-[4/2.6] bg-stage relative">
         {t.id === 'blank' ? (
           <div className="absolute inset-0 flex items-center justify-center text-t3">Empty artboard</div>
         ) : (
           <RivePlayer bytes={bytes} className="absolute inset-0" />
         )}
       </div>
-      <div className="p-3 flex flex-col gap-1.5 flex-1">
-        <div className="font-medium text-[13px]">{t.name}</div>
-        <div className="text-t2 text-[11px] flex-1">{t.description}</div>
+      <div className="p-3 flex flex-col gap-2 flex-1">
+        <div className="font-medium text-sm">{t.name}</div>
+        <div className="text-t2 text-xs flex-1 line-clamp-3">{t.description}</div>
         <div className="flex flex-wrap gap-1">
           {t.learn.map((l) => (
-            <span key={l} className="text-[10px] px-1.5 py-0.5 rounded bg-bg3 text-t1">
+            <span key={l} className="text-2xs px-1.5 py-0.5 rounded-sm bg-bg3 text-t1">
               {l}
             </span>
           ))}
         </div>
-        <button className="btn btn-primary h-7 mt-1" disabled={disabled || (!!t.usesText && !font)} onClick={onUse}>
+        <button className="btn mt-2" disabled={disabled || (!!t.usesText && !font)} onClick={onUse}>
           Use template
         </button>
       </div>
@@ -80,22 +80,22 @@ function ExampleCard({ ex, onUse, disabled }: { ex: Example; onUse: (bytes: Uint
     loadExample(ex).then(setBytes, () => setBytes(null));
   }, [ex]);
   return (
-    <div className="rounded-xl bg-bg1 border border-line hover:border-line2 overflow-hidden flex flex-col">
-      <div className="aspect-[4/2.6] bg-[#0e0e0e] relative">
+    <div className="rounded-lg bg-bg1 border border-line hover:border-line2 overflow-hidden flex flex-col">
+      <div className="aspect-[4/2.6] bg-stage relative">
         <RivePlayer bytes={bytes} className="absolute inset-0" artboardName={ex.artboard} mixAll={ex.mixAll} />
-        <span className="absolute top-2 left-2 text-[10px] px-1.5 py-0.5 rounded bg-black/60 text-t1">Example</span>
+        <span className="absolute top-2 left-2 text-2xs px-1.5 py-0.5 rounded-md bg-black/60 text-t1">Example</span>
       </div>
-      <div className="p-3 flex flex-col gap-1.5 flex-1">
-        <div className="font-medium text-[13px]">{ex.name}</div>
-        <div className="text-t2 text-[11px] flex-1">{ex.description}</div>
+      <div className="p-3 flex flex-col gap-2 flex-1">
+        <div className="font-medium text-sm">{ex.name}</div>
+        <div className="text-t2 text-xs flex-1 line-clamp-3">{ex.description}</div>
         <div className="flex flex-wrap gap-1">
           {ex.learn.map((l) => (
-            <span key={l} className="text-[10px] px-1.5 py-0.5 rounded bg-bg3 text-t1">
+            <span key={l} className="text-2xs px-1.5 py-0.5 rounded-sm bg-bg3 text-t1">
               {l}
             </span>
           ))}
         </div>
-        <button className="btn btn-primary h-7 mt-1" disabled={disabled || !bytes} onClick={() => bytes && onUse(bytes)}>
+        <button className="btn mt-2" disabled={disabled || !bytes} onClick={() => bytes && onUse(bytes)}>
           Open a copy
         </button>
       </div>
@@ -130,23 +130,23 @@ export function TemplateGallery({ onCreate, disabled, firstRun = false }: { onCr
   return (
     <section className="mb-8">
       {firstRun && (
-        <div className="mb-5 max-w-3xl">
-          <h1 className="text-[20px] font-semibold tracking-tight">Make your first animation move</h1>
-          <p className="text-[12px] text-t1 mt-2">Start from an interactive example, try it on the canvas, then open Preview to test what your app will play.</p>
-          <div className="flex flex-wrap gap-x-5 gap-y-1 mt-3 text-[11px] text-t2">
+        <div className="mb-4 max-w-3xl">
+          <h1 className="text-xl font-semibold tracking-tight">Make your first animation move</h1>
+          <p className="text-xs text-t1 mt-2">Start from an interactive example, try it on the canvas, then open Preview to test what your app will play.</p>
+          <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3 text-xs text-t2">
             <span><strong className="text-t1">Choose</strong> a template below</span>
             <span><strong className="text-t1">Edit</strong> its shapes or motion</span>
             <span><strong className="text-t1">Preview</strong> its live interaction</span>
           </div>
         </div>
       )}
-      <button className="flex items-center gap-2 mb-3 text-[14px] font-semibold" onClick={toggle}>
+      <button className="flex items-center gap-2 mb-3 text-sm font-semibold text-left" onClick={toggle}>
         {collapsed ? <ChevronRight size={16} /> : <ChevronDown size={16} />}
         <GraduationCap size={16} className="text-editor-accent" /> Start from a template
-        <span className="text-t2 font-normal text-[12px]">Beginner-friendly files that each teach a Rive idea</span>
+        <span className="max-sm:hidden text-t2 font-normal text-xs">Beginner-friendly files that each teach a Rive idea</span>
       </button>
       {!collapsed && (
-        <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))' }}>
+        <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))' }}>
           {TEMPLATES.filter((t) => t.id !== 'blank').map((t) => (
             <TemplateCard key={t.id} t={t} font={font} disabled={disabled} onUse={() => onCreate(t.name, buildTemplate(t, font))} />
           ))}
@@ -181,14 +181,14 @@ export function NewFileDialog({ onClose, onCreate }: { onClose: () => void; onCr
               {[...TEMPLATES, ...EXAMPLES].map((t) => (
                 <button
                   key={t.id}
-                  className={`text-left p-2.5 rounded-lg border ${templateId === t.id ? 'border-editor-accent bg-[#57a5e01a]' : 'border-line hover:border-line2'}`}
+                  className={`text-left p-2 rounded-lg border ${templateId === t.id ? 'border-editor-accent bg-editor-accent/10' : 'border-line hover:border-line2'}`}
                   onClick={() => {
                     setTemplateId(t.id);
                     if (name === 'Untitled' || [...TEMPLATES, ...EXAMPLES].some((x) => x.name === name)) setName(t.id === 'blank' ? 'Untitled' : t.name);
                   }}
                 >
                   <div className="font-medium">{t.name}</div>
-                  <div className="text-t2 text-[11px] line-clamp-2">{t.description}</div>
+                  <div className="text-t2 text-xs line-clamp-2">{t.description}</div>
                 </button>
               ))}
             </div>

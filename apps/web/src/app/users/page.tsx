@@ -57,23 +57,23 @@ export default function UsersPage() {
   return (
     <div className="min-h-full flex flex-col">
       <AppHeader />
-      <main className="flex-1 max-w-[1000px] w-full mx-auto px-6 py-6">
+      <main className="flex-1 max-w-250 w-full mx-auto px-6 py-6">
         <div className="flex items-center mb-2">
-          <h1 className="text-[20px] font-semibold">Users</h1>
+          <h1 className="text-xl font-semibold">Users</h1>
           <div className="flex-1" />
           <button className="btn btn-primary" disabled={!isAdmin} onClick={() => setAdding(true)}>
-            <Plus size={14} /> Add user
+            <Plus size={16} /> Add user
           </button>
         </div>
-        <p className="text-t2 mb-6 max-w-[640px]">
+        <p className="text-t2 mb-6 max-w-160">
           Everything stays on this computer. There are no passwords: pick a user from the switcher at the top right to act as
           them. Roles decide what each user can do with files.
           {!isAdmin && ' Only admins can add, edit or remove users.'}
         </p>
 
-        {error && <div className="mb-4 px-3 py-2 rounded-md bg-[#3a1f1f] text-[#ffb4b4]">{error}</div>}
+        {error && <div className="mb-4 px-3 py-2 rounded-md bg-danger-soft text-danger-text">{error}</div>}
 
-        <div className="grid grid-cols-3 gap-3 mb-6">
+        <div className="grid sm:grid-cols-3 gap-3 mb-6">
           {(Object.keys(ROLE_INFO) as Role[]).map((r) => (
             <div key={r} className="bg-bg1 border border-line rounded-lg p-3">
               <div className="font-semibold mb-1">{ROLE_INFO[r].label}</div>
@@ -82,8 +82,8 @@ export default function UsersPage() {
           ))}
         </div>
 
-        <div className="bg-bg1 border border-line rounded-xl overflow-hidden">
-          <div className="grid grid-cols-[1fr_140px_90px_120px_150px] px-4 h-9 items-center text-t2 border-b border-line">
+        <div className="bg-bg1 border border-line rounded-lg overflow-x-auto">
+          <div className="min-w-160 grid grid-cols-[1fr_140px_90px_120px_150px] px-4 h-10 items-center text-t2 border-b border-line">
             <span>Name</span>
             <span>Role</span>
             <span>Files</span>
@@ -95,12 +95,12 @@ export default function UsersPage() {
             editing === u.id ? (
               <UserRow key={u.id} user={u} onCancel={() => setEditing(null)} onSave={(d) => save(u.id, d)} />
             ) : (
-              <div key={u.id} className="grid grid-cols-[1fr_140px_90px_120px_150px] px-4 h-14 items-center border-b border-line last:border-0">
+              <div key={u.id} className="min-w-160 grid grid-cols-[1fr_140px_90px_120px_150px] px-4 h-14 items-center border-b border-line last:border-0">
                 <div className="flex items-center gap-3 min-w-0">
-                  <Avatar user={u} size={30} />
+                  <Avatar user={u} size={32} />
                   <div className="min-w-0">
-                    <div className="font-medium truncate text-[13px]">{u.name}</div>
-                    {u.id === me?.id && <div className="text-ok text-[11px]">Active user</div>}
+                    <div className="font-medium truncate text-sm">{u.name}</div>
+                    {u.id === me?.id && <div className="text-ok text-xs">Active user</div>}
                   </div>
                 </div>
                 <span>{ROLE_INFO[u.role].label}</span>
@@ -108,15 +108,15 @@ export default function UsersPage() {
                 <span className="text-t2">{new Date(u.createdAt).toLocaleDateString()}</span>
                 <div className="flex justify-end gap-1">
                   {u.id !== me?.id && (
-                    <button className="btn h-7 px-2" onClick={() => switchUser(u.id)} title="Act as this user">
-                      <LogIn size={13} /> Switch
+                    <button className="btn btn-sm px-2" onClick={() => switchUser(u.id)} title="Act as this user">
+                      <LogIn size={16} /> Switch
                     </button>
                   )}
                   <button className="icon-btn" disabled={!isAdmin} onClick={() => setEditing(u.id)} title="Edit">
-                    <Pencil size={14} />
+                    <Pencil size={16} />
                   </button>
                   <button className="icon-btn" disabled={!isAdmin || users.length < 2} onClick={() => setDeleting(u)} title="Delete">
-                    <Trash2 size={14} />
+                    <Trash2 size={16} />
                   </button>
                 </div>
               </div>
@@ -144,7 +144,7 @@ function UserRow({ user, onSave, onCancel }: { user?: User; onSave: (d: Partial<
   const [color, setColor] = useState(() => user?.color ?? USER_COLORS[Math.floor(Math.random() * USER_COLORS.length)]);
   return (
     <div className="px-4 py-3 border-b border-line bg-bg2 flex items-center gap-3 flex-wrap">
-      <Avatar user={{ name: name || '?', color }} size={30} />
+      <Avatar user={{ name: name || '?', color }} size={32} />
       <input
         autoFocus
         className="field w-48 h-8"
@@ -172,10 +172,10 @@ function UserRow({ user, onSave, onCancel }: { user?: User; onSave: (d: Partial<
       </div>
       <div className="flex-1" />
       <button className="btn" onClick={onCancel}>
-        <X size={14} /> Cancel
+        <X size={16} /> Cancel
       </button>
       <button className="btn btn-primary" disabled={!name.trim()} onClick={() => onSave({ name, role, color })}>
-        <Check size={14} /> {user ? 'Save' : 'Add user'}
+        <Check size={16} /> {user ? 'Save' : 'Add user'}
       </button>
     </div>
   );

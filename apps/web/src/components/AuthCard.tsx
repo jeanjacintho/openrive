@@ -24,12 +24,12 @@ export function AuthCard({
 }) {
   return (
     <div className="min-h-screen flex items-center justify-center p-6">
-      <form onSubmit={submit} className="w-[360px] bg-bg1 border border-line rounded-xl p-6 flex flex-col gap-3">
+      <form onSubmit={submit} className="w-90 bg-bg1 border border-line rounded-lg p-6 flex flex-col gap-3">
         <div className="flex items-center gap-2 mb-1">
-          <AppIcon size={28} />
+          <AppIcon size={32} />
           <div>
-            <div className="text-[15px] font-semibold">OpenRive</div>
-            <div className="text-t2 text-[11px]">{subtitle}</div>
+            <div className="text-base font-semibold">OpenRive</div>
+            <div className="text-t2 text-xs">{subtitle}</div>
           </div>
         </div>
         <h1 className="sr-only">{title}</h1>
@@ -37,16 +37,16 @@ export function AuthCard({
         {children}
 
         {error && (
-          <div role="alert" className="text-[#ffb4b4] text-[11px]">
+          <div role="alert" className="text-danger-text text-xs">
             {error}
           </div>
         )}
 
-        <button className="btn btn-primary h-9 justify-center mt-1" disabled={busy}>
+        <button className="btn btn-primary h-10 justify-center mt-1" disabled={busy}>
           {busy ? 'Working…' : action}
         </button>
 
-        {footer && <div className="text-t3 text-[11px] leading-snug">{footer}</div>}
+        {footer && <div className="text-t3 text-xs leading-snug">{footer}</div>}
       </form>
     </div>
   );
@@ -60,8 +60,8 @@ export function AuthField({
   return (
     <label className="flex flex-col gap-1">
       <span className="label">{label}</span>
-      <input className="field h-9" {...input} />
-      {hint && <span className="text-t3 text-[10px]">{hint}</span>}
+      <input className="field h-10" {...input} />
+      {hint && <span className="text-t3 text-2xs">{hint}</span>}
     </label>
   );
 }

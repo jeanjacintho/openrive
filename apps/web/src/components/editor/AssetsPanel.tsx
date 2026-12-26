@@ -111,18 +111,18 @@ function Thumb({ asset }: { asset: CoreObj }) {
   const url = useObjectUrl(asset);
   const kind = assetKind(asset);
   return (
-    <div className="w-9 h-9 rounded bg-bg3 checker flex items-center justify-center overflow-hidden shrink-0">
+    <div className="w-10 h-10 rounded-md bg-bg3 checker flex items-center justify-center overflow-hidden shrink-0">
       {url ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={url} alt="" className="max-w-full max-h-full object-contain" />
       ) : kind === 'font' ? (
-        <Type size={15} className="text-t2" />
+        <Type size={16} className="text-t2" />
       ) : kind === 'audio' ? (
-        <Music size={15} className="text-t2" />
+        <Music size={16} className="text-t2" />
       ) : kind === 'image' ? (
-        <ImageIcon size={15} className="text-t2" />
+        <ImageIcon size={16} className="text-t2" />
       ) : (
-        <FileIcon size={15} className="text-t2" />
+        <FileIcon size={16} className="text-t2" />
       )}
     </div>
   );
@@ -158,7 +158,7 @@ export function AssetsPanel() {
   const menu = (e: React.MouseEvent, asset: CoreObj) => {
     const kind = assetKind(asset);
     openContextMenu(e, [
-      ...(kind === 'image' ? [{ label: 'Place on artboard', icon: <Plus size={13} />, run: () => place(asset), disabled: readOnly }] : []),
+      ...(kind === 'image' ? [{ label: 'Place on artboard', icon: <Plus size={16} />, run: () => place(asset), disabled: readOnly }] : []),
       { label: 'Rename', run: () => setRenaming(asset.id), disabled: readOnly },
       ...(assetBytes(asset)
         ? [
@@ -181,7 +181,7 @@ export function AssetsPanel() {
           ]
         : []),
       sep,
-      { label: 'Delete', icon: <Trash2 size={13} />, danger: true, run: () => remove(asset), disabled: readOnly },
+      { label: 'Delete', icon: <Trash2 size={16} />, danger: true, run: () => remove(asset), disabled: readOnly },
     ]);
   };
 
@@ -208,13 +208,13 @@ export function AssetsPanel() {
     >
       <div className="section flex flex-col gap-2">
         <div className="flex items-center gap-2">
-          <FileImage size={13} className="text-t2" />
+          <FileImage size={16} className="text-t2" />
           <span className="panel-title flex-1">Assets</span>
           <button className="icon-btn" disabled={readOnly} title="Import images, SVGs or fonts" onClick={() => input.current?.click()}>
-            <Upload size={13} />
+            <Upload size={16} />
           </button>
         </div>
-        <p className="text-t3 text-[11px] leading-snug">
+        <p className="text-t3 text-xs leading-snug">
           Import PNG, JPG or WebP images (embedded in the .riv), SVGs (converted to editable vector shapes) or TTF/OTF fonts. You can also drop files here or onto
           the canvas.
         </p>
@@ -229,8 +229,8 @@ export function AssetsPanel() {
             e.target.value = '';
           }}
         />
-        <button className="btn h-7 justify-center" disabled={readOnly} onClick={() => input.current?.click()}>
-          <Plus size={13} /> Import asset
+        <button className="btn btn-sm justify-center" disabled={readOnly} onClick={() => input.current?.click()}>
+          <Plus size={16} /> Import asset
         </button>
       </div>
       {groups.map(([title, list]) =>
@@ -255,7 +255,7 @@ export function AssetsPanel() {
                   actions={
                     assetKind(a) === 'image' ? (
                       <button className="icon-btn" disabled={readOnly} title="Place on artboard" onClick={() => place(a)}>
-                        <Plus size={13} />
+                        <Plus size={16} />
                       </button>
                     ) : null
                   }
@@ -264,7 +264,7 @@ export function AssetsPanel() {
                     {renaming === a.id ? (
                       <input
                         autoFocus
-                        className="field h-6 w-full"
+                        className="field w-full"
                         defaultValue={String(a.props.name ?? '')}
                         onBlur={(e) => {
                           const v = e.target.value.trim();
@@ -281,7 +281,7 @@ export function AssetsPanel() {
                         {String(a.props.name || 'Untitled')}
                       </div>
                     )}
-                    <div className="text-t3 text-[10px] truncate">
+                    <div className="text-t3 text-2xs truncate">
                       {assetKind(a) === 'image' && `${a.props.width ?? '?'}×${a.props.height ?? '?'} · `}
                       {embedded ? `${Math.max(1, Math.round(assetBytes(a)!.length / 1024))} KB` : 'referenced (not embedded)'}
                       {users ? ` · used ${users}×` : ''}
@@ -293,7 +293,7 @@ export function AssetsPanel() {
           </div>
         ) : null,
       )}
-      {!assets.length && <div className="p-4 text-t3 text-center text-[12px]">No assets yet.</div>}
+      {!assets.length && <div className="p-4 text-t3 text-center text-xs">No assets yet.</div>}
     </div>
   );
 }

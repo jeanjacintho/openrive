@@ -18,6 +18,7 @@
         "add-editor-action",
         "add-mcp-tool",
         "add-template",
+        "openrive-design",
         "riv-debug",
         "verify-change"
       ]

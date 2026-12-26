@@ -214,23 +214,23 @@ export default function Dashboard() {
       }}
     >
       <AppHeader />
-      <main className="flex-1 max-w-[1400px] w-full mx-auto px-6 py-6">
+      <main className="flex-1 max-w-350 w-full mx-auto px-6 py-6">
         <div className="flex items-center gap-3 mb-6 flex-wrap">
-          <h1 className="text-[20px] font-semibold mr-4">Files</h1>
-          <div className="flex bg-bg2 rounded-md p-0.5">
+          <h1 className="text-xl font-semibold mr-4">Files</h1>
+          <div className="flex max-w-full overflow-x-auto whitespace-nowrap bg-bg2 rounded-md p-0.5">
             {(['mine', ...(user?.activeOrganizationId ? ['workspace' as const] : []), 'recent', 'favorites', 'shared', 'all'] as Filter[]).map((f) => (
               <button
                 key={f}
                 onClick={() => setFilter(f)}
-                className={`px-3 h-7 rounded ${activeFilter === f ? 'bg-bg4 text-t0' : 'text-t1'}`}
+                className={`px-3 h-7 shrink-0 rounded-md ${activeFilter === f ? 'bg-bg4 text-t0' : 'text-t1'}`}
               >
                 {f === 'mine' ? 'My files' : f === 'workspace' ? 'Workspace' : f === 'recent' ? 'Recent' : f === 'favorites' ? 'Favorites' : f === 'shared' ? 'Shared with me' : 'All files'}
               </button>
             ))}
           </div>
           <div className="relative">
-            <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-t2" />
-            <input className="field pl-7 w-56 h-8" placeholder="Search files" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <Search size={16} className="absolute left-2 top-1/2 -translate-y-1/2 text-t2" />
+            <input className="field pl-8 w-56 h-8" placeholder="Search files" value={query} onChange={(e) => setQuery(e.target.value)} />
           </div>
           <div className="flex-1" />
           <input
@@ -242,15 +242,15 @@ export default function Dashboard() {
             onChange={(e) => e.target.files && importFiles(e.target.files)}
           />
           <button className="btn" disabled={busy || !canCreate} onClick={() => fileInput.current?.click()}>
-            <FileUp size={14} /> Import file
+            <FileUp size={16} /> Import file
           </button>
           <button className="btn btn-primary" disabled={busy || !canCreate} onClick={newFile}>
-            <Plus size={14} /> New file
+            <Plus size={16} /> New file
           </button>
         </div>
 
         {error && (
-          <div className="mb-4 px-3 py-2 rounded-md bg-[#3a1f1f] text-[#ffb4b4] flex items-center gap-3">
+          <div className="mb-4 px-3 py-2 rounded-md bg-danger-soft text-danger-text flex items-center gap-3">
             <span className="flex-1">{error}</span>
             <button className="text-t1" onClick={() => setError(null)}>
               Dismiss
@@ -264,29 +264,29 @@ export default function Dashboard() {
         )}
 
         {canCreate && activeFilter === 'mine' && !query && <TemplateGallery onCreate={createFrom} disabled={busy} firstRun={!!projects && !projects.some((p) => p.ownerId === user?.id)} />}
-        {projects !== null && <h2 className="text-[14px] font-semibold mb-3">{activeFilter === 'mine' ? 'My files' : activeFilter === 'workspace' ? 'Workspace files' : activeFilter === 'recent' ? 'Recent files' : activeFilter === 'favorites' ? 'Favorites' : activeFilter === 'shared' ? 'Shared with me' : 'All files'}</h2>}
+        {projects !== null && <h2 className="text-sm font-semibold mb-3">{activeFilter === 'mine' ? 'My files' : activeFilter === 'workspace' ? 'Workspace files' : activeFilter === 'recent' ? 'Recent files' : activeFilter === 'favorites' ? 'Favorites' : activeFilter === 'shared' ? 'Shared with me' : 'All files'}</h2>}
 
         {projects === null ? (
           <div className="text-t2">Loading…</div>
         ) : (
-          <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))' }}>
+          <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))' }}>
             {canCreate && activeFilter === 'mine' && !query && (
               <button
                 onClick={newFile}
                 disabled={busy}
-                className="aspect-[4/3.2] rounded-xl border border-dashed border-line2 hover:border-editor-accent hover:bg-bg1 flex flex-col items-center justify-center gap-2 text-t1"
+                className="aspect-[4/3.2] rounded-lg border border-dashed border-line2 hover:border-editor-accent hover:bg-bg1 flex flex-col items-center justify-center gap-2 text-t1"
               >
-                <Plus size={28} />
+                <Plus size={24} />
                 <span className="font-medium">New file</span>
-                <span className="text-t2 text-[11px]">or drop .riv, .oriv, .json, and .tgs files anywhere</span>
+                <span className="text-t2 text-xs">or drop .riv, .oriv, .json, and .tgs files anywhere</span>
               </button>
             )}
             {visible.map((p) => {
               const owner = users.find((u) => u.id === p.ownerId);
               const editable = canEdit(user, p);
               return (
-                <div key={p.id} className="group rounded-xl bg-bg1 border border-line hover:border-line2 overflow-hidden relative">
-                  <Link href={`/editor/${p.id}`} className="block aspect-[4/2.6] bg-[#0e0e0e] relative">
+                <div key={p.id} className="group rounded-lg bg-bg1 border border-line hover:border-line2 overflow-hidden relative">
+                  <Link href={`/editor/${p.id}`} className="block aspect-[4/2.6] bg-stage relative">
                     {p.thumbnail ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={p.thumbnail} alt="" className="absolute inset-0 w-full h-full object-contain" />
@@ -308,20 +308,20 @@ export default function Dashboard() {
                           }}
                         />
                       ) : (
-                        <Link href={`/editor/${p.id}`} className="block font-medium truncate text-[13px]">
+                        <Link href={`/editor/${p.id}`} className="block font-medium truncate text-sm">
                           {p.name}
                         </Link>
                       )}
-                      <div className="text-t2 text-[11px] mt-1 flex items-center gap-1.5">
-                        {owner && <Avatar user={owner} size={14} />}
+                      <div className="text-t2 text-xs mt-1 flex items-center gap-1.5">
+                        {owner && <Avatar user={owner} size={16} />}
                         <span className="truncate">
                           {owner?.name ?? 'Unknown'} · {timeAgo(p.updatedAt)}
                         </span>
                       </div>
-                      <div className="text-t3 text-[11px] mt-1">
+                      <div className="text-t3 text-xs mt-1">
                         {p.artboards ?? 0} artboards · {p.animations ?? 0} timelines · {p.stateMachines ?? 0} state machines
                       </div>
-                      {p.organizationId && <span className="inline-flex mt-2 px-1.5 py-0.5 rounded bg-bg3 text-t2 text-[10px]">Workspace project</span>}
+                      {p.organizationId && <span className="inline-flex mt-2 px-1.5 py-0.5 rounded-md bg-bg3 text-t2 text-2xs">Workspace project</span>}
                     </div>
                     <button
                       type="button"
@@ -334,7 +334,7 @@ export default function Dashboard() {
                         setActivityByUser((previous) => ({ ...previous, [user!.id]: next }));
                       }}
                     >
-                      <Star size={15} fill={activity.favorites.includes(p.id) ? 'currentColor' : 'none'} className={activity.favorites.includes(p.id) ? 'text-editor-accent' : ''} />
+                      <Star size={16} fill={activity.favorites.includes(p.id) ? 'currentColor' : 'none'} className={activity.favorites.includes(p.id) ? 'text-editor-accent' : ''} />
                     </button>
                     <button
                       className="icon-btn"
@@ -349,20 +349,20 @@ export default function Dashboard() {
                   {menu === p.id && (
                     <div className="menu absolute right-2 bottom-12" onClick={(e) => e.stopPropagation()}>
                       <button className="menu-item" disabled={!editable} onClick={() => (setMenu(null), setRenaming(p.id))}>
-                        <Pencil size={14} /> Rename
+                        <Pencil size={16} /> Rename
                       </button>
                       <button className="menu-item" disabled={!canCreateProject(user, p.organizationId)} onClick={() => (setMenu(null), duplicate(p))}>
-                        <Copy size={14} /> Duplicate
+                        <Copy size={16} /> Duplicate
                       </button>
                       <a className="menu-item" href={`/api/projects/${p.id}/riv`} onClick={() => setMenu(null)}>
-                        <Download size={14} /> Download .riv
+                        <Download size={16} /> Download .riv
                       </a>
                       {!p.organizationId && <button
                         className="menu-item"
                         disabled={!canAccessProject(user, p, 'share')}
                         onClick={() => (setMenu(null), setSharing(p))}
                       >
-                        <Share2 size={14} /> Share with users
+                        <Share2 size={16} /> Share with users
                       </button>}
                       <div className="menu-sep" />
                       <button
@@ -370,7 +370,7 @@ export default function Dashboard() {
                         disabled={!canAccessProject(user, p, 'manage')}
                         onClick={() => (setMenu(null), remove(p))}
                       >
-                        <Trash2 size={14} /> Delete
+                        <Trash2 size={16} /> Delete
                       </button>
                     </div>
                   )}
@@ -381,7 +381,7 @@ export default function Dashboard() {
         )}
         {projects && !visible.length && (activeFilter !== 'mine' || query || !canCreate) && (
           <div className="text-t2 mt-10 text-center flex flex-col items-center gap-2">
-            {activeFilter === 'recent' ? <Clock3 size={18} /> : activeFilter === 'favorites' ? <Star size={18} /> : null}
+            {activeFilter === 'recent' ? <Clock3 size={20} /> : activeFilter === 'favorites' ? <Star size={20} /> : null}
             <span>{activeFilter === 'recent' ? 'Files you open will appear here.' : activeFilter === 'favorites' ? 'Star a file to keep it close at hand.' : 'No files here yet.'}</span>
           </div>
         )}
@@ -400,13 +400,13 @@ export default function Dashboard() {
       )}
 
       {dragOver && (
-        <div className="fixed inset-0 z-50 bg-[#57a5e0]/10 border-2 border-dashed border-editor-accent flex items-center justify-center pointer-events-none">
-          <div className="text-[16px] font-medium bg-bg2 px-5 py-3 rounded-lg">Drop .riv, .oriv, .json, or .tgs files to import</div>
+        <div className="fixed inset-0 z-50 bg-editor-accent/10 border-2 border-dashed border-editor-accent flex items-center justify-center pointer-events-none">
+          <div className="text-base font-medium bg-bg2 px-4 py-3 rounded-lg">Drop .riv, .oriv, .json, or .tgs files to import</div>
         </div>
       )}
       {busy && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center">
-          <div className="bg-bg2 px-5 py-3 rounded-lg">Working…</div>
+          <div className="bg-bg2 px-4 py-3 rounded-lg">Working…</div>
         </div>
       )}
     </div>
@@ -444,13 +444,13 @@ function ShareDialog({ project, onClose, onSaved }: { project: ProjectMeta; onCl
         </>
       }
     >
-      <div className="p-4 pt-3">
+      <div className="p-4">
         <p className="text-t2 mb-3">Editors you share with can open and edit this file.</p>
         <div className="flex flex-col gap-1 max-h-72 overflow-auto">
           {users
             .filter((u) => u.id !== project.ownerId)
             .map((u) => (
-              <label key={u.id} className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-bg3">
+              <label key={u.id} className="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-bg3">
                 <input
                   type="checkbox"
                   checked={shared.includes(u.id)}

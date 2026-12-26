@@ -46,7 +46,7 @@ export default function SignUpPage() {
         }}
         footer={<p>An administrator adds accounts from the dashboard, or with `openrive users add` on the server.</p>}
       >
-        <p className="text-t2 text-[11px] leading-snug">This server does not take sign-ups.</p>
+        <p className="text-t2 text-xs leading-snug">This server does not take sign-ups.</p>
       </AuthCard>
     );
   }
@@ -66,7 +66,7 @@ export default function SignUpPage() {
       }
     >
       {needsSetup && (
-        <p className="text-t2 text-[11px] leading-snug">
+        <p className="text-t2 text-xs leading-snug">
           This server has no accounts yet. The first one is the administrator and can add everyone else.
         </p>
       )}

@@ -72,18 +72,18 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
       headerRight={
         <>
           <div className="relative">
-            <Search size={13} className="absolute left-2 top-1/2 -translate-y-1/2 text-t2" />
-            <input autoFocus className="field pl-7 w-56 h-7" placeholder="Search commands" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <Search size={16} className="absolute left-2 top-1/2 -translate-y-1/2 text-t2" />
+            <input autoFocus className="field pl-8 w-56" placeholder="Search commands" value={query} onChange={(e) => setQuery(e.target.value)} />
           </div>
-          <button className="btn h-7" onClick={() => update({ shortcuts: {} })} title="Restore all default shortcuts">
-            <RotateCcw size={13} /> Reset all
+          <button className="btn btn-sm" onClick={() => update({ shortcuts: {} })} title="Restore all default shortcuts">
+            <RotateCcw size={16} /> Reset all
           </button>
         </>
       }
     >
-        <div className="px-4 py-2 text-t2 text-[11px] border-b border-line">
+        <div className="px-4 py-2 text-t2 text-xs border-b border-line">
           Click a shortcut, then press the new key combination (Esc cancels). Ctrl also means ⌘ on macOS.
-          {warning && <div className="text-[#ffcf33] mt-1">{warning}</div>}
+          {warning && <div className="text-key mt-1">{warning}</div>}
         </div>
         <div className="overflow-auto p-4 grid grid-cols-2 gap-x-6 gap-y-4">
           {CATEGORIES.map((cat) => {
@@ -100,20 +100,20 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
                     <div key={a.id} className="flex items-center gap-2 py-0.5 group">
                       <span className="flex-1 truncate text-t1">
                         {a.label}
-                        {a.when && <span className="text-t3 text-[10px] ml-1">({a.when})</span>}
+                        {a.when && <span className="text-t3 text-2xs ml-1">({a.when})</span>}
                       </span>
                       {recording === a.id ? (
                         <input
                           autoFocus
                           readOnly
-                          className="field h-6 w-36 text-center text-editor-accent"
+                          className="field w-36 text-center text-editor-accent"
                           value="Press keys…"
                           onKeyDown={(e) => record(e, a.id)}
                           onBlur={() => setRecording(null)}
                         />
                       ) : (
                         <button
-                          className={`flex gap-1 justify-end min-w-[90px] rounded px-1 hover:bg-bg3 ${clash ? 'outline outline-1 outline-[#ffcf33]' : ''}`}
+                          className={`flex gap-1 justify-end min-w-24 rounded-md px-1 hover:bg-bg3 ${clash ? 'outline outline-1 outline-key' : ''}`}
                           onClick={() => setRecording(a.id)}
                           title={clash ? 'Shares a shortcut with another command' : 'Click to change'}
                         >
@@ -124,12 +124,12 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
                               </span>
                             ))
                           ) : (
-                            <span className="text-t3 text-[11px]">none</span>
+                            <span className="text-t3 text-xs">none</span>
                           )}
                         </button>
                       )}
                       <button
-                        className={`icon-btn w-5 h-5 ${custom ? '' : 'invisible'}`}
+                        className={`icon-btn ${custom ? '' : 'invisible'}`}
                         title="Reset to default"
                         onClick={() => {
                           const next = { ...prefs.shortcuts };
@@ -137,14 +137,14 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
                           update({ shortcuts: next });
                         }}
                       >
-                        <RotateCcw size={11} />
+                        <RotateCcw size={12} />
                       </button>
                       <button
-                        className="icon-btn w-5 h-5 invisible group-hover:visible"
+                        className="icon-btn invisible group-hover:visible"
                         title="Remove shortcut"
                         onClick={() => update({ shortcuts: { ...prefs.shortcuts, [a.id]: [] } })}
                       >
-                        <X size={11} />
+                        <X size={12} />
                       </button>
                     </div>
                   );
@@ -163,7 +163,7 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
             ].map(([k, d]) => (
               <div key={k} className="flex items-center justify-between py-0.5 gap-3">
                 <span className="text-t1">{k}</span>
-                <span className="text-t2 text-[11px]">{d}</span>
+                <span className="text-t2 text-xs">{d}</span>
               </div>
             ))}
           </div>

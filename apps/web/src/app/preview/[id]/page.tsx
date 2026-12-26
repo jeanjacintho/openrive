@@ -52,7 +52,7 @@ export default function PreviewPage({ params }: PageProps<'/preview/[id]'>) {
 
   return (
     <div className="h-full flex flex-col">
-      <header className="h-12 flex items-center gap-3 px-4 border-b border-line bg-bg1">
+      <header className="window-drag min-h-11 py-1.5 flex flex-wrap items-center gap-2 px-4 border-b border-line bg-bg1">
         <Link href={`/editor/${id}`} className="icon-btn" title="Back to editor">
           <ArrowLeft size={16} />
         </Link>
@@ -60,7 +60,7 @@ export default function PreviewPage({ params }: PageProps<'/preview/[id]'>) {
         <span className="text-t2">Preview</span>
         <div className="flex-1" />
         <select
-          className="field w-44 h-7"
+          className="field w-44 h-8"
           value={artboard}
           onChange={(e) => (setArtboard(+e.target.value), setSm(0), setAnim(0), setInputs([]), setProps([]))}
         >
@@ -70,7 +70,7 @@ export default function PreviewPage({ params }: PageProps<'/preview/[id]'>) {
             </option>
           ))}
         </select>
-        <select className="field w-48 h-7" value={smCount ? sm : -1} onChange={(e) => (setSm(+e.target.value), setInputs([]))}>
+        <select className="field w-48 h-8" value={smCount ? sm : -1} onChange={(e) => (setSm(+e.target.value), setInputs([]))}>
           {ab?.stateMachines.map((m, i) => (
             <option key={m.id} value={i}>
               {String(m.props.name || `State Machine ${i + 1}`)}
@@ -79,7 +79,7 @@ export default function PreviewPage({ params }: PageProps<'/preview/[id]'>) {
           <option value={-1}>Timeline only</option>
         </select>
         {(sm === -1 || !smCount) && (
-          <select className="field w-40 h-7" value={anim} onChange={(e) => setAnim(+e.target.value)}>
+          <select className="field w-40 h-8" value={anim} onChange={(e) => setAnim(+e.target.value)}>
             <option value={-1}>All timelines</option>
             {ab?.animations.map((a, i) => (
               <option key={a.id} value={i}>
@@ -88,47 +88,47 @@ export default function PreviewPage({ params }: PageProps<'/preview/[id]'>) {
             ))}
           </select>
         )}
-        <select className="field w-28 h-7" value={bg} onChange={(e) => setBg(e.target.value as typeof bg)}>
+        <select className="field w-28 h-8" value={bg} onChange={(e) => setBg(e.target.value as typeof bg)}>
           <option value="dark">Dark</option>
           <option value="light">Light</option>
           <option value="checker">Transparent</option>
         </select>
-        <button className="btn h-7" onClick={() => api.current?.restart()}>
-          <RotateCcw size={13} /> Restart
+        <button className="btn" onClick={() => api.current?.restart()}>
+          <RotateCcw size={16} /> Restart
         </button>
-        <a className="btn h-7" href={`/api/projects/${id}/riv`}>
-          <Download size={13} /> .riv
+        <a className="btn" href={`/api/projects/${id}/riv`}>
+          <Download size={16} /> .riv
         </a>
         <div className="relative">
           <button
-            className="btn btn-primary h-7"
+            className="btn btn-primary"
             onClick={() => setBundleMenu((v) => !v)}
             title="Download this preview as a standalone folder: index.html, index.js and the .riv file"
           >
-            <Package size={13} /> Bundle <ChevronDown size={12} />
+            <Package size={16} /> Bundle <ChevronDown size={12} />
           </button>
           {bundleMenu && (
-            <div className="menu absolute right-0 top-9 w-72 text-left" onMouseLeave={() => setBundleMenu(false)}>
+            <div className="menu absolute right-0 top-10 w-72 text-left" onMouseLeave={() => setBundleMenu(false)}>
               <a className="menu-item" href={`/api/projects/${id}/bundle`} onClick={() => setBundleMenu(false)}>
                 <span>
                   With the Rive runtime
-                  <span className="block text-t3 text-[11px]">Plays offline, no network needed</span>
+                  <span className="block text-t3 text-xs">Plays offline, no network needed</span>
                 </span>
               </a>
               <a className="menu-item" href={`/api/projects/${id}/bundle?runtime=cdn`} onClick={() => setBundleMenu(false)}>
                 <span>
                   Runtime from CDN
-                  <span className="block text-t3 text-[11px]">A few KB; loads the runtime from unpkg</span>
+                  <span className="block text-t3 text-xs">A few KB; loads the runtime from unpkg</span>
                 </span>
               </a>
             </div>
           )}
         </div>
       </header>
-      <div className="flex-1 flex min-h-0">
+      <div className="flex-1 flex max-sm:flex-col min-h-0">
         <div className={`flex-1 relative ${bgClass}`}>
           {error ? (
-            <div className="absolute inset-0 flex items-center justify-center text-[#ffb4b4] selectable">{error}</div>
+            <div className="absolute inset-0 flex items-center justify-center text-danger-text selectable">{error}</div>
           ) : (
             <RivePlayer
               bytes={bytes}
@@ -148,11 +148,11 @@ export default function PreviewPage({ params }: PageProps<'/preview/[id]'>) {
           )}
         </div>
         {(inputs.length > 0 || events.length > 0 || props.length > 0) && (
-          <aside className="w-72 border-l border-line bg-bg1 p-3 flex flex-col gap-2 overflow-auto">
+          <aside className="w-72 max-sm:w-full max-sm:max-h-1/3 max-sm:border-l-0 max-sm:border-t border-l border-line bg-bg1 p-3 flex flex-col gap-2 overflow-auto">
             {props.length > 0 && (
               <>
                 <div className="panel-title">View model{vmName ? ` · ${vmName}` : ''}</div>
-                <p className="text-t3 text-[11px] -mt-1">Data-bound properties of the default instance.</p>
+                <p className="text-t3 text-xs -mt-1">Data-bound properties of the default instance.</p>
                 {props.map((p) => (
                   <div key={p.name} className="flex items-center gap-2 min-h-8">
                     <span className="flex-1 truncate" title={p.type}>
@@ -184,12 +184,12 @@ export default function PreviewPage({ params }: PageProps<'/preview/[id]'>) {
                       </select>
                     )}
                     {p.type === 'trigger' && (
-                      <button className="btn h-6 px-2" onClick={() => api.current?.setProperty(p.name, p.type, true)}>
+                      <button className="btn btn-sm" onClick={() => api.current?.setProperty(p.name, p.type, true)}>
                         Fire
                       </button>
                     )}
                     {!['number', 'integer', 'boolean', 'string', 'color', 'enumType', 'trigger'].includes(p.type) && (
-                      <span className="text-t3 text-[11px]">{p.type}</span>
+                      <span className="text-t3 text-xs">{p.type}</span>
                     )}
                   </div>
                 ))}
@@ -206,7 +206,7 @@ export default function PreviewPage({ params }: PageProps<'/preview/[id]'>) {
                 )}
                 {i.type === 'bool' && <input type="checkbox" checked={!!i.value} onChange={(e) => api.current?.setInput(i.name, e.target.checked)} />}
                 {i.type === 'trigger' && (
-                  <button className="btn h-6 px-2" onClick={() => api.current?.setInput(i.name, true)}>
+                  <button className="btn btn-sm" onClick={() => api.current?.setInput(i.name, true)}>
                     Fire
                   </button>
                 )}
@@ -216,7 +216,7 @@ export default function PreviewPage({ params }: PageProps<'/preview/[id]'>) {
               <>
                 <div className="panel-title mt-3">Events</div>
                 {events.map((e, k) => (
-                  <div key={k} className="font-mono text-[11px] text-t1 selectable">
+                  <div key={k} className="font-mono text-xs text-t1 selectable">
                     {e}
                   </div>
                 ))}

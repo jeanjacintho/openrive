@@ -91,15 +91,15 @@ export default function AdminPage() {
   return (
     <div className="min-h-screen flex flex-col">
       <AppHeader />
-      <main className="flex-1 p-6 max-w-[1100px] w-full mx-auto flex flex-col gap-6">
+      <main className="flex-1 p-6 max-w-250 w-full mx-auto flex flex-col gap-6">
         <div className="flex items-center gap-3">
-          <h1 className="text-[18px] font-semibold flex-1">Admin</h1>
-          <button className="btn h-8" onClick={() => void load()}>
-            <RefreshCw size={13} /> Refresh
+          <h1 className="text-xl font-semibold flex-1">Admin</h1>
+          <button className="btn" onClick={() => void load()}>
+            <RefreshCw size={16} /> Refresh
           </button>
         </div>
 
-        {error && <div className="px-3 py-2 rounded-md bg-[#3a1f1f] text-[#ffb4b4]">{error}</div>}
+        {error && <div className="px-3 py-2 rounded-md bg-danger-soft text-danger-text">{error}</div>}
 
         {stats && (
           <section className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -122,7 +122,7 @@ export default function AdminPage() {
             <Line label="Access token" value={stats.server.accessToken ? 'Set — every request needs the shared password' : 'Not set'} />
             <Line label="Data folder" value={stats.server.dataDir} />
             {stats.users.withoutPassword > 0 && (
-              <p className="text-t3 text-[11px]">
+              <p className="text-t3 text-xs">
                 {stats.users.withoutPassword} account(s) have no password yet and cannot sign in. Set one below.
               </p>
             )}
@@ -132,28 +132,28 @@ export default function AdminPage() {
         <section className="rounded-lg border border-line bg-bg1">
           <div className="flex items-center gap-3 p-4 border-b border-line">
             <h2 className="panel-title flex-1">Accounts</h2>
-            <button className="btn btn-primary h-8" onClick={() => setAdding(true)}>
-              <Plus size={13} /> New account
+            <button className="btn btn-primary" onClick={() => setAdding(true)}>
+              <Plus size={16} /> New account
             </button>
           </div>
           <div className="divide-y divide-line">
             {accounts.map((a) => (
-              <div key={a.id} className="flex items-center gap-3 px-4 py-2.5">
-                <Avatar user={a} size={26} />
+              <div key={a.id} className="flex items-center gap-3 px-4 py-2">
+                <Avatar user={a} size={24} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <span className="font-medium truncate">{a.name}</span>
-                    {a.id === me?.id && <span className="text-t3 text-[10px]">you</span>}
-                    {a.disabled && <span className="text-[10px] text-[#ffb4b4]">disabled</span>}
-                    {!a.hasPassword && authEnabled && <span className="text-[10px] text-[#ffcf33]">no password</span>}
+                    {a.id === me?.id && <span className="text-t3 text-2xs">you</span>}
+                    {a.disabled && <span className="text-2xs text-danger-text">disabled</span>}
+                    {!a.hasPassword && authEnabled && <span className="text-2xs text-key">no password</span>}
                   </div>
-                  <div className="text-t3 text-[11px] truncate">
+                  <div className="text-t3 text-xs truncate">
                     {a.email || 'no email'} · {ROLE_INFO[a.role].label}
                     {a.lastLoginAt ? ` · last signed in ${new Date(a.lastLoginAt).toLocaleString()}` : ' · never signed in'}
                   </div>
                 </div>
-                <button className="btn h-7" onClick={() => setEditing(a)}>
-                  <UserCog size={13} /> Manage
+                <button className="btn btn-sm" onClick={() => setEditing(a)}>
+                  <UserCog size={16} /> Manage
                 </button>
               </div>
             ))}
@@ -164,7 +164,7 @@ export default function AdminPage() {
         <section className="rounded-lg border border-line bg-bg1">
           <div className="flex items-center gap-3 p-4 border-b border-line">
             <h2 className="panel-title flex-1">Sessions</h2>
-            <span className="text-t3 text-[11px]">{sessions.length} signed in</span>
+            <span className="text-t3 text-xs">{sessions.length} signed in</span>
           </div>
           <div className="divide-y divide-line">
             {sessions.map((s) => {
@@ -173,9 +173,9 @@ export default function AdminPage() {
                 <div key={s.id} className="flex items-center gap-3 px-4 py-2">
                   <span className="flex-1 truncate">
                     {owner?.name ?? s.userId}
-                    <span className="text-t3 text-[11px]"> · {s.agent?.split(')')[0]?.slice(0, 60) ?? 'unknown browser'}</span>
+                    <span className="text-t3 text-xs"> · {s.agent?.split(')')[0]?.slice(0, 60) ?? 'unknown browser'}</span>
                   </span>
-                  <span className="text-t3 text-[11px] shrink-0">until {new Date(s.expiresAt).toLocaleDateString()}</span>
+                  <span className="text-t3 text-xs shrink-0">until {new Date(s.expiresAt).toLocaleDateString()}</span>
                   <button
                     className="icon-btn"
                     title="Sign this session out"
@@ -186,7 +186,7 @@ export default function AdminPage() {
                       })
                     }
                   >
-                    <LogOut size={13} />
+                    <LogOut size={16} />
                   </button>
                 </div>
               );
@@ -243,9 +243,9 @@ export default function AdminPage() {
 function Card({ label, value, hint }: { label: string; value: number; hint?: string }) {
   return (
     <div className="rounded-lg border border-line bg-bg1 p-4">
-      <div className="text-t2 text-[11px]">{label}</div>
-      <div className="text-[22px] font-semibold leading-tight">{value}</div>
-      {hint && <div className="text-t3 text-[11px] mt-0.5">{hint}</div>}
+      <div className="text-t2 text-xs">{label}</div>
+      <div className="text-2xl font-semibold leading-tight">{value}</div>
+      {hint && <div className="text-t3 text-xs mt-0.5">{hint}</div>}
     </div>
   );
 }
@@ -254,7 +254,7 @@ function Line({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-baseline gap-3">
       <span className="label w-28 shrink-0">{label}</span>
-      <span className="text-t1 text-[12px] break-all">{value}</span>
+      <span className="text-t1 text-xs break-all">{value}</span>
     </div>
   );
 }
@@ -320,7 +320,7 @@ function AccountDialog({
         <>
           {onDelete && !isSelf && (
             <button className="btn btn-danger mr-auto" onClick={() => void run(onDelete)}>
-              <Trash2 size={13} /> Delete
+              <Trash2 size={16} /> Delete
             </button>
           )}
           <button className="btn" onClick={onClose}>
@@ -362,11 +362,11 @@ function AccountDialog({
           </label>
         )}
         {onRevoke && (
-          <button className="btn h-7 self-start" onClick={() => void run(onRevoke)}>
-            <KeyRound size={13} /> Sign out everywhere
+          <button className="btn btn-sm self-start" onClick={() => void run(onRevoke)}>
+            <KeyRound size={16} /> Sign out everywhere
           </button>
         )}
-        {error && <div className="text-[#ffb4b4] text-[11px]">{error}</div>}
+        {error && <div className="text-danger-text text-xs">{error}</div>}
       </div>
     </Modal>
   );

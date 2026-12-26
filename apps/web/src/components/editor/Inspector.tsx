@@ -222,7 +222,7 @@ export function Inspector() {
     <div className="flex-1 overflow-auto">
       <div className="section flex items-center gap-2">
         <TextField value={displayName(o)} onChange={(v) => b.set(o, { name: v })} />
-        <span className="text-t2 text-[11px] shrink-0">{o.type.replace(/([a-z])([A-Z])/g, '$1 $2')}</span>
+        <span className="text-t2 text-xs shrink-0">{o.type.replace(/([a-z])([A-Z])/g, '$1 $2')}</span>
       </div>
       {isA(o.type, 'Vertex') ? (
         <VertexSection o={o} b={b} ab={ab} />
@@ -261,10 +261,10 @@ function ArtboardSection({ ab, b }: { ab: ArtboardDoc; b: Binding }) {
       if (current) setArtboardPos(current.artboard, x, y);
     });
   return (
-    <div className="section flex flex-col gap-1.5">
+    <div className="section flex flex-col gap-2">
       <div className="flex items-center gap-2 mb-1">
         <TextField value={displayName(a)} onChange={(v) => setDesign({ name: v })} />
-        <span className="text-t2 text-[11px] shrink-0">Artboard</span>
+        <span className="text-t2 text-xs shrink-0">Artboard</span>
       </div>
       <Row label="Position">
         <NumberField
@@ -309,7 +309,7 @@ function ArtboardSection({ ab, b }: { ab: ArtboardDoc; b: Binding }) {
 
 function TransformSection({ o, b }: { o: CoreObj; b: Binding }) {
   return (
-    <div className="section flex flex-col gap-1.5">
+    <div className="section flex flex-col gap-2">
       <div className="panel-title mb-1">Transform</div>
       <Row label="Position">
         <Num b={b} o={o} name="x" label="X" />
@@ -332,10 +332,10 @@ function TransformSection({ o, b }: { o: CoreObj; b: Binding }) {
 
 function BoneSection({ o, b, ab }: { o: CoreObj; b: Binding; ab: ArtboardDoc }) {
   return (
-    <div className="section flex flex-col gap-1.5">
+    <div className="section flex flex-col gap-2">
       <div className="panel-title mb-1">Bone</div>
       <BoneParentControl ab={ab} bone={o} readOnly={b.readOnly} />
-      <p className="text-[10px] leading-relaxed text-t2">
+      <p className="text-2xs leading-relaxed text-t2">
         {o.type === 'RootBone'
           ? 'Drag the root handle to position this bone, the shaft to rotate it, or the tip to change its length and angle.'
           : 'This bone is linked to its parent’s tip. Drag the shaft to rotate it, or drag the tip to change its length and angle.'}
@@ -382,8 +382,8 @@ function ConstraintsSection({ ab, o, readOnly }: { ab: ArtboardDoc; o: CoreObj; 
     });
 
   return (
-    <div className="section flex flex-col gap-1.5">
-      <div className="flex items-center mb-1">
+    <div className="section flex flex-col gap-2">
+      <div className="flex items-center gap-2 mb-1">
         <span className="panel-title flex-1">Constraints</span>
         <Select
           value=""
@@ -398,14 +398,14 @@ function ConstraintsSection({ ab, o, readOnly }: { ab: ArtboardDoc; o: CoreObj; 
           }}
         />
       </div>
-      {!constraints.length && <div className="text-t3 text-[11px]">Keep this object closer to, farther from, or at a fixed distance from another node.</div>}
+      {!constraints.length && <div className="text-t3 text-xs">Keep this object closer to, farther from, or at a fixed distance from another node.</div>}
       {constraints.map((constraint) => {
         if (constraint.type !== 'DistanceConstraint') {
-          return <div key={constraint.id} className="text-t3 text-[11px]">{constraint.type} is preserved and cannot be edited here yet.</div>;
+          return <div key={constraint.id} className="text-t3 text-xs">{constraint.type} is preserved and cannot be edited here yet.</div>;
         }
         const target = targets.find((item) => item.id === constraint.props.targetId);
         return (
-          <div key={constraint.id} className="rounded bg-bg2 p-2 flex flex-col gap-1.5">
+          <div key={constraint.id} className="rounded-md bg-bg2 p-2 flex flex-col gap-1.5">
             <div className="flex items-center gap-1">
               <Select
                 className="min-w-0 flex-1"
@@ -414,7 +414,7 @@ function ConstraintsSection({ ab, o, readOnly }: { ab: ArtboardDoc; o: CoreObj; 
                 disabled={readOnly}
                 onChange={(targetId) => mutate(constraint.id, { targetId })}
               />
-              {!readOnly && <button className="icon-btn w-6 h-6" title="Remove constraint" onClick={() => remove(constraint.id)}><Trash2 size={12} /></button>}
+              {!readOnly && <button className="icon-btn" title="Remove constraint" onClick={() => remove(constraint.id)}><Trash2 size={12} /></button>}
             </div>
             <Row label="Rule">
               <Select
@@ -430,7 +430,7 @@ function ConstraintsSection({ ab, o, readOnly }: { ab: ArtboardDoc; o: CoreObj; 
             <Row label="Strength">
               <NumberField value={Number(constraint.props.strength ?? 1)} min={0} max={1} step={0.05} disabled={readOnly} onChange={(strength) => mutate(constraint.id, { strength })} />
             </Row>
-            {!target && <div className="text-t3 text-[10px]">Choose a valid node as the target.</div>}
+            {!target && <div className="text-t3 text-2xs">Choose a valid node as the target.</div>}
           </div>
         );
       })}
@@ -440,7 +440,7 @@ function ConstraintsSection({ ab, o, readOnly }: { ab: ArtboardDoc; o: CoreObj; 
 
 function DrawableSection({ o, b }: { o: CoreObj; b: Binding }) {
   return (
-    <div className="section flex flex-col gap-1.5">
+    <div className="section flex flex-col gap-2">
       <div className="panel-title mb-1">Appearance</div>
       <Row label="Opacity">
         <Num b={b} o={o} name="opacity" scale={100} precision={1} min={0} max={1} suffix="%" />
@@ -471,7 +471,7 @@ function MaskSection({ ab, o, b }: { ab: ArtboardDoc; o: CoreObj; b: Binding }) 
   );
 
   return (
-    <div className="section flex flex-col gap-1.5">
+    <div className="section flex flex-col gap-2">
       <div className="flex items-center gap-2">
         <span className="panel-title flex-1">Mask</span>
         <Scissors size={12} className="text-t2" />
@@ -489,7 +489,7 @@ function MaskSection({ ab, o, b }: { ab: ArtboardDoc; o: CoreObj; b: Binding }) 
               title={b.get<boolean>(clip, 'isVisible') ? 'Turn the mask off' : 'Turn the mask on'}
               onClick={() => b.set(clip, { isVisible: !b.get<boolean>(clip, 'isVisible') })}
             >
-              {b.get<boolean>(clip, 'isVisible') ? <Eye size={13} /> : <EyeOff size={13} />}
+              {b.get<boolean>(clip, 'isVisible') ? <Eye size={16} /> : <EyeOff size={16} />}
             </button>
             <button
               className="icon-btn"
@@ -497,7 +497,7 @@ function MaskSection({ ab, o, b }: { ab: ArtboardDoc; o: CoreObj; b: Binding }) 
               title="Remove the mask"
               onClick={() => s.commit((d) => void removeClip(d, { artboard: ab.id, object: o.id, clipId: clip.id }))}
             >
-              <Trash2 size={13} />
+              <Trash2 size={16} />
             </button>
           </div>
         );
@@ -510,7 +510,7 @@ function MaskSection({ ab, o, b }: { ab: ArtboardDoc; o: CoreObj; b: Binding }) 
           if (v) s.commit((d) => void addClip(d, { artboard: ab.id, object: o.id, source: v }));
         }}
       />
-      {clips.length > 0 && <p className="text-t3 text-[11px]">Only the parts inside the mask are drawn. The mask shape itself still paints, so hide it (Ctrl Shift H) to show just the masked artwork.</p>}
+      {clips.length > 0 && <p className="text-t3 text-xs">Only the parts inside the mask are drawn. The mask shape itself still paints, so hide it (Ctrl Shift H) to show just the masked artwork.</p>}
     </div>
   );
 }
@@ -518,7 +518,7 @@ function MaskSection({ ab, o, b }: { ab: ArtboardDoc; o: CoreObj; b: Binding }) 
 function ParametricSection({ o, b, title }: { o: CoreObj; b: Binding; title?: string }) {
   const linked = b.get<boolean>(o, 'linkCornerRadius');
   return (
-    <div className="section flex flex-col gap-1.5">
+    <div className="section flex flex-col gap-2">
       <div className="panel-title mb-1">{title ?? 'Path'}</div>
       <Row label="Size">
         <Num b={b} o={o} name="width" label="W" />
@@ -581,13 +581,13 @@ function ParametricSection({ o, b, title }: { o: CoreObj; b: Binding; title?: st
 function PointsPathSection({ o, b, ab }: { o: CoreObj; b: Binding; ab: ArtboardDoc }) {
   const verts = childrenOf(ab, o.id).filter((c) => isA(c.type, 'Vertex'));
   return (
-    <div className="section flex flex-col gap-1.5">
+    <div className="section flex flex-col gap-2">
       <div className="panel-title mb-1">Path</div>
       {o.type === "PointsPath" && <Row label="Closed">
         <input type="checkbox" checked={b.get<boolean>(o, 'isClosed')} disabled={b.readOnly} onChange={(e) => b.set(o, { isClosed: e.target.checked })} />
         <span className="text-t2">{verts.length} vertices</span>
       </Row>}
-      <button className="btn h-7" onClick={() => useEditor.getState().set('editPathId', o.id)}>
+      <button className="btn btn-sm" onClick={() => useEditor.getState().set('editPathId', o.id)}>
         Edit vertices
       </button>
       <SkinControls key={o.id} ab={ab} path={o} readOnly={b.readOnly} />
@@ -604,7 +604,7 @@ const VERTEX_TYPES = [
 
 function VertexSection({ o, b, ab }: { o: CoreObj; b: Binding; ab: ArtboardDoc }) {
   return (
-    <div className="section flex flex-col gap-1.5">
+    <div className="section flex flex-col gap-2">
       <Row label="Position">
         <Num b={b} o={o} name="x" label="X" />
         <Num b={b} o={o} name="y" label="Y" />
@@ -656,7 +656,7 @@ function PaintsSection({ ab, owner, b }: { ab: ArtboardDoc; owner: CoreObj; b: B
         <div className="flex items-center">
           <span className="panel-title flex-1">Fills</span>
           <button className="icon-btn" disabled={b.readOnly} onClick={() => add('Fill')} title="Add fill">
-            <Plus size={14} />
+            <Plus size={16} />
           </button>
         </div>
         {fills.map((p) => (
@@ -668,7 +668,7 @@ function PaintsSection({ ab, owner, b }: { ab: ArtboardDoc; owner: CoreObj; b: B
           <div className="flex items-center">
             <span className="panel-title flex-1">Strokes</span>
             <button className="icon-btn" disabled={b.readOnly} onClick={() => add('Stroke')} title="Add stroke">
-              <Plus size={14} />
+              <Plus size={16} />
             </button>
           </div>
           {strokes.map((p) => (
@@ -736,11 +736,11 @@ function PaintRow({ ab, paint, b }: { ab: ArtboardDoc; paint: CoreObj; b: Bindin
   return (
     <div className="flex flex-col gap-1.5 bg-bg2/60 rounded-md p-1.5">
       <div className="flex items-center gap-1.5">
-        <button className="icon-btn w-6 h-6" disabled={b.readOnly} onClick={() => b.set(paint, { isVisible: !visible })} title="Toggle visibility">
-          {visible ? <Eye size={13} /> : <EyeOff size={13} />}
+        <button className="icon-btn" disabled={b.readOnly} onClick={() => b.set(paint, { isVisible: !visible })} title="Toggle visibility">
+          {visible ? <Eye size={16} /> : <EyeOff size={16} />}
         </button>
         <Select
-          className="w-[84px] shrink-0"
+          className="w-20 shrink-0"
           value={kind}
           options={[
             { value: 'solid', label: 'Solid' },
@@ -761,8 +761,8 @@ function PaintRow({ ab, paint, b }: { ab: ArtboardDoc; paint: CoreObj; b: Bindin
           </>
         )}
         <div className="flex-1" />
-        <button className="icon-btn w-6 h-6" disabled={b.readOnly} onClick={remove} title="Remove">
-          <Minus size={13} />
+        <button className="icon-btn" disabled={b.readOnly} onClick={remove} title="Remove">
+          <Minus size={16} />
         </button>
       </div>
       {mutator && isA(mutator.type, 'LinearGradient') && <GradientEditor ab={ab} g={mutator} b={b} />}
@@ -817,7 +817,7 @@ function TrimPathRow({ ab, paint, b }: { ab: ArtboardDoc; paint: CoreObj; b: Bin
   if (!trim) {
     return (
       <button
-        className="text-left text-editor-accent text-[11px] px-1"
+        className="text-left text-editor-accent text-xs px-1"
         disabled={b.readOnly}
         onClick={() =>
           commit((d) => {
@@ -850,7 +850,7 @@ function TrimPathRow({ ab, paint, b }: { ab: ArtboardDoc; paint: CoreObj; b: Bin
         />
         <Key b={b} o={trim} names={['offset']} />
         <button
-          className="icon-btn w-5 h-5"
+          className="icon-btn"
           onClick={() => commit((d) => deleteObjects(findArtboard(d, ab.id)!, [trim.id]))}
         >
           <Minus size={12} />
@@ -873,7 +873,7 @@ function GradientEditor({ ab, g, b }: { ab: ArtboardDoc; g: CoreObj; b: Binding 
   const commit = useEditor.getState().commit;
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="h-4 rounded checker overflow-hidden">
+      <div className="h-4 rounded-md checker overflow-hidden">
         <div className="w-full h-full" style={{ background: css }} />
       </div>
       <Row label="Start">
@@ -911,7 +911,7 @@ function GradientEditor({ ab, g, b }: { ab: ArtboardDoc; g: CoreObj; b: Binding 
           />
           <Key b={b} o={s} names={['colorValue', 'position']} />
           <button
-            className="icon-btn w-5 h-5"
+            className="icon-btn"
             disabled={stops.length <= 2 || b.readOnly}
             onClick={() => commit((d) => deleteObjects(findArtboard(d, ab.id)!, [s.id]))}
           >
@@ -920,7 +920,7 @@ function GradientEditor({ ab, g, b }: { ab: ArtboardDoc; g: CoreObj; b: Binding 
         </div>
       ))}
       <button
-        className="text-left text-editor-accent text-[11px] px-1"
+        className="text-left text-editor-accent text-xs px-1"
         disabled={b.readOnly}
         onClick={() =>
           commit((d) => {
@@ -947,12 +947,12 @@ function AlignTools() {
   );
   return (
     <div className="flex gap-0.5">
-      {btn('left', <AlignStartVertical size={14} />, 'Align left')}
-      {btn('hcenter', <AlignCenterVertical size={14} />, 'Align horizontal centers')}
-      {btn('right', <AlignEndVertical size={14} />, 'Align right')}
-      {btn('top', <AlignStartHorizontal size={14} />, 'Align top')}
-      {btn('vcenter', <AlignCenterHorizontal size={14} />, 'Align vertical centers')}
-      {btn('bottom', <AlignEndHorizontal size={14} />, 'Align bottom')}
+      {btn('left', <AlignStartVertical size={16} />, 'Align left')}
+      {btn('hcenter', <AlignCenterVertical size={16} />, 'Align horizontal centers')}
+      {btn('right', <AlignEndVertical size={16} />, 'Align right')}
+      {btn('top', <AlignStartHorizontal size={16} />, 'Align top')}
+      {btn('vcenter', <AlignCenterHorizontal size={16} />, 'Align vertical centers')}
+      {btn('bottom', <AlignEndHorizontal size={16} />, 'Align bottom')}
     </div>
   );
 }
@@ -1004,10 +1004,10 @@ function TextSection({ o, b, ab }: { o: CoreObj; b: Binding; ab: ArtboardDoc }) 
   };
   const sizing = b.get(o, 'sizingValue');
   return (
-    <div className="section flex flex-col gap-1.5">
+    <div className="section flex flex-col gap-2">
       <div className="panel-title mb-1">Text</div>
       <textarea
-        className="field h-auto min-h-[60px] py-1 resize-y font-sans"
+        className="field h-auto min-h-16 py-1 resize-y font-sans"
         value={text}
         disabled={b.readOnly}
         onKeyDown={(e) => e.stopPropagation()}
@@ -1022,7 +1022,7 @@ function TextSection({ o, b, ab }: { o: CoreObj; b: Binding; ab: ArtboardDoc }) 
           })
         }
       />
-      {runs.length > 1 && <div className="text-t3 text-[11px]">{runs.length} styled runs. Editing here merges them.</div>}
+      {runs.length > 1 && <div className="text-t3 text-xs">{runs.length} styled runs. Editing here merges them.</div>}
       <Row label="Font">
         <Select
           value={typeof style?.props.fontAssetId === 'string' ? style.props.fontAssetId : ''}
@@ -1097,7 +1097,7 @@ function TextSection({ o, b, ab }: { o: CoreObj; b: Binding; ab: ArtboardDoc }) 
         <Num b={b} o={o} name="originX" label="X" scale={100} precision={0} suffix="%" />
         <Num b={b} o={o} name="originY" label="Y" scale={100} precision={0} suffix="%" />
       </Row>
-      <div className="text-t3 text-[11px]">Double-click the text on the stage (or press Enter) to edit it in place.</div>
+      <div className="text-t3 text-xs">Double-click the text on the stage (or press Enter) to edit it in place.</div>
     </div>
   );
 }

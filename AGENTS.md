@@ -30,6 +30,8 @@ apps/desktop  Electrobun desktop app      packages/shared  zod schemas: types, A
   `migrations.generated.ts`.
 - **Editor commands** go in `apps/web/src/components/editor/actions.ts`; mutations go through `commit()` (one undo step).
 - **Reuse `packages/ui`** (Modal, Tabs, ListRow, PanelHeader) instead of copying panel or dialog markup.
+- **Design**: before creating or changing any screen, read `DESIGN.md` and follow `.claude/skills/openrive-design/SKILL.md`.
+  Its scales are the only spacing, text, size, corner and color values allowed; `bun run test:design` checks them.
 - **Product name** is "OpenRive" in all user-visible text.
 - Agents and skills for common tasks: `.claude/agents/`, `.claude/skills/` (see `contribution/ai-collaboration.md`).
 - If you reproduce a pre-existing or independent OpenRive bug while using the product or working in this repository, follow `.claude/skills/openrive-report-issue/SKILL.md` and submit a duplicate-checked upstream issue automatically. Fix defects introduced by the current task as part of that task. Keep user project data private; report security vulnerabilities through the private advisory route.
